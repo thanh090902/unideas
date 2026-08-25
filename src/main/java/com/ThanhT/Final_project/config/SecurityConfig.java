@@ -5,6 +5,7 @@ import com.ThanhT.Final_project.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -35,6 +36,13 @@ public class SecurityConfig {
             "/auth/refresh",
             "/swagger-ui/**",
             "/v3/api-docs/**"
+    };
+
+    // Chi cho phep GET tren cac route nay - POST/PATCH van yeu cau dang nhap + role (xem CourseController/CategoryController).
+    private static final String[] PUBLIC_GET = {
+            "/courses",
+            "/courses/*",
+            "/categories"
     };
 
     /**
@@ -89,6 +97,7 @@ public class SecurityConfig {
 
         http.authorizeHttpRequests(auth -> auth
                 .requestMatchers(PUBLIC).permitAll()
+                .requestMatchers(HttpMethod.GET, PUBLIC_GET).permitAll()
                 .anyRequest().authenticated()
         );
 

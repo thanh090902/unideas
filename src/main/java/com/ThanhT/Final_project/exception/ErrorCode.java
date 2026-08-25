@@ -34,6 +34,18 @@ public enum ErrorCode {
     REFRESH_TOKEN_EXPIRED(4002, "Refresh token expired", HttpStatus.UNAUTHORIZED),
     REFRESH_TOKEN_NOT_FOUND(4003, "Refresh token not found", HttpStatus.UNAUTHORIZED),
     REFRESH_REVOKED(4004, "Refresh token has been revoked", HttpStatus.UNAUTHORIZED),
+
+    // ===== COURSE (5000) =====
+    CATEGORY_NOT_FOUND(5001, "Category not found", HttpStatus.NOT_FOUND),
+    CATEGORY_ALREADY_EXISTS(5002, "Category already exists", HttpStatus.BAD_REQUEST),
+    COURSE_NOT_FOUND(5003, "Course not found", HttpStatus.NOT_FOUND),
+    COURSE_NOT_OWNER(5004, "You do not own this course", HttpStatus.FORBIDDEN),
+    COURSE_ALREADY_PUBLISHED(5005, "Course is already published", HttpStatus.BAD_REQUEST),
+    VIDEO_NOT_FOUND(5006, "Video not found", HttpStatus.NOT_FOUND),
+    VIDEO_NOT_READY(5007, "Video is not ready for playback", HttpStatus.BAD_REQUEST),
+    COURSE_NOT_FREE(5008, "Course is not free, checkout via cart is required", HttpStatus.BAD_REQUEST),
+    ALREADY_ENROLLED(5009, "Already enrolled in this course", HttpStatus.BAD_REQUEST),
+    NOT_ENROLLED(5010, "You are not enrolled in this course", HttpStatus.FORBIDDEN),
     ;
 
     private final int code;

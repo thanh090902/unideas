@@ -55,7 +55,11 @@ Flyway, versioned tại `src/main/resources/db/migration/`. Không dùng `ddl-au
 | Version | Nội dung |
 |---|---|
 | V1 | `users`, `refresh_tokens` |
+| V2 | `categories`, `courses`, `course_videos`, `enrollments`, `video_progress` |
 
 ## Tiến độ
 
-Đang ở **Tuần 1 / Ngày 1-2** của roadmap: auth JWT (register/login/refresh/logout/me), Argon2, exception handling, CI khung sườn. Xem tài liệu đặc tả để biết toàn bộ entity/API/roadmap còn lại.
+Đang ở **Tuần 1 / Ngày 5-6** của roadmap: auth JWT xong, thêm course catalog (CRUD/publish), upload video qua S3 presigned URL, ghi danh khoá free. Còn lại của Tuần 1: Cart/Order/Payment (Stripe) + RabbitMQ listener (Ngày 7-8). Xem tài liệu đặc tả để biết toàn bộ entity/API/roadmap còn lại.
+
+Endpoint mới cần biến môi trường AWS để hoạt động thật (app vẫn start bình thường không có chúng, chỉ presign S3 sẽ lỗi lúc gọi):
+`AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (2 biến sau là chuẩn AWS SDK, không khai trong `application.properties`).
