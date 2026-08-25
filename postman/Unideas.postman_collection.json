@@ -1,0 +1,619 @@
+{
+  "info": {
+    "name": "Unideas API — Regression Suite",
+    "description": "Bo test regression cho backend Unideas, tinh den het Tuan 1 (Auth, Course catalog, S3 video, Enrollment, Cart, Order, Payment). Chay tren DB SACH (docker compose down -v && docker compose up -d truoc khi chay) de tranh loi 'already exists'. Sau khi register instructor1/admin1, PHAI chay SQL promote role (xem TESTING.md) truoc khi chay cac request con lai.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080/api/v1" },
+    { "key": "studentToken", "value": "" },
+    { "key": "instructorToken", "value": "" },
+    { "key": "instructor2Token", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "categoryId", "value": "" },
+    { "key": "freeCourseUuid", "value": "" },
+    { "key": "paidCourseUuid", "value": "" },
+    { "key": "videoId", "value": "" },
+    { "key": "orderId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 - Auth",
+      "item": [
+        {
+          "name": "Register Student",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": { "mode": "raw", "raw": "{\"email\":\"student1@unideas.dev\",\"username\":\"student1\",\"password\":\"password123\",\"fullName\":\"Student One\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('role is STUDENT', () => pm.expect(pm.response.json().result.role).to.eql('STUDENT'));"
+          ] } }]
+        },
+        {
+          "name": "Register Instructor (candidate)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": { "mode": "raw", "raw": "{\"email\":\"instructor1@unideas.dev\",\"username\":\"instructor1\",\"password\":\"password123\",\"fullName\":\"Instructor One\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));"
+          ] } }]
+        },
+        {
+          "name": "Register Admin (candidate)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": { "mode": "raw", "raw": "{\"email\":\"admin1@unideas.dev\",\"username\":\"admin1\",\"password\":\"password123\",\"fullName\":\"Admin One\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));"
+          ] } }]
+        },
+        {
+          "name": "Register Second Instructor (candidate, dung de test ownership check)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/register",
+            "body": { "mode": "raw", "raw": "{\"email\":\"instructor2@unideas.dev\",\"username\":\"instructor2\",\"password\":\"password123\",\"fullName\":\"Instructor Two\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));"
+          ] } }]
+        },
+        {
+          "name": "STOP: Promote instructor1/instructor2/admin1 role via SQL (xem TESTING.md muc 2)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/categories",
+            "description": "Request placeholder de nhac ban dung lai va chay SQL UPDATE role truoc khi tiep tuc. Chua co UserController de gan role qua API."
+          }
+        },
+        {
+          "name": "Login Student",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": { "mode": "raw", "raw": "{\"username\":\"student1\",\"password\":\"password123\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "const json = pm.response.json();",
+            "pm.collectionVariables.set('studentToken', json.result.accessToken);",
+            "pm.collectionVariables.set('refreshToken', json.result.refreshToken);"
+          ] } }]
+        },
+        {
+          "name": "Login Instructor",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": { "mode": "raw", "raw": "{\"username\":\"instructor1\",\"password\":\"password123\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('instructorToken', pm.response.json().result.accessToken);"
+          ] } }]
+        },
+        {
+          "name": "Login Admin",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": { "mode": "raw", "raw": "{\"username\":\"admin1\",\"password\":\"password123\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('adminToken', pm.response.json().result.accessToken);"
+          ] } }]
+        },
+        {
+          "name": "Login Second Instructor",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": { "mode": "raw", "raw": "{\"username\":\"instructor2\",\"password\":\"password123\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('instructor2Token', pm.response.json().result.accessToken);"
+          ] } }]
+        },
+        {
+          "name": "Login Wrong Password (expect 400 WRONG_PASSWORD)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": { "mode": "raw", "raw": "{\"username\":\"student1\",\"password\":\"wrong-password\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 400', () => pm.response.to.have.status(400));",
+            "pm.test('code is 2004', () => pm.expect(pm.response.json().code).to.eql(2004));"
+          ] } }]
+        },
+        {
+          "name": "Get Me (student)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('username is student1', () => pm.expect(pm.response.json().result.username).to.eql('student1'));"
+          ] } }]
+        },
+        {
+          "name": "Get Me without token (expect 401)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 401', () => pm.response.to.have.status(401));",
+            "pm.test('code is 3001', () => pm.expect(pm.response.json().code).to.eql(3001));"
+          ] } }]
+        },
+        {
+          "name": "Refresh Token (student)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/refresh",
+            "body": { "mode": "raw", "raw": "{\"refreshToken\":\"{{refreshToken}}\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "const json = pm.response.json();",
+            "pm.collectionVariables.set('studentToken', json.result.accessToken);",
+            "pm.collectionVariables.set('refreshToken', json.result.refreshToken);"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "02 - Categories",
+      "item": [
+        {
+          "name": "List Categories (public)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/categories" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));"
+          ] } }]
+        },
+        {
+          "name": "Create Category as Student (expect 403)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/categories",
+            "body": { "mode": "raw", "raw": "{\"name\":\"Hack\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 403', () => pm.response.to.have.status(403));"
+          ] } }]
+        },
+        {
+          "name": "Create Category (admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/categories",
+            "body": { "mode": "raw", "raw": "{\"name\":\"Lap trinh\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('categoryId', pm.response.json().result.id);"
+          ] } }]
+        },
+        {
+          "name": "Create Duplicate Category (expect 400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/categories",
+            "body": { "mode": "raw", "raw": "{\"name\":\"Lap trinh\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 400', () => pm.response.to.have.status(400));",
+            "pm.test('code is 5002', () => pm.expect(pm.response.json().code).to.eql(5002));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "03 - Courses",
+      "item": [
+        {
+          "name": "Create Free Course (instructor)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{instructorToken}}" }],
+            "url": "{{baseUrl}}/courses",
+            "body": { "mode": "raw", "raw": "{\"title\":\"Java Co Ban\",\"description\":\"Khoa hoc Java nhap mon\",\"categoryId\":{{categoryId}},\"price\":0,\"currency\":\"USD\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "const r = pm.response.json().result;",
+            "pm.test('isFree true', () => pm.expect(r.isFree).to.eql(true));",
+            "pm.collectionVariables.set('freeCourseUuid', r.uuid);"
+          ] } }]
+        },
+        {
+          "name": "Create Paid Course (instructor)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{instructorToken}}" }],
+            "url": "{{baseUrl}}/courses",
+            "body": { "mode": "raw", "raw": "{\"title\":\"Spring Boot Nang Cao\",\"description\":\"Khoa hoc nang cao\",\"categoryId\":{{categoryId}},\"price\":19.99,\"currency\":\"USD\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "const r = pm.response.json().result;",
+            "pm.test('isFree false', () => pm.expect(r.isFree).to.eql(false));",
+            "pm.collectionVariables.set('paidCourseUuid', r.uuid);"
+          ] } }]
+        },
+        {
+          "name": "Create Course as Student (expect 403)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/courses",
+            "body": { "mode": "raw", "raw": "{\"title\":\"Hack Course\",\"price\":0}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 403', () => pm.response.to.have.status(403));"
+          ] } }]
+        },
+        {
+          "name": "Search Courses before publish (expect empty)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/courses" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('empty content', () => pm.expect(pm.response.json().result.content.length).to.eql(0));"
+          ] } }]
+        },
+        {
+          "name": "Get Draft Course Detail as Anonymous (expect 404)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/courses/{{freeCourseUuid}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 404', () => pm.response.to.have.status(404));"
+          ] } }]
+        },
+        {
+          "name": "Publish Free Course (instructor)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{instructorToken}}" }],
+            "url": "{{baseUrl}}/courses/{{freeCourseUuid}}/publish"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('status PUBLISHED', () => pm.expect(pm.response.json().result.status).to.eql('PUBLISHED'));"
+          ] } }]
+        },
+        {
+          "name": "Publish Paid Course (instructor)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{instructorToken}}" }],
+            "url": "{{baseUrl}}/courses/{{paidCourseUuid}}/publish"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));"
+          ] } }]
+        },
+        {
+          "name": "Publish Already-Published Course (expect 400)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{instructorToken}}" }],
+            "url": "{{baseUrl}}/courses/{{freeCourseUuid}}/publish"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 400', () => pm.response.to.have.status(400));",
+            "pm.test('code is 5005', () => pm.expect(pm.response.json().code).to.eql(5005));"
+          ] } }]
+        },
+        {
+          "name": "Search Courses after publish",
+          "request": { "method": "GET", "url": "{{baseUrl}}/courses?keyword=java" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('found 1 course', () => pm.expect(pm.response.json().result.content.length).to.eql(1));"
+          ] } }]
+        },
+        {
+          "name": "Get Published Course Detail (public)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/courses/{{freeCourseUuid}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));"
+          ] } }]
+        },
+        {
+          "name": "Update Course as Non-Owner (expect 403)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{instructor2Token}}" }],
+            "url": "{{baseUrl}}/courses/{{freeCourseUuid}}",
+            "body": { "mode": "raw", "raw": "{\"title\":\"Hacked Title\",\"price\":0}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 403', () => pm.response.to.have.status(403));",
+            "pm.test('code is 5004', () => pm.expect(pm.response.json().code).to.eql(5004));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "04 - Course Videos (Upload)",
+      "item": [
+        {
+          "name": "Presign Video Upload (instructor)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{instructorToken}}" }],
+            "url": "{{baseUrl}}/courses/{{freeCourseUuid}}/videos/presign",
+            "body": { "mode": "raw", "raw": "{\"title\":\"Bai 1\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "pm.collectionVariables.set('videoId', pm.response.json().result.videoId);"
+          ] } }]
+        },
+        {
+          "name": "Upload File to S3 (PUT presigned URL) — MANUAL, xem TESTING.md",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/categories",
+            "description": "Copy s3PresignedPutUrl tu response request truoc, tao 1 request PUT rieng (khong header Authorization) voi Body=binary, roi Send truoc khi chay request Complete Upload ben duoi."
+          }
+        },
+        {
+          "name": "Complete Video Upload (instructor)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{instructorToken}}" }],
+            "url": "{{baseUrl}}/courses/{{freeCourseUuid}}/videos/{{videoId}}/complete",
+            "body": { "mode": "raw", "raw": "{\"durationSeconds\":120}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('uploadStatus READY', () => pm.expect(pm.response.json().result.uploadStatus).to.eql('READY'));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "05 - Enrollment",
+      "item": [
+        {
+          "name": "Enroll Paid Course Directly (expect 400 COURSE_NOT_FREE)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/courses/{{paidCourseUuid}}/enroll"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 400', () => pm.response.to.have.status(400));",
+            "pm.test('code is 5008', () => pm.expect(pm.response.json().code).to.eql(5008));"
+          ] } }]
+        },
+        {
+          "name": "Enroll Free Course (student)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/courses/{{freeCourseUuid}}/enroll"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('progressPercent 0', () => pm.expect(pm.response.json().result.progressPercent).to.eql(0));"
+          ] } }]
+        },
+        {
+          "name": "Enroll Again (expect 400 ALREADY_ENROLLED)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/courses/{{freeCourseUuid}}/enroll"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 400', () => pm.response.to.have.status(400));",
+            "pm.test('code is 5009', () => pm.expect(pm.response.json().code).to.eql(5009));"
+          ] } }]
+        },
+        {
+          "name": "My Enrollments (student)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }], "url": "{{baseUrl}}/enrollments/mine" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('has 1 enrollment', () => pm.expect(pm.response.json().result.length).to.be.at.least(1));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "06 - Course Videos (Playback & Progress)",
+      "item": [
+        {
+          "name": "List Videos as Enrolled Student",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }], "url": "{{baseUrl}}/courses/{{freeCourseUuid}}/videos" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "const v = pm.response.json().result[0];",
+            "pm.test('uploadStatus READY', () => pm.expect(v.uploadStatus).to.eql('READY'));",
+            "pm.test('has playbackUrl', () => pm.expect(v.playbackUrl).to.not.be.null);"
+          ] } }]
+        },
+        {
+          "name": "List Videos as Non-Enrolled Student (expect 403)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }], "url": "{{baseUrl}}/courses/{{paidCourseUuid}}/videos" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 403', () => pm.response.to.have.status(403));",
+            "pm.test('code is 5010', () => pm.expect(pm.response.json().code).to.eql(5010));"
+          ] } }]
+        },
+        {
+          "name": "Record Video Progress -> reach threshold (student)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/courses/{{freeCourseUuid}}/videos/{{videoId}}/progress",
+            "body": { "mode": "raw", "raw": "{\"watchedSeconds\":115}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('progressPercent 100', () => pm.expect(pm.response.json().result.progressPercent).to.eql(100));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "07 - Cart",
+      "item": [
+        {
+          "name": "Get Cart (empty)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }], "url": "{{baseUrl}}/cart" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));"
+          ] } }]
+        },
+        {
+          "name": "Add Free Course to Cart (expect 400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/cart/items",
+            "body": { "mode": "raw", "raw": "{\"courseId\":\"{{freeCourseUuid}}\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 400', () => pm.response.to.have.status(400));",
+            "pm.test('code is 6004', () => pm.expect(pm.response.json().code).to.eql(6004));"
+          ] } }]
+        },
+        {
+          "name": "Add Paid Course to Cart",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/cart/items",
+            "body": { "mode": "raw", "raw": "{\"courseId\":\"{{paidCourseUuid}}\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));",
+            "pm.test('1 item in cart', () => pm.expect(pm.response.json().result.items.length).to.eql(1));"
+          ] } }]
+        },
+        {
+          "name": "Add Same Course Again (expect 400 ALREADY_IN_CART)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/cart/items",
+            "body": { "mode": "raw", "raw": "{\"courseId\":\"{{paidCourseUuid}}\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 400', () => pm.response.to.have.status(400));",
+            "pm.test('code is 6002', () => pm.expect(pm.response.json().code).to.eql(6002));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "08 - Orders & Payments",
+      "item": [
+        {
+          "name": "Checkout (can jich fail neu chua co Stripe key that -> 502 8001)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/orders/checkout"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "const status = pm.response.code;",
+            "pm.test('status is 200 (Stripe that) or 502 (chua co Stripe key)', () => pm.expect([200,502]).to.include(status));",
+            "if (status === 200) { pm.collectionVariables.set('orderId', pm.response.json().result.orderId); }"
+          ] } }]
+        },
+        {
+          "name": "Empty The Cart (dam bao gio rong that su, khong phu thuoc checkout truoc thanh cong hay khong)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/cart/items/{{paidCourseUuid}}"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200 or 404 (da xoa tu truoc)', () => pm.expect([200,404]).to.include(pm.response.code));"
+          ] } }]
+        },
+        {
+          "name": "Checkout Empty Cart (expect 400 CART_EMPTY)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }],
+            "url": "{{baseUrl}}/orders/checkout"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 400', () => pm.response.to.have.status(400));",
+            "pm.test('code is 6001', () => pm.expect(pm.response.json().code).to.eql(6001));"
+          ] } }]
+        },
+        {
+          "name": "My Orders (student)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }], "url": "{{baseUrl}}/orders/mine" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));"
+          ] } }]
+        },
+        {
+          "name": "Admin List Orders",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/orders" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 200', () => pm.response.to.have.status(200));"
+          ] } }]
+        },
+        {
+          "name": "Student Tries Admin List Orders (expect 403)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }], "url": "{{baseUrl}}/orders" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 403', () => pm.response.to.have.status(403));"
+          ] } }]
+        },
+        {
+          "name": "Stripe Webhook with Fake Signature (expect 400 INVALID_WEBHOOK_SIGNATURE)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Stripe-Signature", "value": "fake_sig" }],
+            "url": "{{baseUrl}}/payments/webhook/stripe",
+            "body": { "mode": "raw", "raw": "{\"type\":\"checkout.session.completed\"}" }
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 400', () => pm.response.to.have.status(400));",
+            "pm.test('code is 8002', () => pm.expect(pm.response.json().code).to.eql(8002));"
+          ] } }]
+        },
+        {
+          "name": "Payments for Random Order (expect 404)",
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{studentToken}}" }], "url": "{{baseUrl}}/payments/order/00000000-0000-0000-0000-000000000000" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status is 404', () => pm.response.to.have.status(404));",
+            "pm.test('code is 7001', () => pm.expect(pm.response.json().code).to.eql(7001));"
+          ] } }]
+        }
+      ]
+    }
+  ]
+}
