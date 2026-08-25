@@ -2,6 +2,7 @@ package com.ThanhT.Final_project.entities.enrollment;
 
 import com.ThanhT.Final_project.entities.auth.UserEntity;
 import com.ThanhT.Final_project.entities.course.CourseEntity;
+import com.ThanhT.Final_project.entities.order.OrderItemEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -37,9 +38,10 @@ public class EnrollmentEntity {
     @JoinColumn(name = "course_id", nullable = false)
     private CourseEntity course;
 
-    // FK toi order_items duoc them tu V3 - null nghia la ghi danh khoa free, khong qua Order.
-    @Column(name = "order_item_id")
-    private Long orderItemId;
+    // null nghia la ghi danh khoa free, khong qua Order (xem OrderPaidListener).
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "order_item_id")
+    private OrderItemEntity orderItem;
 
     @Column(name = "enrolled_at", nullable = false, updatable = false)
     private LocalDateTime enrolledAt;

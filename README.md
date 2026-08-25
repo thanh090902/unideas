@@ -56,10 +56,14 @@ Flyway, versioned tại `src/main/resources/db/migration/`. Không dùng `ddl-au
 |---|---|
 | V1 | `users`, `refresh_tokens` |
 | V2 | `categories`, `courses`, `course_videos`, `enrollments`, `video_progress` |
+| V3 | `carts`, `cart_items`, `orders`, `order_items`, `payments` (+ FK `enrollments.order_item_id`) |
 
 ## Tiến độ
 
-Đang ở **Tuần 1 / Ngày 5-6** của roadmap: auth JWT xong, thêm course catalog (CRUD/publish), upload video qua S3 presigned URL, ghi danh khoá free. Còn lại của Tuần 1: Cart/Order/Payment (Stripe) + RabbitMQ listener (Ngày 7-8). Xem tài liệu đặc tả để biết toàn bộ entity/API/roadmap còn lại.
+**Tuần 1 xong** (Ngày 1-8): auth JWT/RBAC, course catalog (CRUD/publish/search), upload video qua S3 presigned URL, ghi danh khoá free, giỏ hàng, checkout Stripe (Checkout Session + webhook), RabbitMQ `OrderPaidListener` tự ghi danh khi thanh toán thành công. Còn lại: Tuần 2 (Web3/NFT), Tuần 3 (thảo luận + AI + urgency), Tuần 4 (test/CI-CD/buffer). Xem tài liệu đặc tả để biết toàn bộ entity/API/roadmap còn lại.
 
-Endpoint mới cần biến môi trường AWS để hoạt động thật (app vẫn start bình thường không có chúng, chỉ presign S3 sẽ lỗi lúc gọi):
-`AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (2 biến sau là chuẩn AWS SDK, không khai trong `application.properties`).
+Endpoint mới cần biến môi trường ngoài để hoạt động thật (app vẫn start bình thường không có chúng, chỉ endpoint liên quan sẽ lỗi lúc gọi):
+- S3: `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (2 biến sau là chuẩn AWS SDK, không khai trong `application.properties`)
+- Stripe: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_SUCCESS_URL`, `STRIPE_CANCEL_URL`
+
+Biết trước (chưa làm, không phải bug): `OrderFailedListener` mới log, chưa gửi email thật (chờ dựng template email — stretch); giỏ hàng/đơn hàng giả định 1 loại tiền tệ (USD) cho MVP.
