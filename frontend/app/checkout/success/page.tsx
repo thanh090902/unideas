@@ -20,17 +20,17 @@ export default function CheckoutSuccessPage() {
       <span className="flex size-16 items-center justify-center rounded-full bg-success/15 text-success">
         <CheckCircle2 className="size-8" />
       </span>
-      <h1 className="font-display text-2xl font-bold">Thanh toán thành công!</h1>
+      <h1 className="font-display text-2xl font-bold">Payment successful!</h1>
       <p className="text-muted-foreground">
-        Đơn hàng của bạn đang được xử lý. Khoá học sẽ xuất hiện trong mục &quot;Học tập của tôi&quot; trong giây lát.
+        Your order is being processed. The course will appear under &quot;My Learning&quot; shortly.
       </p>
       <div className="mt-2 flex gap-3">
         <Link href="/my-learning">
-          <Button size="lg">Đến khu vực học tập</Button>
+          <Button size="lg">Go to My Learning</Button>
         </Link>
         <Link href="/orders">
           <Button variant="outline" size="lg">
-            Xem đơn hàng
+            View orders
           </Button>
         </Link>
       </div>

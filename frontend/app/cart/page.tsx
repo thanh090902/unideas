@@ -1,14 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { ShoppingCart, Trash2, Loader2 } from "lucide-react";
 import { cartApi } from "@/lib/api/cart";
 import { ordersApi } from "@/lib/api/orders";
 import { apiErrorMessage } from "@/lib/axiosClient";
-import { useAuth } from "@/components/AuthProvider";
 import { useCart } from "@/components/CartProvider";
 import { useRequireRole } from "@/hooks/useRequireRole";
 import { Button } from "@/components/ui/button";
@@ -27,9 +25,9 @@ export default function CartPage() {
     try {
       await cartApi.removeItem(courseId);
       await refresh();
-      toast.success("Đã xoá khỏi giỏ hàng");
+      toast.success("Removed from cart");
     } catch (err) {
-      toast.error(apiErrorMessage(err, "Không xoá được"));
+      toast.error(apiErrorMessage(err, "Could not remove item"));
     } finally {
       setRemovingId(null);
     }
@@ -41,7 +39,7 @@ export default function CartPage() {
       const res = await ordersApi.checkout();
       window.location.href = res.checkoutUrl;
     } catch (err) {
-      toast.error(apiErrorMessage(err, "Không tạo được phiên thanh toán. Kiểm tra cấu hình Stripe."));
+      toast.error(apiErrorMessage(err, "Could not start checkout. Check the Stripe configuration."));
     } finally {
       setIsCheckingOut(false);
     }
@@ -51,7 +49,7 @@ export default function CartPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <h1 className="font-display text-2xl font-bold">Giỏ hàng của bạn</h1>
+      <h1 className="font-display text-2xl font-bold">Your cart</h1>
 
       {isLoading ? (
         <div className="mt-6 flex flex-col gap-3">
@@ -62,11 +60,11 @@ export default function CartPage() {
         <div className="mt-6">
           <EmptyState
             icon={ShoppingCart}
-            title="Giỏ hàng trống"
-            description="Khám phá khoá học và thêm vào giỏ hàng để bắt đầu."
+            title="Your cart is empty"
+            description="Browse courses and add some to your cart to get started."
             action={
               <Link href="/">
-                <Button variant="outline">Khám phá khoá học</Button>
+                <Button variant="outline">Browse courses</Button>
               </Link>
             }
           />
@@ -88,7 +86,7 @@ export default function CartPage() {
                   size="icon"
                   disabled={removingId === item.courseId}
                   onClick={() => handleRemove(item.courseId)}
-                  aria-label="Xoá khỏi giỏ hàng"
+                  aria-label="Remove from cart"
                 >
                   {removingId === item.courseId ? (
                     <Loader2 className="size-4 animate-spin" />
@@ -102,12 +100,12 @@ export default function CartPage() {
 
           <div className="mt-6 flex items-center justify-between rounded-xl border border-border bg-card p-5">
             <div>
-              <p className="text-sm text-muted-foreground">Tổng cộng</p>
+              <p className="text-sm text-muted-foreground">Total</p>
               <p className="font-display text-2xl font-bold">{formatMoney(cart.totalAmount, cart.currency)}</p>
             </div>
             <Button size="lg" disabled={isCheckingOut} onClick={handleCheckout}>
               {isCheckingOut && <Loader2 className="size-4 animate-spin" />}
-              Thanh toán
+              Checkout
             </Button>
           </div>
         </>

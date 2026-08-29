@@ -20,7 +20,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth phải được dùng bên trong AuthProvider");
+  if (!ctx) throw new Error("useAuth must be used within an AuthProvider");
   return ctx;
 }
 
@@ -68,7 +68,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     clearTokens();
     setUser(null);
     router.push("/");
-    toast.success("Đã đăng xuất");
+    toast.success("Logged out");
   }, [router]);
 
   return (

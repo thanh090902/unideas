@@ -13,7 +13,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn, formatDuration } from "@/lib/utils";
 import type { CourseVideoResponse } from "@/lib/types";
 
-// Bao nhieu giay phai troi qua giua 2 lan bao progress len server - tranh goi API qua day (timeupdate ban ~4 lan/giay).
+// How many seconds must pass between progress reports to the server -
+// avoids flooding the API (timeupdate fires ~4x/sec).
 const REPORT_INTERVAL_SECONDS = 8;
 
 export default function LearnPage({ params }: { params: Promise<{ uuid: string }> }) {
@@ -45,7 +46,7 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
       })
       .catch((err) => {
         if (cancelled) return;
-        const msg = apiErrorMessage(err, "Không tải được khoá học");
+        const msg = apiErrorMessage(err, "Could not load this course");
         setError(msg);
         toast.error(msg);
       })
@@ -67,10 +68,10 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
       setProgressPercent(enrollment.progressPercent);
       if (enrollment.completedAt && !wasCompleted.current) {
         wasCompleted.current = true;
-        toast.success("🎉 Chúc mừng! Bạn đã hoàn thành khoá học.", { duration: 5000 });
+        toast.success("🎉 Congratulations! You've completed this course.", { duration: 5000 });
       }
     } catch {
-      // Loi bao progress khong nen lam gian doan viec xem video - bo qua im lang, lan sau se bao lai.
+      // A failed progress report shouldn't interrupt playback - fail silently, retry next tick.
     }
   }
 
@@ -112,10 +113,10 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
     return (
       <div className="mx-auto flex max-w-lg flex-col items-center gap-3 px-4 py-24 text-center sm:px-6">
         <Lock className="size-8 text-muted-foreground" />
-        <p className="font-display text-lg font-semibold">Không thể truy cập khoá học này</p>
+        <p className="font-display text-lg font-semibold">Can&apos;t access this course</p>
         <p className="text-sm text-muted-foreground">{error}</p>
         <button onClick={() => router.push(`/courses/${uuid}`)} className="text-sm font-medium text-primary hover:underline">
-          Xem trang khoá học
+          View course page
         </button>
       </div>
     );
@@ -138,7 +139,7 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
             />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-white/60">
-              {videos.length === 0 ? "Khoá học chưa có bài giảng nào." : "Chọn 1 bài giảng để bắt đầu."}
+              {videos.length === 0 ? "This course has no lectures yet." : "Select a lecture to get started."}
             </div>
           )}
         </div>
@@ -150,20 +151,20 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
       <aside className="flex flex-col gap-4">
         <div className="rounded-xl border border-border bg-card p-4">
           <div className="flex items-center justify-between text-sm">
-            <span className="font-medium">Tiến độ khoá học</span>
+            <span className="font-medium">Course progress</span>
             <span className="text-muted-foreground">{progressPercent}%</span>
           </div>
           <Progress value={progressPercent} className="mt-2" />
           {progressPercent >= 100 && (
             <p className="mt-3 flex items-center gap-1.5 text-sm font-medium text-success">
-              <Award className="size-4" /> Đã hoàn thành khoá học
+              <Award className="size-4" /> Course completed
             </p>
           )}
         </div>
 
         <div className="overflow-hidden rounded-xl border border-border">
           <p className="border-b border-border bg-muted px-4 py-2.5 text-sm font-semibold">
-            Nội dung · {videos.length} bài giảng
+            Content · {videos.length} lecture{videos.length === 1 ? "" : "s"}
           </p>
           <ul className="max-h-[480px] overflow-y-auto">
             {videos.map((video, idx) => {

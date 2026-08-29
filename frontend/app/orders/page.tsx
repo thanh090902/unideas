@@ -30,7 +30,7 @@ export default function OrdersPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <h1 className="font-display text-2xl font-bold">Đơn hàng của tôi</h1>
+      <h1 className="font-display text-2xl font-bold">My Orders</h1>
 
       {isLoading ? (
         <div className="mt-6 flex flex-col gap-3">
@@ -41,10 +41,10 @@ export default function OrdersPage() {
         <div className="mt-6">
           <EmptyState
             icon={ClipboardList}
-            title="Chưa có đơn hàng nào"
+            title="No orders yet"
             action={
               <Link href="/">
-                <Button variant="outline">Khám phá khoá học</Button>
+                <Button variant="outline">Browse courses</Button>
               </Link>
             }
           />

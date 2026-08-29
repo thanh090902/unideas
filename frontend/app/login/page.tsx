@@ -42,10 +42,10 @@ function LoginForm() {
     setIsSubmitting(true);
     try {
       await login({ username, password });
-      toast.success("Đăng nhập thành công");
+      toast.success("Signed in successfully");
       router.push(searchParams.get("next") || "/");
     } catch (err) {
-      toast.error(apiErrorMessage(err, "Sai tài khoản hoặc mật khẩu"));
+      toast.error(apiErrorMessage(err, "Incorrect username or password"));
     } finally {
       setIsSubmitting(false);
     }
@@ -58,13 +58,13 @@ function LoginForm() {
           <span className="mb-2 flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <GraduationCap className="size-5.5" />
           </span>
-          <CardTitle className="text-2xl">Chào mừng trở lại</CardTitle>
-          <CardDescription>Đăng nhập để tiếp tục học tập</CardDescription>
+          <CardTitle className="text-2xl">Welcome back</CardTitle>
+          <CardDescription>Sign in to continue learning</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div>
-              <Label htmlFor="username">Tên đăng nhập</Label>
+              <Label htmlFor="username">Username</Label>
               <Input
                 id="username"
                 required
@@ -75,7 +75,7 @@ function LoginForm() {
               />
             </div>
             <div>
-              <Label htmlFor="password">Mật khẩu</Label>
+              <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
                 type="password"
@@ -87,13 +87,13 @@ function LoginForm() {
               />
             </div>
             <Button type="submit" size="lg" disabled={isSubmitting} className="mt-2">
-              {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
+              {isSubmitting ? "Signing in..." : "Log in"}
             </Button>
           </form>
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            Chưa có tài khoản?{" "}
+            Don&apos;t have an account?{" "}
             <Link href="/register" className="font-medium text-primary hover:underline">
-              Đăng ký ngay
+              Sign up now
             </Link>
           </p>
         </CardContent>

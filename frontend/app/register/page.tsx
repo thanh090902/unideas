@@ -29,10 +29,10 @@ export default function RegisterPage() {
     setIsSubmitting(true);
     try {
       await register(form);
-      toast.success("Đăng ký thành công, mời bạn đăng nhập");
+      toast.success("Account created — please sign in");
       router.push("/login");
     } catch (err) {
-      toast.error(apiErrorMessage(err, "Đăng ký thất bại"));
+      toast.error(apiErrorMessage(err, "Registration failed"));
     } finally {
       setIsSubmitting(false);
     }
@@ -45,19 +45,19 @@ export default function RegisterPage() {
           <span className="mb-2 flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <GraduationCap className="size-5.5" />
           </span>
-          <CardTitle className="text-2xl">Tạo tài khoản</CardTitle>
-          <CardDescription>Bắt đầu hành trình học tập của bạn</CardDescription>
+          <CardTitle className="text-2xl">Create an account</CardTitle>
+          <CardDescription>Start your learning journey</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div>
-              <Label htmlFor="fullName">Họ và tên</Label>
+              <Label htmlFor="fullName">Full name</Label>
               <Input
                 id="fullName"
                 required
                 value={form.fullName}
                 onChange={(e) => update("fullName", e.target.value)}
-                placeholder="Nguyễn Văn A"
+                placeholder="Jane Doe"
               />
             </div>
             <div>
@@ -69,11 +69,11 @@ export default function RegisterPage() {
                 autoComplete="email"
                 value={form.email}
                 onChange={(e) => update("email", e.target.value)}
-                placeholder="ban@vidu.com"
+                placeholder="you@example.com"
               />
             </div>
             <div>
-              <Label htmlFor="username">Tên đăng nhập</Label>
+              <Label htmlFor="username">Username</Label>
               <Input
                 id="username"
                 required
@@ -82,11 +82,11 @@ export default function RegisterPage() {
                 autoComplete="username"
                 value={form.username}
                 onChange={(e) => update("username", e.target.value)}
-                placeholder="ít nhất 4 ký tự"
+                placeholder="at least 4 characters"
               />
             </div>
             <div>
-              <Label htmlFor="password">Mật khẩu</Label>
+              <Label htmlFor="password">Password</Label>
               <Input
                 id="password"
                 type="password"
@@ -95,7 +95,7 @@ export default function RegisterPage() {
                 autoComplete="new-password"
                 value={form.password}
                 onChange={(e) => update("password", e.target.value)}
-                placeholder="ít nhất 8 ký tự"
+                placeholder="at least 8 characters"
               />
             </div>
             <label className="flex cursor-pointer items-start gap-2.5 text-sm text-muted-foreground">
@@ -105,18 +105,18 @@ export default function RegisterPage() {
                 onChange={(e) => setAgreedToTerms(e.target.checked)}
                 className="mt-0.5"
               />
-              Tôi đồng ý với{" "}
-              <span className="font-medium text-foreground">Điều khoản sử dụng</span> và{" "}
-              <span className="font-medium text-foreground">Chính sách bảo mật</span> của Unideas.
+              I agree to Unideas&apos;{" "}
+              <span className="font-medium text-foreground">Terms of Service</span> and{" "}
+              <span className="font-medium text-foreground">Privacy Policy</span>.
             </label>
             <Button type="submit" size="lg" disabled={isSubmitting || !agreedToTerms} className="mt-2">
-              {isSubmitting ? "Đang tạo tài khoản..." : "Đăng ký"}
+              {isSubmitting ? "Creating account..." : "Sign up"}
             </Button>
           </form>
           <p className="mt-6 text-center text-sm text-muted-foreground">
-            Đã có tài khoản?{" "}
+            Already have an account?{" "}
             <Link href="/login" className="font-medium text-primary hover:underline">
-              Đăng nhập
+              Log in
             </Link>
           </p>
         </CardContent>

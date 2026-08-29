@@ -33,9 +33,9 @@ export default function AdminCategoriesPage() {
       const created = await categoriesApi.create(newName.trim());
       setCategories((prev) => [...prev, created]);
       setNewName("");
-      toast.success("Đã tạo danh mục");
+      toast.success("Category created");
     } catch (err) {
-      toast.error(apiErrorMessage(err, "Không tạo được danh mục"));
+      toast.error(apiErrorMessage(err, "Could not create category"));
     } finally {
       setIsSubmitting(false);
     }
@@ -46,7 +46,7 @@ export default function AdminCategoriesPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
       <AdminNav />
-      <h1 className="font-display text-2xl font-bold">Quản lý danh mục</h1>
+      <h1 className="font-display text-2xl font-bold">Manage categories</h1>
 
       <form onSubmit={handleCreate} className="mt-6 flex gap-2">
         <Input
@@ -54,10 +54,10 @@ export default function AdminCategoriesPage() {
           maxLength={100}
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
-          placeholder="Tên danh mục mới"
+          placeholder="New category name"
         />
         <Button type="submit" disabled={isSubmitting}>
-          <Plus className="size-4" /> Thêm
+          <Plus className="size-4" /> Add
         </Button>
       </form>
 
@@ -65,7 +65,7 @@ export default function AdminCategoriesPage() {
         {isLoading ? (
           <Skeleton className="h-40 w-full" />
         ) : categories.length === 0 ? (
-          <EmptyState icon={Tag} title="Chưa có danh mục nào" />
+          <EmptyState icon={Tag} title="No categories yet" />
         ) : (
           <Card>
             <CardContent className="divide-y divide-border p-0">

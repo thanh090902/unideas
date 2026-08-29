@@ -50,10 +50,10 @@ export default function NewCoursePage() {
         price: pricingType === "free" ? 0 : Number(form.price) || 0,
         currency: "USD",
       });
-      toast.success("Đã tạo khoá học (bản nháp)");
+      toast.success("Course created (draft)");
       router.push(`/instructor/courses/${course.uuid}`);
     } catch (err) {
-      toast.error(apiErrorMessage(err, "Không tạo được khoá học"));
+      toast.error(apiErrorMessage(err, "Could not create course"));
     } finally {
       setIsSubmitting(false);
     }
@@ -65,33 +65,33 @@ export default function NewCoursePage() {
     <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
       <Card>
         <CardHeader>
-          <CardTitle>Tạo khoá học mới</CardTitle>
-          <CardDescription>Khoá học sẽ ở trạng thái bản nháp cho tới khi bạn xuất bản.</CardDescription>
+          <CardTitle>Create a new course</CardTitle>
+          <CardDescription>The course will stay in draft until you publish it.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div>
-              <Label htmlFor="title">Tên khoá học</Label>
+              <Label htmlFor="title">Course title</Label>
               <Input
                 id="title"
                 required
                 maxLength={200}
                 value={form.title}
                 onChange={(e) => update("title", e.target.value)}
-                placeholder="Ví dụ: Java cơ bản cho người mới bắt đầu"
+                placeholder="e.g. Java Basics for Beginners"
               />
             </div>
             <div>
-              <Label htmlFor="description">Mô tả</Label>
+              <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
                 value={form.description}
                 onChange={(e) => update("description", e.target.value)}
-                placeholder="Học viên sẽ học được gì trong khoá học này?"
+                placeholder="What will students learn in this course?"
               />
             </div>
             <div>
-              <Label htmlFor="thumbnailUrl">Ảnh bìa (URL)</Label>
+              <Label htmlFor="thumbnailUrl">Cover image (URL)</Label>
               <Input
                 id="thumbnailUrl"
                 type="url"
@@ -101,13 +101,13 @@ export default function NewCoursePage() {
               />
             </div>
             <div>
-              <Label htmlFor="categoryId">Danh mục</Label>
+              <Label htmlFor="categoryId">Category</Label>
               <Select
                 id="categoryId"
                 value={form.categoryId}
                 onChange={(e) => update("categoryId", e.target.value)}
               >
-                <option value="">Chưa phân loại</option>
+                <option value="">Uncategorized</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -116,20 +116,20 @@ export default function NewCoursePage() {
               </Select>
             </div>
             <div>
-              <Label>Hình thức khoá học</Label>
+              <Label>Course type</Label>
               <RadioGroup
                 name="pricingType"
                 value={pricingType}
                 onChange={(v) => setPricingType(v as "free" | "paid")}
                 options={[
-                  { value: "free", label: "Miễn phí", description: "Học viên ghi danh ngay, không cần thanh toán" },
-                  { value: "paid", label: "Có phí", description: "Học viên mua qua giỏ hàng + Stripe" },
+                  { value: "free", label: "Free", description: "Students enroll instantly, no payment required" },
+                  { value: "paid", label: "Paid", description: "Students buy via cart + Stripe" },
                 ]}
               />
             </div>
             {pricingType === "paid" && (
               <div>
-                <Label htmlFor="price">Giá (USD)</Label>
+                <Label htmlFor="price">Price (USD)</Label>
                 <Input
                   id="price"
                   type="number"
@@ -142,7 +142,7 @@ export default function NewCoursePage() {
               </div>
             )}
             <Button type="submit" size="lg" disabled={isSubmitting} className="mt-2">
-              {isSubmitting ? "Đang tạo..." : "Tạo khoá học"}
+              {isSubmitting ? "Creating..." : "Create course"}
             </Button>
           </form>
         </CardContent>

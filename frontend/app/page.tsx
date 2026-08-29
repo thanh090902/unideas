@@ -42,7 +42,7 @@ export default function HomePage() {
         setCourses(res.content);
         setTotalPages(res.totalPages);
       })
-      .catch((err) => toast.error(apiErrorMessage(err, "Không tải được danh sách khoá học")))
+      .catch((err) => toast.error(apiErrorMessage(err, "Could not load courses")))
       .finally(() => setIsLoading(false));
   }, [keyword, activeCategory, page]);
 
@@ -58,10 +58,10 @@ export default function HomePage() {
         <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
           <p className="mb-3 text-sm font-semibold uppercase tracking-widest text-primary">Unideas</p>
           <h1 className="max-w-2xl text-balance font-display text-4xl font-extrabold leading-[1.1] sm:text-5xl">
-            Học kỹ năng mới, được xác thực bằng chứng chỉ số.
+            Learn new skills, verified with a digital certificate.
           </h1>
           <p className="mt-4 max-w-xl text-base text-muted-foreground sm:text-lg">
-            Khoá học từ giảng viên thật, tiến độ theo dõi theo từng bài giảng, thanh toán an toàn qua Stripe.
+            Courses from real instructors, lecture-by-lecture progress tracking, secure checkout via Stripe.
           </p>
 
           <form onSubmit={handleSearchSubmit} className="mt-8 flex max-w-lg gap-2">
@@ -70,11 +70,11 @@ export default function HomePage() {
               <Input
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Tìm khoá học, chủ đề..."
+                placeholder="Search courses, topics..."
                 className="pl-10"
               />
             </div>
-            <Button type="submit">Tìm kiếm</Button>
+            <Button type="submit">Search</Button>
           </form>
         </div>
       </section>
@@ -83,7 +83,7 @@ export default function HomePage() {
         <div className="mb-8 flex flex-wrap gap-2">
           <CategoryPill
             active={activeCategory === null}
-            label="Tất cả"
+            label="All"
             onClick={() => {
               setActiveCategory(null);
               setPage(0);
@@ -104,7 +104,7 @@ export default function HomePage() {
 
         <label className="mb-6 flex w-fit cursor-pointer items-center gap-2 text-sm text-muted-foreground">
           <Checkbox checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} />
-          Chỉ hiện khoá học miễn phí
+          Show free courses only
         </label>
 
         {isLoading ? (
@@ -116,8 +116,8 @@ export default function HomePage() {
         ) : visibleCourses.length === 0 ? (
           <EmptyState
             icon={BookOpen}
-            title="Không tìm thấy khoá học nào"
-            description="Thử từ khoá khác, chọn danh mục khác, hoặc bỏ lọc miễn phí."
+            title="No courses found"
+            description="Try a different keyword, category, or turn off the free-only filter."
           />
         ) : (
           <>
@@ -130,17 +130,17 @@ export default function HomePage() {
             {!freeOnly && totalPages > 1 && (
               <div className="mt-10 flex items-center justify-center gap-3">
                 <Button variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-                  Trước
+                  Previous
                 </Button>
                 <span className="text-sm text-muted-foreground">
-                  Trang {page + 1} / {totalPages}
+                  Page {page + 1} of {totalPages}
                 </span>
                 <Button
                   variant="outline"
                   disabled={page >= totalPages - 1}
                   onClick={() => setPage((p) => p + 1)}
                 >
-                  Sau
+                  Next
                 </Button>
               </div>
             )}

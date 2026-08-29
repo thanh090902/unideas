@@ -32,18 +32,18 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
   }
 
   if (!order) {
-    return <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">Không tìm thấy đơn hàng.</div>;
+    return <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">Order not found.</div>;
   }
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
       <div className="flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold">Chi tiết đơn hàng</h1>
+        <h1 className="font-display text-2xl font-bold">Order details</h1>
         <OrderStatusBadge status={order.status} />
       </div>
       <p className="mt-1 font-mono text-sm text-muted-foreground">#{order.orderId}</p>
-      <p className="mt-1 text-sm text-muted-foreground">Đặt ngày {formatDate(order.createdAt)}</p>
-      {order.paidAt && <p className="text-sm text-muted-foreground">Thanh toán ngày {formatDate(order.paidAt)}</p>}
+      <p className="mt-1 text-sm text-muted-foreground">Placed on {formatDate(order.createdAt)}</p>
+      {order.paidAt && <p className="text-sm text-muted-foreground">Paid on {formatDate(order.paidAt)}</p>}
 
       <Separator className="my-6" />
 
@@ -59,7 +59,7 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
       <Separator className="my-6" />
 
       <div className="flex items-center justify-between">
-        <span className="font-display text-lg font-semibold">Tổng cộng</span>
+        <span className="font-display text-lg font-semibold">Total</span>
         <span className="font-display text-lg font-bold">{formatMoney(order.totalAmount, order.currency)}</span>
       </div>
     </div>
