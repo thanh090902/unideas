@@ -1,0 +1,38 @@
+import { axiosClient, unwrap } from "@/lib/axiosClient";
+import type { ApiResponse, CourseVideoResponse, EnrollmentResponse, VideoPresignResponse } from "@/lib/types";
+
+export const videosApi = {
+  presign: (courseUuid: string, title: string) =>
+    unwrap(
+      axiosClient.post<ApiResponse<VideoPresignResponse>>(`/courses/${courseUuid}/videos/presign`, {
+        title,
+      })
+    ),
+
+  complete: (courseUuid: string, videoId: number, durationSeconds: number) =>
+    unwrap(
+      axiosClient.patch<ApiResponse<CourseVideoResponse>>(
+        `/courses/${courseUuid}/videos/${videoId}/complete`,
+        { durationSeconds }
+      )
+    ),
+
+  list: (courseUuid: string) =>
+    unwrap(axiosClient.get<ApiResponse<CourseVideoResponse[]>>(`/courses/${courseUuid}/videos`)),
+
+  recordProgress: (courseUuid: string, videoId: number, watchedSeconds: number) =>
+    unwrap(
+      axiosClient.post<ApiResponse<EnrollmentResponse>>(
+        `/courses/${courseUuid}/videos/${videoId}/progress`,
+        { watchedSeconds }
+      )
+    ),
+
+  // Upload file thang len S3 qua presigned URL - khong di qua backend, khong can Authorization header.
+  uploadToPresignedUrl: async (presignedUrl: string, file: File) => {
+    const res = await fetch(presignedUrl, { method: "PUT", body: file });
+    if (!res.ok) {
+      throw new Error(`Upload S3 thất bại (HTTP ${res.status})`);
+    }
+  },
+};
