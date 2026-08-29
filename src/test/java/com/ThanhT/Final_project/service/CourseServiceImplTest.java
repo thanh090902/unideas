@@ -25,6 +25,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -118,6 +119,29 @@ class CourseServiceImplTest {
         CourseSummaryResponse response = courseService.create(request);
 
         assertThat(response.slug()).isEqualTo("java-co-ban-2");
+    }
+
+    @Test
+    void myCourses_returnsOnlyCurrentInstructorCourses_regardlessOfStatus() {
+        UserEntity instructor = instructor(1L);
+
+        CourseEntity draft = new CourseEntity();
+        draft.setStatus(CourseStatus.DRAFT);
+        CourseEntity published = new CourseEntity();
+        published.setStatus(CourseStatus.PUBLISHED);
+
+        when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
+        when(courseRepository.findByInstructorIdOrderByCreatedAtDesc(1L)).thenReturn(List.of(draft, published));
+        when(courseMapper.toSummary(draft)).thenReturn(
+                new CourseSummaryResponse(null, null, null, null, null, null, CourseStatus.DRAFT, null, null, false));
+        when(courseMapper.toSummary(published)).thenReturn(
+                new CourseSummaryResponse(null, null, null, null, null, null, CourseStatus.PUBLISHED, null, null, false));
+
+        List<CourseSummaryResponse> result = courseService.myCourses();
+
+        assertThat(result).hasSize(2);
+        assertThat(result).extracting(CourseSummaryResponse::status)
+                .containsExactly(CourseStatus.DRAFT, CourseStatus.PUBLISHED);
     }
 
     @Test

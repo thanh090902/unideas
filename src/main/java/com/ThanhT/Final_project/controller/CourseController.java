@@ -15,6 +15,7 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -37,6 +38,18 @@ public class CourseController {
         return ApiResponse.<PageResponse<CourseSummaryResponse>>builder()
                 .result(courseService.search(keyword, category, page, size))
                 .message("Search courses successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= MY COURSES (instructor) =================
+    @GetMapping("/mine")
+    @PreAuthorize("hasAuthority('ROLE_INSTRUCTOR')")
+    public ApiResponse<List<CourseSummaryResponse>> mine(HttpServletRequest http) {
+        return ApiResponse.<List<CourseSummaryResponse>>builder()
+                .result(courseService.myCourses())
+                .message("Get my courses successfully")
                 .path(http.getRequestURI())
                 .timestamp(System.currentTimeMillis())
                 .build();

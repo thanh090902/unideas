@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.text.Normalizer;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -63,6 +64,18 @@ public class CourseServiceImpl implements CourseService {
                 .map(courseMapper::toSummary);
 
         return PageResponse.of(result);
+    }
+
+    // ================= MY COURSES (instructor, moi trang thai ke ca DRAFT) =================
+    @Override
+    @Transactional
+    public List<CourseSummaryResponse> myCourses() {
+
+        UserEntity instructor = currentUserProvider.getCurrentUser();
+
+        return courseRepository.findByInstructorIdOrderByCreatedAtDesc(instructor.getId()).stream()
+                .map(courseMapper::toSummary)
+                .toList();
     }
 
     // ================= DETAIL =================

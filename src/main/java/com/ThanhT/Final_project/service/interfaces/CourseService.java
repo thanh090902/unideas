@@ -6,11 +6,14 @@ import com.ThanhT.Final_project.dto.response.CourseDetailResponse;
 import com.ThanhT.Final_project.dto.response.CourseSummaryResponse;
 import com.ThanhT.Final_project.dto.response.PageResponse;
 
+import java.util.List;
 import java.util.UUID;
 
 public interface CourseService {
 
     PageResponse<CourseSummaryResponse> search(String keyword, Long categoryId, int page, int size);
+
+    List<CourseSummaryResponse> myCourses();
 
     CourseDetailResponse getDetail(UUID uuid);
 

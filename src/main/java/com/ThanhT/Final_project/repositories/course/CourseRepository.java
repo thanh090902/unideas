@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -16,6 +17,8 @@ public interface CourseRepository extends JpaRepository<CourseEntity, Long> {
     Optional<CourseEntity> findByUuid(UUID uuid);
 
     boolean existsBySlug(String slug);
+
+    List<CourseEntity> findByInstructorIdOrderByCreatedAtDesc(Long instructorId);
 
     // CAST(:keyword AS string) bat buoc - Postgres JDBC khong tu suy ra duoc kieu cho bind param
     // dung trong LOWER()/CONCAT() khi ket hop voi ":keyword IS NULL", se nem loi "lower(bytea)".
