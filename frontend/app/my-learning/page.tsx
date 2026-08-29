@@ -30,7 +30,7 @@ export default function MyLearningPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <h1 className="font-display text-2xl font-bold">Học tập của tôi</h1>
+      <h1 className="font-display text-2xl font-bold">My Learning</h1>
 
       {isLoading ? (
         <div className="mt-6 flex flex-col gap-3">
@@ -41,11 +41,11 @@ export default function MyLearningPage() {
         <div className="mt-6">
           <EmptyState
             icon={GraduationCap}
-            title="Bạn chưa ghi danh khoá học nào"
-            description="Khám phá thư viện khoá học để bắt đầu học tập."
+            title="You haven't enrolled in any courses yet"
+            description="Browse the course library to start learning."
             action={
               <Link href="/">
-                <Button variant="outline">Khám phá khoá học</Button>
+                <Button variant="outline">Browse courses</Button>
               </Link>
             }
           />
@@ -60,11 +60,11 @@ export default function MyLearningPage() {
                     <p className="font-display font-semibold">{e.courseTitle}</p>
                     {e.completedAt && (
                       <span className="flex items-center gap-1 text-xs font-medium text-success">
-                        <Award className="size-3.5" /> Đã hoàn thành
+                        <Award className="size-3.5" /> Completed
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-xs text-muted-foreground">Ghi danh ngày {formatDate(e.enrolledAt)}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Enrolled on {formatDate(e.enrolledAt)}</p>
                   <div className="mt-3 flex items-center gap-3">
                     <Progress value={e.progressPercent} className="max-w-48" />
                     <span className="text-xs font-medium text-muted-foreground">{e.progressPercent}%</span>
@@ -72,7 +72,7 @@ export default function MyLearningPage() {
                 </div>
                 <Link href={`/learn/${e.courseUuid}`}>
                   <Button>
-                    <PlayCircle className="size-4" /> Tiếp tục học
+                    <PlayCircle className="size-4" /> Continue learning
                   </Button>
                 </Link>
               </CardContent>

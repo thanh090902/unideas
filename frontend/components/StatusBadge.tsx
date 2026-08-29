@@ -2,23 +2,23 @@ import { Badge } from "@/components/ui/badge";
 import type { CourseStatus, OrderStatus, UploadStatus } from "@/lib/types";
 
 const courseStatusMap: Record<CourseStatus, { label: string; variant: "secondary" | "success" | "outline" }> = {
-  DRAFT: { label: "Bản nháp", variant: "secondary" },
-  PUBLISHED: { label: "Đã xuất bản", variant: "success" },
-  ARCHIVED: { label: "Đã lưu trữ", variant: "outline" },
+  DRAFT: { label: "Draft", variant: "secondary" },
+  PUBLISHED: { label: "Published", variant: "success" },
+  ARCHIVED: { label: "Archived", variant: "outline" },
 };
 
 const orderStatusMap: Record<OrderStatus, { label: string; variant: "secondary" | "success" | "destructive" | "outline" }> = {
-  PENDING: { label: "Đang xử lý", variant: "secondary" },
-  PAID: { label: "Đã thanh toán", variant: "success" },
-  FAILED: { label: "Thất bại", variant: "destructive" },
-  CANCELLED: { label: "Đã huỷ", variant: "outline" },
-  REFUNDED: { label: "Đã hoàn tiền", variant: "outline" },
+  PENDING: { label: "Pending", variant: "secondary" },
+  PAID: { label: "Paid", variant: "success" },
+  FAILED: { label: "Failed", variant: "destructive" },
+  CANCELLED: { label: "Cancelled", variant: "outline" },
+  REFUNDED: { label: "Refunded", variant: "outline" },
 };
 
 const uploadStatusMap: Record<UploadStatus, { label: string; variant: "secondary" | "success" | "destructive" }> = {
-  PENDING: { label: "Đang xử lý", variant: "secondary" },
-  READY: { label: "Sẵn sàng", variant: "success" },
-  FAILED: { label: "Lỗi", variant: "destructive" },
+  PENDING: { label: "Processing", variant: "secondary" },
+  READY: { label: "Ready", variant: "success" },
+  FAILED: { label: "Failed", variant: "destructive" },
 };
 
 export function CourseStatusBadge({ status }: { status: CourseStatus }) {

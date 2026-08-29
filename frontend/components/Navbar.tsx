@@ -44,10 +44,10 @@ export function Navbar() {
         <div className="flex items-center gap-6">
           <Logo />
           <nav className="hidden items-center gap-1 md:flex">
-            <NavLink href="/">Khoá học</NavLink>
-            {user?.role === "STUDENT" && <NavLink href="/my-learning">Học tập của tôi</NavLink>}
-            {user?.role === "INSTRUCTOR" && <NavLink href="/instructor">Giảng dạy</NavLink>}
-            {user?.role === "ADMIN" && <NavLink href="/admin/categories">Quản trị</NavLink>}
+            <NavLink href="/">Courses</NavLink>
+            {user?.role === "STUDENT" && <NavLink href="/my-learning">My Learning</NavLink>}
+            {user?.role === "INSTRUCTOR" && <NavLink href="/instructor">Teaching</NavLink>}
+            {user?.role === "ADMIN" && <NavLink href="/admin/categories">Admin</NavLink>}
           </nav>
         </div>
 
@@ -56,7 +56,7 @@ export function Navbar() {
 
           {user?.role === "STUDENT" && (
             <Link href="/cart">
-              <Button variant="ghost" size="icon" className="relative" aria-label="Giỏ hàng">
+              <Button variant="ghost" size="icon" className="relative" aria-label="Cart">
                 <ShoppingCart className="size-4.5" />
                 {cartCount > 0 && (
                   <span className="absolute -right-1 -top-1 flex size-4.5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">
@@ -86,21 +86,21 @@ export function Navbar() {
                   {user.role === "STUDENT" && (
                     <>
                       <MenuItem href="/my-learning" icon={<GraduationCap className="size-4" />} onClick={() => setMenuOpen(false)}>
-                        Học tập của tôi
+                        My Learning
                       </MenuItem>
                       <MenuItem href="/orders" icon={<ClipboardList className="size-4" />} onClick={() => setMenuOpen(false)}>
-                        Đơn hàng của tôi
+                        My Orders
                       </MenuItem>
                     </>
                   )}
                   {user.role === "INSTRUCTOR" && (
                     <MenuItem href="/instructor" icon={<LayoutDashboard className="size-4" />} onClick={() => setMenuOpen(false)}>
-                      Bảng điều khiển
+                      Dashboard
                     </MenuItem>
                   )}
                   {user.role === "ADMIN" && (
                     <MenuItem href="/admin/categories" icon={<ShieldCheck className="size-4" />} onClick={() => setMenuOpen(false)}>
-                      Quản trị
+                      Admin
                     </MenuItem>
                   )}
                   <button
@@ -111,7 +111,7 @@ export function Navbar() {
                     className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-destructive hover:bg-destructive/10"
                   >
                     <LogOut className="size-4" />
-                    Đăng xuất
+                    Log out
                   </button>
                 </div>
               )}
@@ -119,10 +119,10 @@ export function Navbar() {
           ) : (
             <div className="flex items-center gap-2">
               <Link href="/login">
-                <Button variant="ghost">Đăng nhập</Button>
+                <Button variant="ghost">Log in</Button>
               </Link>
               <Link href="/register">
-                <Button>Đăng ký</Button>
+                <Button>Sign up</Button>
               </Link>
             </div>
           )}

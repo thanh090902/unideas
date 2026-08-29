@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, use as usePromise } from "react";
-import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { UploadCloud, Loader2, Film, Rocket } from "lucide-react";
 import { coursesApi } from "@/lib/api/courses";
@@ -26,7 +25,6 @@ import type { CategoryResponse, CourseDetailResponse } from "@/lib/types";
 export default function ManageCoursePage({ params }: { params: Promise<{ uuid: string }> }) {
   const { uuid } = usePromise(params);
   const { ready } = useRequireRole(["INSTRUCTOR"]);
-  const router = useRouter();
 
   const [course, setCourse] = useState<CourseDetailResponse | null>(null);
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
@@ -55,7 +53,7 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
         });
         setPricingType(c.isFree ? "free" : "paid");
       })
-      .catch((err) => toast.error(apiErrorMessage(err, "Không tải được khoá học")))
+      .catch((err) => toast.error(apiErrorMessage(err, "Could not load course")))
       .finally(() => setIsLoading(false));
   }, [ready, uuid]);
 
@@ -75,11 +73,11 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
         price: pricingType === "free" ? 0 : Number(form.price) || 0,
         currency: "USD",
       });
-      toast.success("Đã lưu thay đổi");
+      toast.success("Changes saved");
       const updated = await coursesApi.detail(uuid);
       setCourse(updated);
     } catch (err) {
-      toast.error(apiErrorMessage(err, "Không lưu được thay đổi"));
+      toast.error(apiErrorMessage(err, "Could not save changes"));
     } finally {
       setIsSaving(false);
     }
@@ -89,11 +87,11 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
     setIsPublishing(true);
     try {
       await coursesApi.publish(uuid);
-      toast.success("Đã xuất bản khoá học!");
+      toast.success("Course published!");
       const updated = await coursesApi.detail(uuid);
       setCourse(updated);
     } catch (err) {
-      toast.error(apiErrorMessage(err, "Không xuất bản được"));
+      toast.error(apiErrorMessage(err, "Could not publish course"));
     } finally {
       setIsPublishing(false);
     }
@@ -102,7 +100,7 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
   async function handleUploadVideo(e: React.FormEvent) {
     e.preventDefault();
     if (!newVideoFile) {
-      toast.error("Chọn 1 file video trước");
+      toast.error("Choose a video file first");
       return;
     }
     try {
@@ -116,13 +114,13 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
       const duration = (await getVideoDuration(newVideoFile)) ?? 0;
       await videosApi.complete(uuid, presign.videoId, duration);
 
-      toast.success("Tải video lên thành công");
+      toast.success("Video uploaded successfully");
       setNewVideoTitle("");
       setNewVideoFile(null);
       const updated = await coursesApi.detail(uuid);
       setCourse(updated);
     } catch (err) {
-      toast.error(apiErrorMessage(err, "Tải video thất bại"));
+      toast.error(apiErrorMessage(err, "Video upload failed"));
     } finally {
       setUploadStage("idle");
     }
@@ -137,15 +135,15 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
   }
 
   if (!course) {
-    return <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6">Không tìm thấy khoá học.</div>;
+    return <div className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6">Course not found.</div>;
   }
 
   const isUploading = uploadStage !== "idle";
   const uploadStageLabel: Record<typeof uploadStage, string> = {
     idle: "",
-    presigning: "Đang khởi tạo...",
-    uploading: "Đang tải video lên...",
-    finalizing: "Đang hoàn tất...",
+    presigning: "Preparing upload...",
+    uploading: "Uploading video...",
+    finalizing: "Finalizing...",
   };
 
   return (
@@ -155,39 +153,39 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
           <h1 className="font-display text-2xl font-bold">{course.title}</h1>
           <div className="mt-1 flex items-center gap-2">
             <CourseStatusBadge status={course.status} />
-            <span className="text-sm text-muted-foreground">{course.videos.length} bài giảng</span>
+            <span className="text-sm text-muted-foreground">{course.videos.length} lecture{course.videos.length === 1 ? "" : "s"}</span>
           </div>
         </div>
         {course.status === "DRAFT" && (
           <Button onClick={handlePublish} disabled={isPublishing}>
             {isPublishing ? <Loader2 className="size-4 animate-spin" /> : <Rocket className="size-4" />}
-            Xuất bản
+            Publish
           </Button>
         )}
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Thông tin khoá học</CardTitle>
+          <CardTitle>Course information</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSave} className="flex flex-col gap-4">
             <div>
-              <Label htmlFor="title">Tên khoá học</Label>
+              <Label htmlFor="title">Course title</Label>
               <Input id="title" required value={form.title} onChange={(e) => update("title", e.target.value)} />
             </div>
             <div>
-              <Label htmlFor="description">Mô tả</Label>
+              <Label htmlFor="description">Description</Label>
               <Textarea id="description" value={form.description} onChange={(e) => update("description", e.target.value)} />
             </div>
             <div>
-              <Label htmlFor="thumbnailUrl">Ảnh bìa (URL)</Label>
+              <Label htmlFor="thumbnailUrl">Cover image (URL)</Label>
               <Input id="thumbnailUrl" type="url" value={form.thumbnailUrl} onChange={(e) => update("thumbnailUrl", e.target.value)} />
             </div>
             <div>
-              <Label htmlFor="categoryId">Danh mục</Label>
+              <Label htmlFor="categoryId">Category</Label>
               <Select id="categoryId" value={form.categoryId} onChange={(e) => update("categoryId", e.target.value)}>
-                <option value="">Chưa phân loại</option>
+                <option value="">Uncategorized</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -196,25 +194,25 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
               </Select>
             </div>
             <div>
-              <Label>Hình thức khoá học</Label>
+              <Label>Course type</Label>
               <RadioGroup
                 name="pricingType"
                 value={pricingType}
                 onChange={(v) => setPricingType(v as "free" | "paid")}
                 options={[
-                  { value: "free", label: "Miễn phí" },
-                  { value: "paid", label: "Có phí" },
+                  { value: "free", label: "Free" },
+                  { value: "paid", label: "Paid" },
                 ]}
               />
             </div>
             {pricingType === "paid" && (
               <div>
-                <Label htmlFor="price">Giá (USD)</Label>
+                <Label htmlFor="price">Price (USD)</Label>
                 <Input id="price" type="number" min={0.01} step="0.01" required value={form.price} onChange={(e) => update("price", e.target.value)} />
               </div>
             )}
             <Button type="submit" disabled={isSaving} className="self-start">
-              {isSaving ? "Đang lưu..." : "Lưu thay đổi"}
+              {isSaving ? "Saving..." : "Save changes"}
             </Button>
           </form>
         </CardContent>
@@ -222,7 +220,7 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
 
       <Card>
         <CardHeader>
-          <CardTitle>Bài giảng video</CardTitle>
+          <CardTitle>Video lectures</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {course.videos.length > 0 && (
@@ -243,9 +241,9 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
           <Separator />
 
           <form onSubmit={handleUploadVideo} className="flex flex-col gap-3">
-            <Label>Thêm bài giảng mới</Label>
+            <Label>Add a new lecture</Label>
             <Input
-              placeholder="Tên bài giảng"
+              placeholder="Lecture title"
               value={newVideoTitle}
               onChange={(e) => setNewVideoTitle(e.target.value)}
               required
@@ -265,7 +263,7 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
                 </>
               ) : (
                 <>
-                  <UploadCloud className="size-4" /> Tải video lên
+                  <UploadCloud className="size-4" /> Upload video
                 </>
               )}
             </Button>

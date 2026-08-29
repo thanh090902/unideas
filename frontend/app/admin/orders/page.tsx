@@ -36,9 +36,9 @@ export default function AdminOrdersPage() {
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
       <AdminNav />
       <div className="flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold">Toàn bộ đơn hàng</h1>
+        <h1 className="font-display text-2xl font-bold">All Orders</h1>
         <Select value={status} onChange={(e) => setStatus(e.target.value as OrderStatus | "")} className="w-48">
-          <option value="">Tất cả trạng thái</option>
+          <option value="">All statuses</option>
           {STATUSES.map((s) => (
             <option key={s} value={s}>
               {s}
@@ -54,7 +54,7 @@ export default function AdminOrdersPage() {
         </div>
       ) : orders.length === 0 ? (
         <div className="mt-6">
-          <EmptyState icon={ClipboardList} title="Không có đơn hàng nào" />
+          <EmptyState icon={ClipboardList} title="No orders found" />
         </div>
       ) : (
         <div className="mt-6 flex flex-col gap-3">

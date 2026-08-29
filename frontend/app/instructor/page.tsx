@@ -31,10 +31,10 @@ export default function InstructorDashboardPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
       <div className="flex items-center justify-between">
-        <h1 className="font-display text-2xl font-bold">Khoá học của tôi</h1>
+        <h1 className="font-display text-2xl font-bold">My Courses</h1>
         <Link href="/instructor/courses/new">
           <Button>
-            <Plus className="size-4" /> Tạo khoá học
+            <Plus className="size-4" /> New course
           </Button>
         </Link>
       </div>
@@ -48,11 +48,11 @@ export default function InstructorDashboardPage() {
         <div className="mt-6">
           <EmptyState
             icon={BookOpen}
-            title="Bạn chưa có khoá học nào"
-            description="Tạo khoá học đầu tiên để bắt đầu giảng dạy trên Unideas."
+            title="You don't have any courses yet"
+            description="Create your first course to start teaching on Unideas."
             action={
               <Link href="/instructor/courses/new">
-                <Button>Tạo khoá học</Button>
+                <Button>Create a course</Button>
               </Link>
             }
           />
@@ -68,13 +68,13 @@ export default function InstructorDashboardPage() {
                     <CourseStatusBadge status={course.status} />
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {course.isFree ? "Miễn phí" : formatMoney(course.price, course.currency)}
+                    {course.isFree ? "Free" : formatMoney(course.price, course.currency)}
                     {course.categoryName && ` · ${course.categoryName}`}
                   </p>
                 </div>
                 <Link href={`/instructor/courses/${course.uuid}`}>
                   <Button variant="outline">
-                    <Pencil className="size-4" /> Quản lý
+                    <Pencil className="size-4" /> Manage
                   </Button>
                 </Link>
               </CardContent>

@@ -58,10 +58,10 @@ export default function CourseDetailPage({ params }: { params: Promise<{ uuid: s
     setIsActing(true);
     try {
       await enrollmentsApi.enrollFree(uuid);
-      toast.success("Ghi danh thành công!");
+      toast.success("Enrolled successfully!");
       router.push(`/learn/${uuid}`);
     } catch (err) {
-      toast.error(apiErrorMessage(err, "Ghi danh thất bại"));
+      toast.error(apiErrorMessage(err, "Enrollment failed"));
     } finally {
       setIsActing(false);
     }
@@ -76,9 +76,9 @@ export default function CourseDetailPage({ params }: { params: Promise<{ uuid: s
     try {
       await cartApi.addItem(uuid);
       await refreshCart();
-      toast.success("Đã thêm vào giỏ hàng");
+      toast.success("Added to cart");
     } catch (err) {
-      toast.error(apiErrorMessage(err, "Không thêm được vào giỏ hàng"));
+      toast.error(apiErrorMessage(err, "Could not add to cart"));
     } finally {
       setIsActing(false);
     }
@@ -97,7 +97,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ uuid: s
   if (notFound || !course) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-16 sm:px-6">
-        <EmptyState icon={BookOpen} title="Không tìm thấy khoá học" description="Khoá học không tồn tại hoặc chưa được xuất bản." />
+        <EmptyState icon={BookOpen} title="Course not found" description="This course doesn't exist or hasn't been published yet." />
       </div>
     );
   }
@@ -116,7 +116,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ uuid: s
         <h1 className="mt-2 text-balance font-display text-3xl font-extrabold leading-tight sm:text-4xl">
           {course.title}
         </h1>
-        <p className="mt-3 text-muted-foreground">Giảng viên: {course.instructorName}</p>
+        <p className="mt-3 text-muted-foreground">Instructor: {course.instructorName}</p>
 
         <div
           className="mt-6 aspect-video overflow-hidden rounded-xl bg-gradient-to-br from-primary/40 to-accent"
@@ -131,18 +131,18 @@ export default function CourseDetailPage({ params }: { params: Promise<{ uuid: s
 
         {course.description && (
           <div className="mt-8">
-            <h2 className="mb-2 font-display text-xl font-bold">Giới thiệu khoá học</h2>
+            <h2 className="mb-2 font-display text-xl font-bold">About this course</h2>
             <p className="whitespace-pre-line leading-relaxed text-foreground/90">{course.description}</p>
           </div>
         )}
 
         <div className="mt-8">
           <h2 className="mb-3 font-display text-xl font-bold">
-            Nội dung khoá học · {course.videos.length} bài giảng
-            {totalDuration > 0 && ` · ${Math.round(totalDuration / 60)} phút`}
+            Course content · {course.videos.length} lecture{course.videos.length === 1 ? "" : "s"}
+            {totalDuration > 0 && ` · ${Math.round(totalDuration / 60)} min`}
           </h2>
           {course.videos.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Giảng viên chưa thêm bài giảng nào.</p>
+            <p className="text-sm text-muted-foreground">The instructor hasn&apos;t added any lectures yet.</p>
           ) : (
             <ul className="divide-y divide-border rounded-xl border border-border">
               {course.videos.map((video, idx) => (
@@ -167,46 +167,46 @@ export default function CourseDetailPage({ params }: { params: Promise<{ uuid: s
 
       <aside className="h-fit rounded-xl border border-border bg-card p-5 shadow-sm lg:sticky lg:top-24">
         <p className="font-display text-3xl font-extrabold">
-          {course.isFree ? "Miễn phí" : formatMoney(course.price, course.currency)}
+          {course.isFree ? "Free" : formatMoney(course.price, course.currency)}
         </p>
 
         <div className="mt-5 flex flex-col gap-2.5">
           {isOwner ? (
             <Link href={`/instructor/courses/${course.uuid}`}>
               <Button size="lg" className="w-full">
-                <Pencil className="size-4" /> Chỉnh sửa khoá học
+                <Pencil className="size-4" /> Edit course
               </Button>
             </Link>
           ) : enrollment ? (
             <Link href={`/learn/${course.uuid}`}>
               <Button size="lg" className="w-full">
-                <PlayCircle className="size-4" /> Vào học tiếp
+                <PlayCircle className="size-4" /> Continue learning
               </Button>
             </Link>
           ) : user?.role === "STUDENT" || !user ? (
             course.isFree ? (
               <Button size="lg" className="w-full" disabled={isActing} onClick={handleEnrollFree}>
-                {isActing && <Loader2 className="size-4 animate-spin" />} Ghi danh ngay
+                {isActing && <Loader2 className="size-4 animate-spin" />} Enroll now
               </Button>
             ) : (
               <Button size="lg" className="w-full" disabled={isActing} onClick={handleAddToCart}>
                 {isActing ? <Loader2 className="size-4 animate-spin" /> : <ShoppingCart className="size-4" />}
-                Thêm vào giỏ hàng
+                Add to cart
               </Button>
             )
           ) : null}
 
           {enrollment && (
             <Badge variant="success" className="justify-center py-1.5">
-              Tiến độ: {enrollment.progressPercent}%
+              Progress: {enrollment.progressPercent}%
             </Badge>
           )}
         </div>
 
         <ul className="mt-6 flex flex-col gap-2 text-sm text-muted-foreground">
-          <li>✓ Truy cập trọn đời</li>
-          <li>✓ Theo dõi tiến độ từng bài giảng</li>
-          <li>✓ Chứng chỉ hoàn thành khi đạt {course.completionThresholdPercent}%</li>
+          <li>✓ Lifetime access</li>
+          <li>✓ Per-lecture progress tracking</li>
+          <li>✓ Certificate of completion at {course.completionThresholdPercent}%</li>
         </ul>
       </aside>
     </div>

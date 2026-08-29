@@ -28,13 +28,13 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Unideas — Học mọi lúc, mọi nơi",
-  description: "Nền tảng khoá học trực tuyến — đồ án tốt nghiệp Unideas.",
+  title: "Unideas — Learn anytime, anywhere",
+  description: "Online course platform — Unideas graduation project.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <body className={`${bricolage.variable} ${plexSans.variable} ${plexMono.variable} font-sans antialiased`}>
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
           <AuthProvider>

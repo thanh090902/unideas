@@ -8,13 +8,13 @@ export default function CheckoutCancelPage() {
       <span className="flex size-16 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <XCircle className="size-8" />
       </span>
-      <h1 className="font-display text-2xl font-bold">Thanh toán đã bị huỷ</h1>
+      <h1 className="font-display text-2xl font-bold">Payment cancelled</h1>
       <p className="text-muted-foreground">
-        Không có khoản phí nào được tính. Giỏ hàng của bạn vẫn được giữ nguyên, bạn có thể thử lại bất cứ lúc nào.
+        You have not been charged. Your cart is still intact — feel free to try again anytime.
       </p>
       <Link href="/cart">
         <Button size="lg" className="mt-2">
-          Quay lại giỏ hàng
+          Back to cart
         </Button>
       </Link>
     </div>
