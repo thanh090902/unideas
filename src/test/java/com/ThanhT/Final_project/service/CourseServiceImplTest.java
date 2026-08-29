@@ -70,7 +70,7 @@ class CourseServiceImplTest {
         when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
         when(courseMapper.toSummary(any())).thenAnswer(inv -> {
             CourseEntity c = inv.getArgument(0);
-            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
+            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
         });
 
         CourseSummaryResponse response = courseService.create(request);
@@ -93,7 +93,7 @@ class CourseServiceImplTest {
         when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
         when(courseMapper.toSummary(any())).thenAnswer(inv -> {
             CourseEntity c = inv.getArgument(0);
-            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
+            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
         });
 
         CourseSummaryResponse response = courseService.create(request);
@@ -113,7 +113,7 @@ class CourseServiceImplTest {
         when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
         when(courseMapper.toSummary(any())).thenAnswer(inv -> {
             CourseEntity c = inv.getArgument(0);
-            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
+            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
         });
 
         CourseSummaryResponse response = courseService.create(request);
@@ -133,9 +133,9 @@ class CourseServiceImplTest {
         when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
         when(courseRepository.findByInstructorIdOrderByCreatedAtDesc(1L)).thenReturn(List.of(draft, published));
         when(courseMapper.toSummary(draft)).thenReturn(
-                new CourseSummaryResponse(null, null, null, null, null, null, CourseStatus.DRAFT, null, null, false));
+                new CourseSummaryResponse(null, null, null, null, null, null, null, CourseStatus.DRAFT, null, null, false));
         when(courseMapper.toSummary(published)).thenReturn(
-                new CourseSummaryResponse(null, null, null, null, null, null, CourseStatus.PUBLISHED, null, null, false));
+                new CourseSummaryResponse(null, null, null, null, null, null, null, CourseStatus.PUBLISHED, null, null, false));
 
         List<CourseSummaryResponse> result = courseService.myCourses();
 
@@ -179,7 +179,7 @@ class CourseServiceImplTest {
         when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
         when(courseMapper.toSummary(any())).thenAnswer(inv -> {
             CourseEntity c = inv.getArgument(0);
-            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
+            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
         });
 
         CourseSummaryResponse response = courseService.publish(course.getUuid());
@@ -234,7 +234,7 @@ class CourseServiceImplTest {
         when(courseVideoRepository.findByCourseIdOrderByOrderIndexAsc(10L)).thenReturn(java.util.List.of());
         when(courseMapper.toDetail(any(), any())).thenReturn(
                 new com.ThanhT.Final_project.dto.response.CourseDetailResponse(
-                        course.getUuid(), course.getTitle(), course.getSlug(), null, null, null, null,
+                        course.getUuid(), course.getTitle(), course.getSlug(), null, null, null, null, null,
                         course.getStatus(), course.getPrice(), course.getCurrency(), false, 90, java.util.List.of(), null, null));
 
         var response = courseService.getDetail(course.getUuid());

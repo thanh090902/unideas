@@ -11,6 +11,7 @@ public record CourseSummaryResponse(
         String slug,
         String thumbnailUrl,
         String categoryName,
+        UUID instructorUuid,
         String instructorName,
         CourseStatus status,
         BigDecimal price,
