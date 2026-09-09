@@ -186,6 +186,69 @@ export type PaymentResponse = {
   createdAt: string;
 };
 
+export type ExamType = "MIDTERM" | "FINAL";
+export type ExamAttemptStatus = "IN_PROGRESS" | "SUBMITTED" | "AUTO_SUBMITTED" | "VOIDED";
+export type ProctorEventType = "TAB_HIDDEN" | "FULLSCREEN_EXIT" | "COPY_ATTEMPT" | "PASTE_ATTEMPT";
+
+export type ExamResponse = {
+  uuid: string;
+  type: ExamType;
+  title: string;
+  timeLimitMinutes: number;
+  passingScorePercent: number;
+  maxAttempts: number;
+  questionsPerAttempt: number;
+  questionBankSize: number;
+};
+
+export type ExamListItemResponse = {
+  exam: ExamResponse;
+  attemptsUsed: number;
+  attemptsRemaining: number;
+  bestScorePercent: number | null;
+  passed: boolean;
+};
+
+export type ExamQuestionViewResponse = {
+  attemptQuestionId: number;
+  questionText: string;
+  options: string[];
+};
+
+export type ExamStartResponse = {
+  attemptUuid: string;
+  expiresAt: string;
+  currentQuestion: ExamQuestionViewResponse;
+  questionNumber: number;
+  totalQuestions: number;
+};
+
+export type ExamAnswerResultResponse = {
+  finished: boolean;
+  nextQuestion: ExamQuestionViewResponse | null;
+  questionNumber: number;
+  totalQuestions: number;
+};
+
+export type ExamSubmitResultResponse = {
+  scorePercent: number;
+  passed: boolean;
+  correctCount: number;
+  totalCount: number;
+  submittedAt: string;
+};
+
+export type ExamAttemptSummaryResponse = {
+  studentUsername: string;
+  studentFullName: string;
+  status: ExamAttemptStatus;
+  scorePercent: number | null;
+  passed: boolean | null;
+  tabHiddenCount: number;
+  fullscreenExitCount: number;
+  submittedAt: string | null;
+};
+
 export type ApiError = {
   code: number;
   message: string;

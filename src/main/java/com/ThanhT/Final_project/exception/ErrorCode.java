@@ -68,6 +68,15 @@ public enum ErrorCode {
     QUIZ_NOT_FOUND(11001, "This video does not have a quiz yet", HttpStatus.NOT_FOUND),
     QUIZ_ANSWER_MISMATCH(11002, "Answers must cover exactly the quiz questions", HttpStatus.BAD_REQUEST),
     QUIZ_VIDEO_NOT_WATCHED(11003, "Finish watching this lecture before submitting its quiz", HttpStatus.FORBIDDEN),
+    EXAM_NOT_FOUND(11004, "Exam not found", HttpStatus.NOT_FOUND),
+    EXAM_NOT_ENOUGH_QUESTIONS(11005, "Question bank must have more questions than questionsPerAttempt", HttpStatus.BAD_REQUEST),
+    EXAM_ATTEMPT_NOT_FOUND(11006, "Exam attempt not found", HttpStatus.NOT_FOUND),
+    EXAM_ATTEMPT_ACCESS_DENIED(11007, "This exam attempt does not belong to you", HttpStatus.FORBIDDEN),
+    EXAM_ATTEMPT_IN_PROGRESS(11008, "You already have an attempt in progress for this exam", HttpStatus.BAD_REQUEST),
+    EXAM_MAX_ATTEMPTS_REACHED(11009, "You have used all allowed attempts for this exam", HttpStatus.BAD_REQUEST),
+    EXAM_ATTEMPT_NOT_IN_PROGRESS(11010, "This exam attempt is no longer in progress", HttpStatus.BAD_REQUEST),
+    EXAM_ATTEMPT_EXPIRED(11011, "Time is up for this exam attempt", HttpStatus.BAD_REQUEST),
+    EXAM_ALL_QUESTIONS_ANSWERED(11012, "All questions have already been answered, submit the attempt instead", HttpStatus.BAD_REQUEST),
     ;
 
     private final int code;

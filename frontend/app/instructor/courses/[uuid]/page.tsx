@@ -2,10 +2,11 @@
 
 import { useEffect, useState, use as usePromise } from "react";
 import toast from "react-hot-toast";
-import { UploadCloud, Loader2, Film, Rocket, HelpCircle, Pencil, Trash2, Check, X, ImageIcon } from "lucide-react";
+import { UploadCloud, Loader2, Film, Rocket, HelpCircle, Pencil, Trash2, Check, X, ImageIcon, GraduationCap, BarChart3 } from "lucide-react";
 import { coursesApi } from "@/lib/api/courses";
 import { categoriesApi } from "@/lib/api/categories";
 import { videosApi } from "@/lib/api/videos";
+import { examApi } from "@/lib/api/exam";
 import { apiErrorMessage } from "@/lib/axiosClient";
 import { getVideoDuration } from "@/lib/getVideoDuration";
 import { useRequireRole } from "@/hooks/useRequireRole";
@@ -19,10 +20,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { QuizBuilder } from "@/components/QuizBuilder";
+import { ExamBuilder } from "@/components/ExamBuilder";
+import { ExamAttemptsDashboard } from "@/components/ExamAttemptsDashboard";
 import { CourseStatusBadge, UploadStatusBadge } from "@/components/StatusBadge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn, formatDuration } from "@/lib/utils";
-import type { CategoryResponse, CourseDetailResponse } from "@/lib/types";
+import type { CategoryResponse, CourseDetailResponse, ExamListItemResponse, ExamType } from "@/lib/types";
 
 export default function ManageCoursePage({ params }: { params: Promise<{ uuid: string }> }) {
   const { uuid } = usePromise(params);
@@ -46,6 +49,10 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
   const [editingTitle, setEditingTitle] = useState("");
   const [deletingVideoId, setDeletingVideoId] = useState<number | null>(null);
 
+  const [exams, setExams] = useState<ExamListItemResponse[]>([]);
+  const [examEditorType, setExamEditorType] = useState<ExamType | null>(null);
+  const [examDashboardUuid, setExamDashboardUuid] = useState<string | null>(null);
+
   useEffect(() => {
     if (!ready) return;
     Promise.all([coursesApi.detail(uuid), categoriesApi.list()])
@@ -63,7 +70,15 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
       })
       .catch((err) => toast.error(apiErrorMessage(err, "Could not load course")))
       .finally(() => setIsLoading(false));
+    loadExams();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, uuid]);
+
+  function loadExams() {
+    examApi.list(uuid).then(setExams).catch(() => {
+      // Chua co bai kiem tra nao la binh thuong - khong bao loi.
+    });
+  }
 
   function update<K extends keyof typeof form>(key: K, value: string) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -420,6 +435,75 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
               )}
             </Button>
           </form>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <GraduationCap className="size-4.5" /> Exams
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          {(["MIDTERM", "FINAL"] as const).map((type) => {
+            const item = exams.find((e) => e.exam.type === type);
+            return (
+              <div key={type} className="rounded-lg border border-border">
+                <div className="flex flex-wrap items-center justify-between gap-2 p-3.5">
+                  <div>
+                    <p className="text-sm font-medium">{type === "MIDTERM" ? "Midterm exam" : "Final exam"}</p>
+                    {item ? (
+                      <p className="text-xs text-muted-foreground">
+                        {item.exam.title} · {item.exam.timeLimitMinutes} min · pass at {item.exam.passingScorePercent}% ·{" "}
+                        {item.exam.questionBankSize} question{item.exam.questionBankSize === 1 ? "" : "s"} in bank
+                      </p>
+                    ) : (
+                      <p className="text-xs text-muted-foreground">Not created yet</p>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {item && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setExamDashboardUuid(examDashboardUuid === item.exam.uuid ? null : item.exam.uuid)}
+                      >
+                        <BarChart3 className="size-3.5" /> Attempts
+                      </Button>
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setExamEditorType(examEditorType === type ? null : type)}
+                    >
+                      <Pencil className="size-3.5" /> {item ? "Edit" : "Create"}
+                    </Button>
+                  </div>
+                </div>
+                {examEditorType === type && (
+                  <div className="border-t border-border p-3.5">
+                    <ExamBuilder
+                      courseUuid={uuid}
+                      type={type}
+                      existing={item?.exam ?? null}
+                      onSaved={() => {
+                        setExamEditorType(null);
+                        loadExams();
+                      }}
+                      onClose={() => setExamEditorType(null)}
+                    />
+                  </div>
+                )}
+                {item && examDashboardUuid === item.exam.uuid && (
+                  <div className="border-t border-border p-3.5">
+                    <ExamAttemptsDashboard examUuid={item.exam.uuid} onClose={() => setExamDashboardUuid(null)} />
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </CardContent>
       </Card>
     </div>
