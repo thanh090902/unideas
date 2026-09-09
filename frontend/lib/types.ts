@@ -63,6 +63,39 @@ export type CourseVideoResponse = {
   orderIndex: number;
   uploadStatus: UploadStatus;
   playbackUrl: string | null;
+  // Chi duoc backend dien khi nguoi goi la hoc vien da ghi danh - dung de chan tua toi (Module 08).
+  watchedSeconds?: number;
+  firstPassCompleted?: boolean;
+  // Da xem >=90% thoi luong (theo server) - dung de hien dau tick, khong tinh lai nguong o frontend.
+  completed?: boolean;
+  // true = mot video truoc do co quiz chua lam - phai lam quiz do truoc khi xem duoc video nay.
+  locked?: boolean;
+};
+
+export type QuizQuestionResponse = {
+  id: number;
+  questionText: string;
+  options: string[];
+  orderIndex: number;
+};
+
+export type QuizResponse = {
+  id: number;
+  title: string;
+  questions: QuizQuestionResponse[];
+};
+
+export type QuizAnswerResultResponse = {
+  questionId: number;
+  selectedOptionIndex: number;
+  correctOptionIndex: number;
+  correct: boolean;
+};
+
+export type QuizAttemptResultResponse = {
+  scorePercent: number;
+  completedAt: string;
+  answers: QuizAnswerResultResponse[];
 };
 
 export type CourseDetailResponse = {
@@ -79,6 +112,8 @@ export type CourseDetailResponse = {
   currency: string;
   isFree: boolean;
   completionThresholdPercent: number;
+  // false = giang vien tat "bat buoc xem het + khong tua" cho khoa nay (xem Module 08).
+  strictProgressEnabled: boolean;
   videos: CourseVideoResponse[];
   createdAt: string;
   updatedAt: string;
@@ -86,6 +121,10 @@ export type CourseDetailResponse = {
 
 export type VideoPresignResponse = {
   videoId: number;
+  s3PresignedPutUrl: string;
+};
+
+export type ThumbnailPresignResponse = {
   s3PresignedPutUrl: string;
 };
 

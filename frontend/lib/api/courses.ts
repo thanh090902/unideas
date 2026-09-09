@@ -4,15 +4,16 @@ import type {
   CourseDetailResponse,
   CourseSummaryResponse,
   PageResponse,
+  ThumbnailPresignResponse,
 } from "@/lib/types";
 
 export type CourseFormPayload = {
   title: string;
   description?: string;
-  thumbnailUrl?: string;
   categoryId?: number | null;
   price: number;
   currency: string;
+  strictProgressEnabled?: boolean;
 };
 
 export const coursesApi = {
@@ -41,4 +42,10 @@ export const coursesApi = {
 
   publish: (uuid: string) =>
     unwrap(axiosClient.patch<ApiResponse<CourseSummaryResponse>>(`/courses/${uuid}/publish`)),
+
+  presignThumbnail: (uuid: string) =>
+    unwrap(axiosClient.post<ApiResponse<ThumbnailPresignResponse>>(`/courses/${uuid}/thumbnail/presign`)),
+
+  completeThumbnail: (uuid: string) =>
+    unwrap(axiosClient.patch<ApiResponse<CourseSummaryResponse>>(`/courses/${uuid}/thumbnail/complete`)),
 };

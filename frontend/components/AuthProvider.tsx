@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import axios from "axios";
 import toast from "react-hot-toast";
 import { authApi, type LoginPayload, type RegisterPayload } from "@/lib/api/auth";
 import { clearTokens, getAccessToken, setTokens } from "@/lib/axiosClient";
@@ -38,8 +39,12 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     try {
       const me = await authApi.me();
       setUser(me);
-    } catch {
-      clearTokens();
+    } catch (err) {
+      // Chi xoa token khi chac chan la 401 (token het han/sai) - loi mang/500 thoang qua
+      // khong duoc phep tu dang xuat nguoi dung, chi la khong load duoc profile lan nay.
+      if (axios.isAxiosError(err) && err.response?.status === 401) {
+        clearTokens();
+      }
       setUser(null);
     } finally {
       setIsLoading(false);

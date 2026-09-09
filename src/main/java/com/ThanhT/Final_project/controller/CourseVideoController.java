@@ -4,6 +4,7 @@ import com.ThanhT.Final_project.dto.ApiResponse;
 import com.ThanhT.Final_project.dto.request.VideoCompleteRequest;
 import com.ThanhT.Final_project.dto.request.VideoPresignRequest;
 import com.ThanhT.Final_project.dto.request.VideoProgressRequest;
+import com.ThanhT.Final_project.dto.request.VideoUpdateRequest;
 import com.ThanhT.Final_project.dto.response.CourseVideoResponse;
 import com.ThanhT.Final_project.dto.response.EnrollmentResponse;
 import com.ThanhT.Final_project.dto.response.VideoPresignResponse;
@@ -55,6 +56,40 @@ public class CourseVideoController {
         return ApiResponse.<CourseVideoResponse>builder()
                 .result(courseVideoService.completeUpload(uuid, videoId, request))
                 .message("Complete video upload successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= UPDATE (edit title) =================
+    @PatchMapping("/{videoId}")
+    @PreAuthorize("hasAuthority('ROLE_INSTRUCTOR')")
+    public ApiResponse<CourseVideoResponse> update(
+            @PathVariable UUID uuid,
+            @PathVariable Long videoId,
+            @RequestBody @Valid VideoUpdateRequest request,
+            HttpServletRequest http
+    ) {
+        return ApiResponse.<CourseVideoResponse>builder()
+                .result(courseVideoService.updateVideo(uuid, videoId, request))
+                .message("Update video successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= DELETE =================
+    @DeleteMapping("/{videoId}")
+    @PreAuthorize("hasAuthority('ROLE_INSTRUCTOR')")
+    public ApiResponse<Void> delete(
+            @PathVariable UUID uuid,
+            @PathVariable Long videoId,
+            HttpServletRequest http
+    ) {
+        courseVideoService.deleteVideo(uuid, videoId);
+
+        return ApiResponse.<Void>builder()
+                .message("Delete video successfully")
                 .path(http.getRequestURI())
                 .timestamp(System.currentTimeMillis())
                 .build();

@@ -52,8 +52,14 @@ public class CourseEntity {
     @Column(columnDefinition = "TEXT")
     private String description;
 
+    // Gia tri URL tho (go tay) - giu lai de tuong thich nguoc, khong con nhap qua form nua.
     @Column(name = "thumbnail_url")
     private String thumbnailUrl;
+
+    // Object key trong S3 (dang courses/{uuid}/thumbnail) - khi co gia tri nay, backend presign GET
+    // tu day thay vi dung thumbnailUrl tho (xem CourseServiceImpl.resolveThumbnailUrl).
+    @Column(name = "thumbnail_key")
+    private String thumbnailKey;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id")
@@ -79,6 +85,11 @@ public class CourseEntity {
 
     @Column(name = "completion_threshold_percent", nullable = false)
     private Integer completionThresholdPercent = 90;
+
+    // Tat de cho phep tua tu do + khong bat buoc xem het truoc khi nop quiz - xem
+    // CourseVideoServiceImpl/QuizServiceImpl. Mac dinh bat (giu nguyen do nghiem ngat).
+    @Column(name = "strict_progress_enabled", nullable = false)
+    private Boolean strictProgressEnabled = true;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

@@ -32,6 +32,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -49,6 +50,8 @@ class CourseServiceImplTest {
     CourseVideoMapper courseVideoMapper;
     @Mock
     CurrentUserProvider currentUserProvider;
+    @Mock
+    software.amazon.awssdk.services.s3.presigner.S3Presigner s3Presigner;
 
     @InjectMocks
     CourseServiceImpl courseService;
@@ -63,12 +66,12 @@ class CourseServiceImplTest {
     @Test
     void create_savesDraftCourseAsFree_whenPriceIsZero() {
         UserEntity instructor = instructor(1L);
-        CourseCreateRequest request = new CourseCreateRequest("Java Co Ban", "desc", null, null, BigDecimal.ZERO, "USD");
+        CourseCreateRequest request = new CourseCreateRequest("Java Co Ban", "desc", null, null, BigDecimal.ZERO, "USD", null);
 
         when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
         when(courseRepository.existsBySlug(any())).thenReturn(false);
         when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(courseMapper.toSummary(any())).thenAnswer(inv -> {
+        when(courseMapper.toSummary(any(), any())).thenAnswer(inv -> {
             CourseEntity c = inv.getArgument(0);
             return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
         });
@@ -86,12 +89,12 @@ class CourseServiceImplTest {
     @Test
     void create_marksNotFree_whenPriceIsPositive() {
         UserEntity instructor = instructor(1L);
-        CourseCreateRequest request = new CourseCreateRequest("Spring Boot", null, null, null, new BigDecimal("19.99"), "usd");
+        CourseCreateRequest request = new CourseCreateRequest("Spring Boot", null, null, null, new BigDecimal("19.99"), "usd", null);
 
         when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
         when(courseRepository.existsBySlug(any())).thenReturn(false);
         when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(courseMapper.toSummary(any())).thenAnswer(inv -> {
+        when(courseMapper.toSummary(any(), any())).thenAnswer(inv -> {
             CourseEntity c = inv.getArgument(0);
             return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
         });
@@ -105,13 +108,13 @@ class CourseServiceImplTest {
     @Test
     void create_appendsSuffix_whenSlugAlreadyExists() {
         UserEntity instructor = instructor(1L);
-        CourseCreateRequest request = new CourseCreateRequest("Java Co Ban", null, null, null, BigDecimal.ZERO, "USD");
+        CourseCreateRequest request = new CourseCreateRequest("Java Co Ban", null, null, null, BigDecimal.ZERO, "USD", null);
 
         when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
         when(courseRepository.existsBySlug("java-co-ban")).thenReturn(true);
         when(courseRepository.existsBySlug("java-co-ban-2")).thenReturn(false);
         when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(courseMapper.toSummary(any())).thenAnswer(inv -> {
+        when(courseMapper.toSummary(any(), any())).thenAnswer(inv -> {
             CourseEntity c = inv.getArgument(0);
             return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
         });
@@ -132,9 +135,9 @@ class CourseServiceImplTest {
 
         when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
         when(courseRepository.findByInstructorIdOrderByCreatedAtDesc(1L)).thenReturn(List.of(draft, published));
-        when(courseMapper.toSummary(draft)).thenReturn(
+        when(courseMapper.toSummary(eq(draft), any())).thenReturn(
                 new CourseSummaryResponse(null, null, null, null, null, null, null, CourseStatus.DRAFT, null, null, false));
-        when(courseMapper.toSummary(published)).thenReturn(
+        when(courseMapper.toSummary(eq(published), any())).thenReturn(
                 new CourseSummaryResponse(null, null, null, null, null, null, null, CourseStatus.PUBLISHED, null, null, false));
 
         List<CourseSummaryResponse> result = courseService.myCourses();
@@ -156,7 +159,7 @@ class CourseServiceImplTest {
         when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
         when(currentUserProvider.getCurrentUser()).thenReturn(intruder);
 
-        CourseUpdateRequest request = new CourseUpdateRequest("New title", null, null, null, BigDecimal.ZERO, "USD");
+        CourseUpdateRequest request = new CourseUpdateRequest("New title", null, null, null, BigDecimal.ZERO, "USD", null);
 
         assertThatThrownBy(() -> courseService.update(course.getUuid(), request))
                 .isInstanceOf(AppException.class)
@@ -177,7 +180,7 @@ class CourseServiceImplTest {
         when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
         when(currentUserProvider.getCurrentUser()).thenReturn(owner);
         when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(courseMapper.toSummary(any())).thenAnswer(inv -> {
+        when(courseMapper.toSummary(any(), any())).thenAnswer(inv -> {
             CourseEntity c = inv.getArgument(0);
             return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
         });
@@ -232,13 +235,61 @@ class CourseServiceImplTest {
         when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
         when(currentUserProvider.getCurrentUserOptional()).thenReturn(Optional.of(owner));
         when(courseVideoRepository.findByCourseIdOrderByOrderIndexAsc(10L)).thenReturn(java.util.List.of());
-        when(courseMapper.toDetail(any(), any())).thenReturn(
+        when(courseMapper.toDetail(any(), any(), any())).thenReturn(
                 new com.ThanhT.Final_project.dto.response.CourseDetailResponse(
                         course.getUuid(), course.getTitle(), course.getSlug(), null, null, null, null, null,
-                        course.getStatus(), course.getPrice(), course.getCurrency(), false, 90, java.util.List.of(), null, null));
+                        course.getStatus(), course.getPrice(), course.getCurrency(), false, 90, true, java.util.List.of(), null, null));
 
         var response = courseService.getDetail(course.getUuid());
 
         assertThat(response.status()).isEqualTo(CourseStatus.DRAFT);
+    }
+
+    @Test
+    void requestThumbnailUpload_returnsPresignedUrl_whenOwnerCalls() throws Exception {
+        UserEntity owner = instructor(1L);
+        CourseEntity course = new CourseEntity();
+        course.setUuid(UUID.randomUUID());
+        course.setInstructor(owner);
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+        when(currentUserProvider.getCurrentUser()).thenReturn(owner);
+
+        software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest presignedPut =
+                mock(software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest.class);
+        when(presignedPut.url()).thenReturn(new java.net.URL("https://example.com/thumbnail"));
+        when(s3Presigner.presignPutObject(any(software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest.class)))
+                .thenReturn(presignedPut);
+
+        var response = courseService.requestThumbnailUpload(course.getUuid());
+
+        assertThat(response.s3PresignedPutUrl()).isEqualTo("https://example.com/thumbnail");
+    }
+
+    @Test
+    void completeThumbnailUpload_setsThumbnailKey_whenOwnerCalls() throws Exception {
+        UserEntity owner = instructor(1L);
+        CourseEntity course = new CourseEntity();
+        course.setUuid(UUID.randomUUID());
+        course.setInstructor(owner);
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+        when(currentUserProvider.getCurrentUser()).thenReturn(owner);
+        when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest presignedGet =
+                mock(software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest.class);
+        when(presignedGet.url()).thenReturn(new java.net.URL("https://example.com/thumbnail-view"));
+        when(s3Presigner.presignGetObject(any(software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest.class)))
+                .thenReturn(presignedGet);
+        when(courseMapper.toSummary(any(), any())).thenAnswer(inv -> {
+            CourseEntity c = inv.getArgument(0);
+            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), inv.getArgument(1), null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
+        });
+
+        var response = courseService.completeThumbnailUpload(course.getUuid());
+
+        assertThat(course.getThumbnailKey()).isEqualTo("courses/" + course.getUuid() + "/thumbnail");
+        assertThat(response.thumbnailUrl()).isEqualTo("https://example.com/thumbnail-view");
     }
 }

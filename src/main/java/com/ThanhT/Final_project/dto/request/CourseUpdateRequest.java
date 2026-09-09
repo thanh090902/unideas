@@ -22,6 +22,9 @@ public record CourseUpdateRequest(
         BigDecimal price,
 
         @Size(min = 3, max = 3)
-        String currency
+        String currency,
+
+        // null = giu nguyen gia tri hien tai - xem CourseEntity.strictProgressEnabled.
+        Boolean strictProgressEnabled
 ) {
 }
