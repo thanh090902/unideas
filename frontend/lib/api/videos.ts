@@ -20,6 +20,14 @@ export const videosApi = {
   list: (courseUuid: string) =>
     unwrap(axiosClient.get<ApiResponse<CourseVideoResponse[]>>(`/courses/${courseUuid}/videos`)),
 
+  update: (courseUuid: string, videoId: number, title: string) =>
+    unwrap(
+      axiosClient.patch<ApiResponse<CourseVideoResponse>>(`/courses/${courseUuid}/videos/${videoId}`, { title })
+    ),
+
+  remove: (courseUuid: string, videoId: number) =>
+    unwrap(axiosClient.delete<ApiResponse<void>>(`/courses/${courseUuid}/videos/${videoId}`)),
+
   recordProgress: (courseUuid: string, videoId: number, watchedSeconds: number) =>
     unwrap(
       axiosClient.post<ApiResponse<EnrollmentResponse>>(

@@ -4,12 +4,14 @@ import com.ThanhT.Final_project.config.CurrentUserProvider;
 import com.ThanhT.Final_project.dto.request.VideoCompleteRequest;
 import com.ThanhT.Final_project.dto.request.VideoPresignRequest;
 import com.ThanhT.Final_project.dto.request.VideoProgressRequest;
+import com.ThanhT.Final_project.dto.request.VideoUpdateRequest;
 import com.ThanhT.Final_project.dto.response.CourseVideoResponse;
 import com.ThanhT.Final_project.dto.response.EnrollmentResponse;
 import com.ThanhT.Final_project.dto.response.VideoPresignResponse;
 import com.ThanhT.Final_project.entities.auth.UserEntity;
 import com.ThanhT.Final_project.entities.course.CourseEntity;
 import com.ThanhT.Final_project.entities.course.CourseVideoEntity;
+import com.ThanhT.Final_project.entities.assessment.LectureQuizEntity;
 import com.ThanhT.Final_project.entities.enrollment.EnrollmentEntity;
 import com.ThanhT.Final_project.entities.enrollment.VideoProgressEntity;
 import com.ThanhT.Final_project.enums.UploadStatus;
@@ -18,6 +20,8 @@ import com.ThanhT.Final_project.exception.AppException;
 import com.ThanhT.Final_project.exception.ErrorCode;
 import com.ThanhT.Final_project.mappers.CourseVideoMapper;
 import com.ThanhT.Final_project.mappers.EnrollmentMapper;
+import com.ThanhT.Final_project.repositories.assessment.LectureQuizRepository;
+import com.ThanhT.Final_project.repositories.assessment.QuizAttemptRepository;
 import com.ThanhT.Final_project.repositories.course.CourseRepository;
 import com.ThanhT.Final_project.repositories.course.CourseVideoRepository;
 import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
@@ -38,6 +42,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -50,10 +55,23 @@ public class CourseVideoServiceImpl implements CourseVideoService {
     CourseVideoRepository courseVideoRepository;
     EnrollmentRepository enrollmentRepository;
     VideoProgressRepository videoProgressRepository;
+    LectureQuizRepository lectureQuizRepository;
+    QuizAttemptRepository quizAttemptRepository;
     CourseVideoMapper courseVideoMapper;
     EnrollmentMapper enrollmentMapper;
     CurrentUserProvider currentUserProvider;
     S3Presigner s3Presigner;
+
+    // Chong gia mao tien do bang cach tua video (seek) thay vi xem that:
+    // - Lan bao cao DAU TIEN cho 1 video chi duoc chap nhan toi da ngan nay giay (frontend bao
+    //   cao moi 8s xem thuc te - xem REPORT_INTERVAL_SECONDS ben learn/[uuid]/page.tsx - nen mot
+    //   bao cao dau tien lon hon nhieu chi co the den tu viec tua toi ngay sau khi mo video).
+    // - Tu lan thu 2 tro di, watched_seconds chi duoc phep tang toi da theo thoi gian thuc da troi
+    //   qua (nhan he so cho phep xem toc do x2, cong them thoi gian an toan cho do tre mang/tab bi
+    //   throttle) - chan viec tua toi mot doan lon trong 1 khoang bao cao ngan.
+    private static final int FIRST_REPORT_MAX_SECONDS = 15;
+    private static final double PLAYBACK_ALLOWANCE_MULTIPLIER = 2.0;
+    private static final int REPORT_GRACE_SECONDS = 10;
 
     // @NonFinal - day la config value bang @Value, khong phai dependency constructor-inject nhu cac field o tren.
     @NonFinal
@@ -105,6 +123,39 @@ public class CourseVideoServiceImpl implements CourseVideoService {
         return courseVideoMapper.toResponse(courseVideoRepository.save(video), null);
     }
 
+    // ================= UPDATE (edit title) =================
+    @Override
+    @Transactional
+    public CourseVideoResponse updateVideo(UUID courseUuid, Long videoId, VideoUpdateRequest request) {
+
+        CourseEntity course = requireOwnedCourse(courseUuid);
+        CourseVideoEntity video = requireVideo(course, videoId);
+
+        video.setTitle(request.title());
+
+        return courseVideoMapper.toResponse(courseVideoRepository.save(video), null);
+    }
+
+    // ================= DELETE =================
+    @Override
+    @Transactional
+    public void deleteVideo(UUID courseUuid, Long videoId) {
+
+        CourseEntity course = requireOwnedCourse(courseUuid);
+        CourseVideoEntity video = requireVideo(course, videoId);
+
+        // Xoa theo dung thu tu FK: quiz_attempts -> lecture_quizzes (cascade xoa cau hoi qua
+        // orphanRemoval) -> video_progress -> chinh video. Khong xoa object tren S3 (ngoai pham vi
+        // service nay, chi co S3Presigner khong co quyen delete) - object mo coi tren S3 la danh doi
+        // chap nhan duoc, khong anh huong tinh dung cua du lieu ung dung.
+        lectureQuizRepository.findByVideoId(video.getId()).ifPresent(quiz -> {
+            quizAttemptRepository.deleteByQuiz_Id(quiz.getId());
+            lectureQuizRepository.delete(quiz);
+        });
+        videoProgressRepository.deleteByVideoId(video.getId());
+        courseVideoRepository.delete(video);
+    }
+
     // ================= LIST FOR VIEWING (presign GET) =================
     @Override
     public List<CourseVideoResponse> listForViewing(UUID courseUuid) {
@@ -112,12 +163,38 @@ public class CourseVideoServiceImpl implements CourseVideoService {
         CourseEntity course = findCourse(courseUuid);
         requireEnrolledOrOwner(course);
 
-        return courseVideoRepository.findByCourseIdOrderByOrderIndexAsc(course.getId()).stream()
-                .map(video -> courseVideoMapper.toResponse(
-                        video,
-                        video.getUploadStatus() == UploadStatus.READY ? presignGet(video.getS3Key()) : null
-                ))
-                .toList();
+        UserEntity currentUser = currentUserProvider.getCurrentUser();
+        Long enrollmentId = enrollmentRepository.findByUserIdAndCourseId(currentUser.getId(), course.getId())
+                .map(EnrollmentEntity::getId)
+                .orElse(null); // null khi chu so huu/admin xem truoc ma chua ghi danh
+
+        List<CourseVideoEntity> orderedVideos = courseVideoRepository.findByCourseIdOrderByOrderIndexAsc(course.getId());
+
+        // Khoa tuan tu: mot khi gap 1 video co quiz ma hoc vien chua lam, moi video SAU no bi khoa
+        // cho toi khi quiz do duoc lam - xem giai thich chi tiet o isQuizPending() (Module 08).
+        boolean locked = false;
+        List<CourseVideoResponse> result = new ArrayList<>();
+
+        for (CourseVideoEntity video : orderedVideos) {
+            boolean isLockedForThisVideo = enrollmentId != null && locked;
+
+            String playbackUrl = !isLockedForThisVideo && video.getUploadStatus() == UploadStatus.READY
+                    ? presignGet(video.getS3Key())
+                    : null;
+            VideoProgressEntity progress = enrollmentId != null
+                    ? videoProgressRepository.findByEnrollmentIdAndVideoId(enrollmentId, video.getId()).orElse(null)
+                    : null;
+
+            result.add(courseVideoMapper.toResponse(
+                    video, playbackUrl, progress, enrollmentId != null ? isLockedForThisVideo : null
+            ));
+
+            if (enrollmentId != null && course.getStrictProgressEnabled() && isQuizPending(video, currentUser)) {
+                locked = true;
+            }
+        }
+
+        return result;
     }
 
     // ================= PROGRESS =================
@@ -137,6 +214,12 @@ public class CourseVideoServiceImpl implements CourseVideoService {
             throw new AppException(ErrorCode.VIDEO_NOT_READY);
         }
 
+        boolean strict = course.getStrictProgressEnabled();
+
+        if (strict && isVideoLocked(course, video, currentUser)) {
+            throw new AppException(ErrorCode.VIDEO_LOCKED);
+        }
+
         VideoProgressEntity progress = videoProgressRepository.findByEnrollmentIdAndVideoId(enrollment.getId(), video.getId())
                 .orElseGet(() -> {
                     VideoProgressEntity created = new VideoProgressEntity();
@@ -145,13 +228,32 @@ public class CourseVideoServiceImpl implements CourseVideoService {
                     return created;
                 });
 
-        // Khong cho lui tien do neu client gui watchedSeconds nho hon lan truoc.
-        int watchedSeconds = Math.max(progress.getWatchedSeconds(), request.watchedSeconds());
+        // Khoa hoc tat strict mode: khong gioi han toc do bao cao, chi giu quy tac khong lui tien do
+        // (Math.max) vi do la ve sinh du lieu binh thuong, khong lien quan toi muc do nghiem ngat.
+        int watchedSeconds = strict
+                ? boundWatchedSeconds(progress, request.watchedSeconds())
+                : Math.max(progress.getWatchedSeconds(), request.watchedSeconds());
         progress.setWatchedSeconds(watchedSeconds);
+        progress.setLastReportedAt(LocalDateTime.now());
 
         boolean completed = video.getDurationSeconds() != null
                 && watchedSeconds >= video.getDurationSeconds() * 0.9;
         progress.setCompleted(completed);
+
+        // first_pass_completed la mot chieu (khong bao gio dat lai ve false) - mo khoa tua tu do
+        // vinh vien sau khi da xem het lien tuc lan dau, dung watchedSeconds da bi gioi han hop ly
+        // o boundWatchedSeconds() lam bang chung "xem that" (xem Module 08).
+        //
+        // QUAN TRONG: chi duoc set true khi dang O CHE DO STRICT va that su dat nguong - khong duoc
+        // "tien" set true chi vi course dang tat strict, vi day la 1 chieu (khong reset lai duoc).
+        // Neu lam vay, hoc vien tung xem 1 doan trong luc course tat strict se VINH VIEN duoc mo khoa
+        // ke ca sau khi giang vien BAT LAI strict progress - dung dieu nguoc voi y dinh cua giang vien.
+        // Trang thai "mo khoa vi course dang khong strict" phai luon duoc TINH DONG (frontend/day lam
+        // o cho goi: !strict || firstPassCompleted), khong duoc GHI CUNG vao co nay.
+        if (strict && !progress.getFirstPassCompleted()
+                && video.getDurationSeconds() != null && watchedSeconds >= video.getDurationSeconds() * 0.98) {
+            progress.setFirstPassCompleted(true);
+        }
 
         videoProgressRepository.save(progress);
 
@@ -161,6 +263,38 @@ public class CourseVideoServiceImpl implements CourseVideoService {
     }
 
     // ================= HELPER =================
+
+    // Tra ve watchedSeconds da duoc gioi han hop ly - khong cho lui tien do, va khong cho tien
+    // vuot qua muc co the dat duoc bang xem thuc te (xem giai thich o khai bao 3 hang so tren).
+    private int boundWatchedSeconds(VideoProgressEntity progress, int reportedSeconds) {
+
+        int previous = progress.getWatchedSeconds();
+
+        if (progress.getLastReportedAt() == null) {
+            return Math.max(previous, Math.min(reportedSeconds, FIRST_REPORT_MAX_SECONDS));
+        }
+
+        long elapsedSeconds = Duration.between(progress.getLastReportedAt(), LocalDateTime.now()).getSeconds();
+        long allowedMax = previous + Math.round(Math.max(elapsedSeconds, 0) * PLAYBACK_ALLOWANCE_MULTIPLIER) + REPORT_GRACE_SECONDS;
+
+        return (int) Math.max(previous, Math.min(reportedSeconds, allowedMax));
+    }
+
+    // True neu co it nhat 1 video TRUOC video nay (theo order_index) co quiz ma currentUser chua lam -
+    // khoa tuan tu, xem giai thich o listForViewing() (Module 08).
+    private boolean isVideoLocked(CourseEntity course, CourseVideoEntity video, UserEntity currentUser) {
+        return courseVideoRepository.findByCourseIdOrderByOrderIndexAsc(course.getId()).stream()
+                .filter(v -> v.getOrderIndex() < video.getOrderIndex())
+                .anyMatch(v -> isQuizPending(v, currentUser));
+    }
+
+    // True neu video nay co quiz va currentUser chua nop bai lan nao (khong quan tam diem so -
+    // "phai lam" chu khong phai "phai dat", giu dung tinh than quiz nhe nhang, khong ap luc).
+    private boolean isQuizPending(CourseVideoEntity video, UserEntity currentUser) {
+        return lectureQuizRepository.findByVideoId(video.getId())
+                .map(quiz -> !quizAttemptRepository.existsByQuiz_IdAndUser_Id(quiz.getId(), currentUser.getId()))
+                .orElse(false);
+    }
 
     private void recalculateEnrollmentProgress(EnrollmentEntity enrollment, CourseEntity course) {
 

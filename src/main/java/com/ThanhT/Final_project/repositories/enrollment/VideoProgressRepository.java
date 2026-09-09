@@ -11,4 +11,6 @@ public interface VideoProgressRepository extends JpaRepository<VideoProgressEnti
     Optional<VideoProgressEntity> findByEnrollmentIdAndVideoId(Long enrollmentId, Long videoId);
 
     List<VideoProgressEntity> findByEnrollmentId(Long enrollmentId);
+
+    void deleteByVideoId(Long videoId);
 }

@@ -2,16 +2,22 @@
 
 import { useEffect, useMemo, useRef, useState, use as usePromise } from "react";
 import { useRouter } from "next/navigation";
+import axios from "axios";
 import toast from "react-hot-toast";
-import { CheckCircle2, Circle, Lock, Loader2, Award } from "lucide-react";
+import { CheckCircle2, Circle, Lock, Loader2, Award, HelpCircle } from "lucide-react";
 import { coursesApi } from "@/lib/api/courses";
 import { videosApi } from "@/lib/api/videos";
+import { quizApi } from "@/lib/api/quiz";
+import { enrollmentsApi } from "@/lib/api/enrollments";
 import { apiErrorMessage } from "@/lib/axiosClient";
 import { useRequireRole } from "@/hooks/useRequireRole";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { QuizPanel } from "@/components/QuizPanel";
+import { VideoPlayer } from "@/components/VideoPlayer";
 import { cn, formatDuration } from "@/lib/utils";
-import type { CourseVideoResponse } from "@/lib/types";
+import type { CourseVideoResponse, QuizResponse } from "@/lib/types";
 
 // How many seconds must pass between progress reports to the server -
 // avoids flooding the API (timeupdate fires ~4x/sec).
@@ -23,12 +29,18 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
   const router = useRouter();
 
   const [courseTitle, setCourseTitle] = useState("");
+  // false = giang vien tat "bat buoc xem het" cho khoa nay - anti-skip bo qua hoan toan o player.
+  const [strictProgressEnabled, setStrictProgressEnabled] = useState(true);
   const [videos, setVideos] = useState<CourseVideoResponse[]>([]);
   const [activeVideoId, setActiveVideoId] = useState<number | null>(null);
   const [progressPercent, setProgressPercent] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [completedVideoIds, setCompletedVideoIds] = useState<Set<number>>(new Set());
+  // Danh sach video vua ket thuc TRONG PHIEN NAY - chi de phan hoi tuc thi truoc khi refetch xong.
+  // Trang thai "da hoan thanh" that su luon lay tu video.completed (server), xem tinh isDone ben duoi.
+  const [justFinishedIds, setJustFinishedIds] = useState<Set<number>>(new Set());
+  const [quiz, setQuiz] = useState<QuizResponse | null>(null);
+  const [quizState, setQuizState] = useState<"hidden" | "loading" | "required" | "shown" | "none">("hidden");
 
   const lastReportedSecond = useRef(0);
   const wasCompleted = useRef(false);
@@ -37,12 +49,21 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
     if (!ready) return;
     let cancelled = false;
 
-    Promise.all([coursesApi.detail(uuid), videosApi.list(uuid)])
-      .then(([course, videoList]) => {
+    Promise.all([coursesApi.detail(uuid), videosApi.list(uuid), enrollmentsApi.mine()])
+      .then(([course, videoList, enrollments]) => {
         if (cancelled) return;
         setCourseTitle(course.title);
+        setStrictProgressEnabled(course.strictProgressEnabled);
         setVideos(videoList);
-        setActiveVideoId(videoList.find((v) => v.uploadStatus === "READY")?.id ?? null);
+        setActiveVideoId(videoList.find((v) => v.uploadStatus === "READY" && !v.locked)?.id ?? null);
+
+        // Nap lai tien do da luu tren server - neu khong lam buoc nay, thanh progress se luon hien
+        // 0% sau moi lan tai lai trang du du lieu that su da duoc luu (day chinh la bug da xay ra).
+        const myEnrollment = enrollments.find((e) => e.courseUuid === uuid);
+        if (myEnrollment) {
+          setProgressPercent(myEnrollment.progressPercent);
+          wasCompleted.current = !!myEnrollment.completedAt;
+        }
       })
       .catch((err) => {
         if (cancelled) return;
@@ -62,6 +83,35 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
     [videos, activeVideoId]
   );
 
+  // Moi khi doi video dang xem, tu dong kiem tra xem video nay co quiz hay khong - de bao truoc
+  // cho hoc vien biet day la buoc bat buoc truoc khi ho xem xong va bi chan chuyen sang video sau.
+  useEffect(() => {
+    setQuiz(null);
+
+    if (!activeVideoId) {
+      setQuizState("hidden");
+      return;
+    }
+
+    let cancelled = false;
+    setQuizState("loading");
+    quizApi
+      .get(uuid, activeVideoId)
+      .then((q) => {
+        if (cancelled) return;
+        setQuiz(q);
+        setQuizState("required");
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setQuizState(axios.isAxiosError(err) && err.response?.status === 404 ? "none" : "hidden");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeVideoId, uuid]);
+
   async function reportProgress(videoId: number, watchedSeconds: number) {
     try {
       const enrollment = await videosApi.recordProgress(uuid, videoId, Math.floor(watchedSeconds));
@@ -75,29 +125,57 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
     }
   }
 
-  function handleTimeUpdate(e: React.SyntheticEvent<HTMLVideoElement>) {
-    const current = e.currentTarget.currentTime;
-    if (current - lastReportedSecond.current >= REPORT_INTERVAL_SECONDS && activeVideoId) {
-      lastReportedSecond.current = current;
-      reportProgress(activeVideoId, current);
+  function handleProgress(currentTime: number) {
+    if (!activeVideoId) return;
+    if (currentTime - lastReportedSecond.current >= REPORT_INTERVAL_SECONDS) {
+      lastReportedSecond.current = currentTime;
+      reportProgress(activeVideoId, currentTime);
     }
   }
 
-  function handleVideoEnd() {
+  async function handleVideoEnd() {
     if (!activeVideoId) return;
-    setCompletedVideoIds((prev) => new Set(prev).add(activeVideoId));
+    const finishedId = activeVideoId;
+    setJustFinishedIds((prev) => new Set(prev).add(finishedId));
     const duration = activeVideo?.durationSeconds ?? 0;
-    reportProgress(activeVideoId, duration);
 
-    const currentIndex = videos.findIndex((v) => v.id === activeVideoId);
-    const next = videos.slice(currentIndex + 1).find((v) => v.uploadStatus === "READY");
-    if (next) setActiveVideoId(next.id);
+    // Phai cho ca 2 buoc nay xong roi moi doc lai "videos" - neu khong, activeVideo.completed van
+    // la du lieu cu (tu lan tai trang truoc) va nut Submit quiz se bao khoa du video vua xem xong
+    // that su (day chinh la bug: phai tai lai trang moi bam Submit duoc).
+    await reportProgress(finishedId, duration);
+    const freshVideos = await refreshVideos();
+
+    const currentIndex = freshVideos.findIndex((v) => v.id === finishedId);
+    const next = freshVideos.slice(currentIndex + 1).find((v) => v.uploadStatus === "READY" && !v.locked);
+    if (next) selectVideo(next);
   }
 
   function selectVideo(video: CourseVideoResponse) {
     if (video.uploadStatus !== "READY") return;
+    if (video.locked) {
+      toast("Complete the quiz for an earlier lecture to unlock this one.", { icon: "🔒" });
+      return;
+    }
     lastReportedSecond.current = 0;
     setActiveVideoId(video.id);
+  }
+
+  // Goi lai sau khi nop quiz hoac khi 1 video vua ket thuc - lay lai dung trang thai completed/
+  // locked/firstPassCompleted tu server. Tra ve list vua lay de goi noi tiep khong bi "closure cu"
+  // cua state "videos" (setState khong cap nhat ngay lap tuc).
+  async function refreshVideos(): Promise<CourseVideoResponse[]> {
+    try {
+      const videoList = await videosApi.list(uuid);
+      setVideos(videoList);
+      return videoList;
+    } catch {
+      // Danh sach cu van con dung duoc - khong chan UI vi 1 lan refresh that bai.
+      return videos;
+    }
+  }
+
+  function handleTakeQuiz() {
+    if (quiz) setQuizState("shown");
   }
 
   if (!ready || isLoading) {
@@ -128,13 +206,12 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
         <h1 className="mb-4 font-display text-xl font-bold">{courseTitle}</h1>
         <div className="aspect-video overflow-hidden rounded-xl bg-black">
           {activeVideo?.playbackUrl ? (
-            <video
+            <VideoPlayer
               key={activeVideo.id}
               src={activeVideo.playbackUrl}
-              controls
-              autoPlay={false}
-              className="h-full w-full"
-              onTimeUpdate={handleTimeUpdate}
+              initialWatchedSeconds={activeVideo.watchedSeconds ?? 0}
+              initialFirstPassCompleted={!strictProgressEnabled || !!activeVideo.firstPassCompleted}
+              onProgress={handleProgress}
               onEnded={handleVideoEnd}
             />
           ) : (
@@ -143,8 +220,34 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
             </div>
           )}
         </div>
-        {activeVideo && (
-          <p className="mt-3 font-medium">{activeVideo.title}</p>
+        {activeVideo && <p className="mt-3 font-medium">{activeVideo.title}</p>}
+
+        {activeVideo && quizState === "required" && (
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-primary/40 bg-accent px-4 py-3">
+            <div className="flex items-center gap-2 text-sm">
+              <HelpCircle className="size-4 shrink-0 text-primary" />
+              <span>
+                This lecture has a quiz.{" "}
+                {!strictProgressEnabled || activeVideo.completed
+                  ? "You can submit it now."
+                  : "You can preview it now, but finish the lecture to submit and unlock the next one."}
+              </span>
+            </div>
+            <Button type="button" size="sm" onClick={handleTakeQuiz}>
+              {!strictProgressEnabled || activeVideo.completed ? "Take the quiz" : "Preview the quiz"}
+            </Button>
+          </div>
+        )}
+
+        {activeVideo && quizState === "shown" && quiz && (
+          <div className="mt-4">
+            <QuizPanel
+              quiz={quiz}
+              canSubmit={!strictProgressEnabled || !!activeVideo.completed}
+              onClose={() => setQuizState("required")}
+              onSubmitted={refreshVideos}
+            />
+          </div>
         )}
       </div>
 
@@ -170,7 +273,10 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
             {videos.map((video, idx) => {
               const isActive = video.id === activeVideoId;
               const isReady = video.uploadStatus === "READY";
-              const isDone = completedVideoIds.has(video.id);
+              // Uu tien du lieu server (video.completed) - chi dung justFinishedIds de phan hoi
+              // tuc thi ngay khi video vua ket thuc, truoc khi lan refetch tiep theo xac nhan lai.
+              const isDone = !!video.completed || justFinishedIds.has(video.id);
+              const isLocked = !!video.locked;
               return (
                 <li key={video.id}>
                   <button
@@ -179,10 +285,12 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
                     className={cn(
                       "flex w-full items-center gap-3 border-b border-border px-4 py-3 text-left text-sm transition-colors last:border-b-0",
                       isActive ? "bg-accent" : "hover:bg-muted",
-                      !isReady && "cursor-not-allowed opacity-50"
+                      (!isReady || isLocked) && "cursor-not-allowed opacity-50"
                     )}
                   >
-                    {isDone ? (
+                    {isLocked ? (
+                      <Lock className="size-4 shrink-0 text-muted-foreground" />
+                    ) : isDone ? (
                       <CheckCircle2 className="size-4 shrink-0 text-success" />
                     ) : isReady ? (
                       <Circle className="size-4 shrink-0 text-muted-foreground" />

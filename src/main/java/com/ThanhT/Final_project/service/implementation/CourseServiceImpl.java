@@ -6,6 +6,7 @@ import com.ThanhT.Final_project.dto.request.CourseUpdateRequest;
 import com.ThanhT.Final_project.dto.response.CourseDetailResponse;
 import com.ThanhT.Final_project.dto.response.CourseSummaryResponse;
 import com.ThanhT.Final_project.dto.response.PageResponse;
+import com.ThanhT.Final_project.dto.response.ThumbnailPresignResponse;
 import com.ThanhT.Final_project.entities.auth.UserEntity;
 import com.ThanhT.Final_project.entities.course.CategoryEntity;
 import com.ThanhT.Final_project.entities.course.CourseEntity;
@@ -24,12 +25,20 @@ import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.experimental.NonFinal;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
+import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
 import java.math.BigDecimal;
 import java.text.Normalizer;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,9 +55,23 @@ public class CourseServiceImpl implements CourseService {
     CourseMapper courseMapper;
     CourseVideoMapper courseVideoMapper;
     CurrentUserProvider currentUserProvider;
+    S3Presigner s3Presigner;
 
     private static final Pattern NON_ALNUM = Pattern.compile("[^a-z0-9]+");
     private static final Pattern DIACRITICS = Pattern.compile("\\p{InCombiningDiacriticalMarks}+");
+
+    // @NonFinal - day la config value bang @Value, khong phai dependency constructor-inject nhu cac field o tren.
+    @NonFinal
+    @Value("${app.aws.s3.bucket}")
+    String bucket;
+
+    @NonFinal
+    @Value("${app.aws.s3.presign-put-ttl-minutes}")
+    long presignPutTtlMinutes;
+
+    @NonFinal
+    @Value("${app.aws.s3.presign-get-ttl-minutes}")
+    long presignGetTtlMinutes;
 
     // ================= SEARCH =================
     // @Transactional bat buoc: open-in-view=false, ma CourseMapper doc lazy (category, instructor)
@@ -61,7 +84,7 @@ public class CourseServiceImpl implements CourseService {
         String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
 
         var result = courseRepository.search(CourseStatus.PUBLISHED, normalizedKeyword, categoryId, pageable)
-                .map(courseMapper::toSummary);
+                .map(course -> courseMapper.toSummary(course, resolveThumbnailUrl(course)));
 
         return PageResponse.of(result);
     }
@@ -74,7 +97,7 @@ public class CourseServiceImpl implements CourseService {
         UserEntity instructor = currentUserProvider.getCurrentUser();
 
         return courseRepository.findByInstructorIdOrderByCreatedAtDesc(instructor.getId()).stream()
-                .map(courseMapper::toSummary)
+                .map(course -> courseMapper.toSummary(course, resolveThumbnailUrl(course)))
                 .toList();
     }
 
@@ -96,7 +119,7 @@ public class CourseServiceImpl implements CourseService {
                 .map(video -> courseVideoMapper.toResponse(video, null))
                 .toList();
 
-        return courseMapper.toDetail(course, videos);
+        return courseMapper.toDetail(course, videos, resolveThumbnailUrl(course));
     }
 
     // ================= CREATE =================
@@ -109,14 +132,15 @@ public class CourseServiceImpl implements CourseService {
         CourseEntity course = new CourseEntity();
         course.setTitle(request.title());
         course.setDescription(request.description());
-        course.setThumbnailUrl(request.thumbnailUrl());
         course.setCategory(resolveCategory(request.categoryId()));
         course.setInstructor(instructor);
         course.setStatus(CourseStatus.DRAFT);
         applyPricing(course, request.price(), request.currency());
         course.setSlug(generateUniqueSlug(request.title()));
+        course.setStrictProgressEnabled(request.strictProgressEnabled() != null ? request.strictProgressEnabled() : true);
 
-        return courseMapper.toSummary(courseRepository.save(course));
+        CourseEntity saved = courseRepository.save(course);
+        return courseMapper.toSummary(saved, resolveThumbnailUrl(saved));
     }
 
     // ================= UPDATE =================
@@ -128,11 +152,14 @@ public class CourseServiceImpl implements CourseService {
 
         course.setTitle(request.title());
         course.setDescription(request.description());
-        course.setThumbnailUrl(request.thumbnailUrl());
         course.setCategory(resolveCategory(request.categoryId()));
         applyPricing(course, request.price(), request.currency());
+        if (request.strictProgressEnabled() != null) {
+            course.setStrictProgressEnabled(request.strictProgressEnabled());
+        }
 
-        return courseMapper.toSummary(courseRepository.save(course));
+        CourseEntity saved = courseRepository.save(course);
+        return courseMapper.toSummary(saved, resolveThumbnailUrl(saved));
     }
 
     // ================= PUBLISH =================
@@ -148,7 +175,34 @@ public class CourseServiceImpl implements CourseService {
 
         course.setStatus(CourseStatus.PUBLISHED);
 
-        return courseMapper.toSummary(courseRepository.save(course));
+        CourseEntity saved = courseRepository.save(course);
+        return courseMapper.toSummary(saved, resolveThumbnailUrl(saved));
+    }
+
+    // ================= THUMBNAIL: PRESIGN UPLOAD =================
+    @Override
+    @Transactional
+    public ThumbnailPresignResponse requestThumbnailUpload(UUID uuid) {
+
+        CourseEntity course = requireOwnedCourse(uuid);
+
+        // Key co dinh (khong doi moi lan) - upload lai la ghi de anh cu, khong tao rac tren S3.
+        String key = "courses/%s/thumbnail".formatted(course.getUuid());
+
+        return new ThumbnailPresignResponse(presignPut(key));
+    }
+
+    // ================= THUMBNAIL: COMPLETE UPLOAD =================
+    @Override
+    @Transactional
+    public CourseSummaryResponse completeThumbnailUpload(UUID uuid) {
+
+        CourseEntity course = requireOwnedCourse(uuid);
+
+        course.setThumbnailKey("courses/%s/thumbnail".formatted(course.getUuid()));
+
+        CourseEntity saved = courseRepository.save(course);
+        return courseMapper.toSummary(saved, resolveThumbnailUrl(saved));
     }
 
     // ================= HELPER =================
@@ -198,6 +252,33 @@ public class CourseServiceImpl implements CourseService {
         }
 
         return candidate;
+    }
+
+    // Uu tien presign GET tu thumbnailKey (anh da upload qua flow moi) - fallback ve thumbnailUrl
+    // tho (gia tri go tay tu truoc khi co tinh nang upload) neu chua tung upload anh nao.
+    private String resolveThumbnailUrl(CourseEntity course) {
+        if (course.getThumbnailKey() != null) {
+            return presignGet(course.getThumbnailKey());
+        }
+        return course.getThumbnailUrl();
+    }
+
+    private String presignPut(String key) {
+        PutObjectPresignRequest presignRequest = PutObjectPresignRequest.builder()
+                .signatureDuration(Duration.ofMinutes(presignPutTtlMinutes))
+                .putObjectRequest(PutObjectRequest.builder().bucket(bucket).key(key).build())
+                .build();
+
+        return s3Presigner.presignPutObject(presignRequest).url().toString();
+    }
+
+    private String presignGet(String key) {
+        GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
+                .signatureDuration(Duration.ofMinutes(presignGetTtlMinutes))
+                .getObjectRequest(GetObjectRequest.builder().bucket(bucket).key(key).build())
+                .build();
+
+        return s3Presigner.presignGetObject(presignRequest).url().toString();
     }
 
     private String slugify(String title) {

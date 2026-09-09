@@ -5,6 +5,7 @@ import com.ThanhT.Final_project.dto.request.CourseUpdateRequest;
 import com.ThanhT.Final_project.dto.response.CourseDetailResponse;
 import com.ThanhT.Final_project.dto.response.CourseSummaryResponse;
 import com.ThanhT.Final_project.dto.response.PageResponse;
+import com.ThanhT.Final_project.dto.response.ThumbnailPresignResponse;
 
 import java.util.List;
 import java.util.UUID;
@@ -22,4 +23,8 @@ public interface CourseService {
     CourseSummaryResponse update(UUID uuid, CourseUpdateRequest request);
 
     CourseSummaryResponse publish(UUID uuid);
+
+    ThumbnailPresignResponse requestThumbnailUpload(UUID uuid);
+
+    CourseSummaryResponse completeThumbnailUpload(UUID uuid);
 }

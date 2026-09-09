@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(
         name = "video_progress",
@@ -34,4 +36,14 @@ public class VideoProgressEntity {
     // true khi watched_seconds >= 90% duration_seconds cua video
     @Column(nullable = false)
     private Boolean completed = false;
+
+    // Moc thoi gian lan bao cao gan nhat - dung de gioi han watched_seconds duoc phep
+    // tang bao nhieu giua 2 lan goi, chan viec tua toi (seek forward) gia mao thanh "da xem".
+    @Column(name = "last_reported_at")
+    private LocalDateTime lastReportedAt;
+
+    // True khi da xem lien tuc toi cuoi video o lan xem dau tien (khong tua toi). Mot khi true,
+    // frontend mo khoa tua tu do de xem lai - khong bao gio bi dat lai ve false (xem Module 08).
+    @Column(name = "first_pass_completed", nullable = false)
+    private Boolean firstPassCompleted = false;
 }
