@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, use as usePromise } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import toast from "react-hot-toast";
-import { CheckCircle2, Circle, Lock, Loader2, Award, HelpCircle } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, Circle, Lock, Loader2, Award, HelpCircle, FileCheck2 } from "lucide-react";
 import { coursesApi } from "@/lib/api/courses";
 import { videosApi } from "@/lib/api/videos";
 import { quizApi } from "@/lib/api/quiz";
@@ -203,7 +204,15 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
   return (
     <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_340px]">
       <div>
-        <h1 className="mb-4 font-display text-xl font-bold">{courseTitle}</h1>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h1 className="font-display text-xl font-bold">{courseTitle}</h1>
+          <Link
+            href={`/learn/${uuid}/exams`}
+            className="flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
+          >
+            <FileCheck2 className="size-4" /> Exams
+          </Link>
+        </div>
         <div className="aspect-video overflow-hidden rounded-xl bg-black">
           {activeVideo?.playbackUrl ? (
             <VideoPlayer
