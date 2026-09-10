@@ -37,6 +37,15 @@ export type AuthResponse = {
   refreshToken: string;
 };
 
+export type WalletStatusResponse = {
+  address: string | null;
+  verified: boolean;
+};
+
+export type WalletNonceResponse = {
+  message: string;
+};
+
 export type CategoryResponse = {
   id: number;
   name: string;

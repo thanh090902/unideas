@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShoppingCart, LayoutDashboard, GraduationCap, ClipboardList, ShieldCheck, LogOut, ChevronDown } from "lucide-react";
+import { ShoppingCart, LayoutDashboard, GraduationCap, ClipboardList, ShieldCheck, LogOut, ChevronDown, UserCircle } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -83,6 +83,9 @@ export function Navbar() {
                     <p className="truncate text-xs text-muted-foreground">{user.email}</p>
                   </div>
                   <div className="my-1 h-px bg-border" />
+                  <MenuItem href="/profile" icon={<UserCircle className="size-4" />} onClick={() => setMenuOpen(false)}>
+                    Profile
+                  </MenuItem>
                   {user.role === "STUDENT" && (
                     <>
                       <MenuItem href="/my-learning" icon={<GraduationCap className="size-4" />} onClick={() => setMenuOpen(false)}>
