@@ -14,6 +14,7 @@ import com.ThanhT.Final_project.entities.assessment.ExamQuestionEntity;
 import com.ThanhT.Final_project.entities.auth.UserEntity;
 import com.ThanhT.Final_project.entities.course.CourseEntity;
 import com.ThanhT.Final_project.enums.ExamAttemptStatus;
+import com.ThanhT.Final_project.enums.ExamType;
 import com.ThanhT.Final_project.enums.UserRole;
 import com.ThanhT.Final_project.exception.AppException;
 import com.ThanhT.Final_project.exception.ErrorCode;
@@ -24,6 +25,7 @@ import com.ThanhT.Final_project.repositories.assessment.ExamAttemptRepository;
 import com.ThanhT.Final_project.repositories.assessment.ExamProctorEventRepository;
 import com.ThanhT.Final_project.repositories.course.CourseRepository;
 import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
+import com.ThanhT.Final_project.service.interfaces.CertificateService;
 import com.ThanhT.Final_project.service.interfaces.ExamService;
 import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
@@ -52,6 +54,7 @@ public class ExamServiceImpl implements ExamService {
     EnrollmentRepository enrollmentRepository;
     ExamMapper examMapper;
     CurrentUserProvider currentUserProvider;
+    CertificateService certificateService;
 
     // ================= CREATE OR UPDATE EXAM =================
     @Override
@@ -326,12 +329,14 @@ public class ExamServiceImpl implements ExamService {
         int scorePercent = total == 0 ? 0 : (int) Math.round(correct * 100.0 / total);
 
         attempt.setScorePercent(scorePercent);
-        attempt.setPassed(scorePercent >= attempt.getExam().getPassingScorePercent());
+        boolean passed = scorePercent >= attempt.getExam().getPassingScorePercent();
+        attempt.setPassed(passed);
         attempt.setStatus(finalStatus);
         attempt.setSubmittedAt(LocalDateTime.now());
-        // Moc noi voi Module 04 (chua build): FINAL + passed se la dieu kien thay the "chi can xem het
-        // video" de cap NFT (xem CertificateMintListener trong roadmap) - chua wire RabbitMQ o day vi
-        // chua co consumer nao ton tai, tranh tao ha tang chet khong ai nghe.
+
+        if (passed && attempt.getExam().getType() == ExamType.FINAL) {
+            certificateService.onFinalExamPassed(attempt.getUser().getId(), attempt.getExam().getCourse().getId());
+        }
     }
 
     private int countCorrect(ExamAttemptEntity attempt) {

@@ -69,6 +69,10 @@ public enum ErrorCode {
     PAYMENT_PROVIDER_ERROR(8001, "Payment provider error", HttpStatus.BAD_GATEWAY),
     INVALID_WEBHOOK_SIGNATURE(8002, "Invalid webhook signature", HttpStatus.BAD_REQUEST),
 
+    // ===== CERTIFICATE (9000) =====
+    CERTIFICATE_NOT_FOUND(9001, "Certificate not found", HttpStatus.NOT_FOUND),
+    CERTIFICATE_RETRY_NOT_ALLOWED(9002, "Only a failed certificate can be retried", HttpStatus.BAD_REQUEST),
+
     // ===== ASSESSMENT: QUIZ / EXAM (11000) =====
     QUIZ_NOT_FOUND(11001, "This video does not have a quiz yet", HttpStatus.NOT_FOUND),
     QUIZ_ANSWER_MISMATCH(11002, "Answers must cover exactly the quiz questions", HttpStatus.BAD_REQUEST),

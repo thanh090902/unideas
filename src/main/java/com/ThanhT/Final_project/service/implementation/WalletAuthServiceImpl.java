@@ -17,6 +17,7 @@ import com.ThanhT.Final_project.exception.ErrorCode;
 import com.ThanhT.Final_project.repositories.auth.RefreshTokenRepository;
 import com.ThanhT.Final_project.repositories.auth.UserRepository;
 import com.ThanhT.Final_project.repositories.auth.WalletRepository;
+import com.ThanhT.Final_project.service.interfaces.CertificateService;
 import com.ThanhT.Final_project.service.interfaces.WalletAuthService;
 import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
@@ -47,6 +48,7 @@ public class WalletAuthServiceImpl implements WalletAuthService {
     RefreshTokenRepository refreshTokenRepository;
     JwtService jwtService;
     CurrentUserProvider currentUserProvider;
+    CertificateService certificateService;
 
     // ================= GET MY WALLET STATUS =================
     @Override
@@ -107,9 +109,7 @@ public class WalletAuthServiceImpl implements WalletAuthService {
         rotateNonce(wallet);
         walletRepository.save(wallet);
 
-        // TODO (Ngay 13-15, Module 04): sau khi lien ket vi thanh cong o day, kich hoat lai mint cho
-        // cac CertificateEntity dang PENDING_WALLET cua user nay - se noi voi CertificateService khi
-        // service do ton tai, tranh tao ha tang goi mot service chua duoc xay.
+        certificateService.retryPendingWalletCertificates(currentUser.getId());
     }
 
     // ================= WEB3 LOGIN: REQUEST NONCE =================

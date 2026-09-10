@@ -18,6 +18,7 @@ import com.ThanhT.Final_project.repositories.auth.RefreshTokenRepository;
 import com.ThanhT.Final_project.repositories.auth.UserRepository;
 import com.ThanhT.Final_project.repositories.auth.WalletRepository;
 import com.ThanhT.Final_project.service.implementation.WalletAuthServiceImpl;
+import com.ThanhT.Final_project.service.interfaces.CertificateService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -50,12 +51,14 @@ class WalletAuthServiceImplTest {
     JwtService jwtService;
     @Mock
     CurrentUserProvider currentUserProvider;
+    @Mock
+    CertificateService certificateService;
 
     WalletAuthServiceImpl walletAuthService;
 
     private void initService() {
         walletAuthService = new WalletAuthServiceImpl(
-                walletRepository, userRepository, refreshTokenRepository, jwtService, currentUserProvider
+                walletRepository, userRepository, refreshTokenRepository, jwtService, currentUserProvider, certificateService
         );
     }
 
