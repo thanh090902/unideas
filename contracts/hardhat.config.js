@@ -16,7 +16,7 @@ module.exports = {
   },
   networks: {
     amoy: {
-      url: AMOY_RPC_URL || "https://rpc-amoy.polygon.technology",
+      url: AMOY_RPC_URL || "https://polygon-amoy.drpc.org",
       accounts: RELAYER_PRIVATE_KEY ? [RELAYER_PRIVATE_KEY] : [],
       chainId: 80002,
     },

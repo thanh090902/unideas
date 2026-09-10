@@ -34,6 +34,8 @@ public class SecurityConfig {
             "/auth/register",
             "/auth/login",
             "/auth/refresh",
+            "/auth/web3/nonce",
+            "/auth/web3/verify",
             "/payments/webhook/stripe",
             "/swagger-ui/**",
             "/v3/api-docs/**"
