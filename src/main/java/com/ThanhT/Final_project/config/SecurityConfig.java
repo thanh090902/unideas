@@ -46,7 +46,8 @@ public class SecurityConfig {
             "/courses",
             "/courses/*",
             "/categories",
-            "/users/instructors"
+            "/users/instructors",
+            "/certificates/verify"
     };
 
     /**

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShoppingCart, LayoutDashboard, GraduationCap, ClipboardList, ShieldCheck, LogOut, ChevronDown, UserCircle } from "lucide-react";
+import { ShoppingCart, LayoutDashboard, GraduationCap, ClipboardList, ShieldCheck, LogOut, ChevronDown, UserCircle, Award } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -93,6 +93,9 @@ export function Navbar() {
                       </MenuItem>
                       <MenuItem href="/orders" icon={<ClipboardList className="size-4" />} onClick={() => setMenuOpen(false)}>
                         My Orders
+                      </MenuItem>
+                      <MenuItem href="/certificates/mine" icon={<Award className="size-4" />} onClick={() => setMenuOpen(false)}>
+                        My Certificates
                       </MenuItem>
                     </>
                   )}

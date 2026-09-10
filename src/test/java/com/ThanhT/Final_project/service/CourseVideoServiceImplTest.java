@@ -23,6 +23,7 @@ import com.ThanhT.Final_project.repositories.course.CourseVideoRepository;
 import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
 import com.ThanhT.Final_project.repositories.enrollment.VideoProgressRepository;
 import com.ThanhT.Final_project.service.implementation.CourseVideoServiceImpl;
+import com.ThanhT.Final_project.service.interfaces.CertificateService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -65,6 +66,8 @@ class CourseVideoServiceImplTest {
     CurrentUserProvider currentUserProvider;
     @Mock
     S3Presigner s3Presigner;
+    @Mock
+    CertificateService certificateService;
 
     @InjectMocks
     CourseVideoServiceImpl courseVideoService;
@@ -137,6 +140,7 @@ class CourseVideoServiceImplTest {
 
         EnrollmentEntity enrollment = new EnrollmentEntity();
         enrollment.setId(100L);
+        enrollment.setUser(student);
         enrollment.setProgressPercent(0);
 
         // Da xem 80/100s that su cach day 30s (khong phai lan bao cao dau tien) - bao cao tiep

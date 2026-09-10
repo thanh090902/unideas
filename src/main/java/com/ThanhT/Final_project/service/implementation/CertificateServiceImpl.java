@@ -1,0 +1,344 @@
+package com.ThanhT.Final_project.service.implementation;
+
+import com.ThanhT.Final_project.config.CurrentUserProvider;
+import com.ThanhT.Final_project.dto.response.CertificateSummaryResponse;
+import com.ThanhT.Final_project.dto.response.CertificateVerifyItemResponse;
+import com.ThanhT.Final_project.entities.assessment.CourseExamEntity;
+import com.ThanhT.Final_project.entities.auth.UserEntity;
+import com.ThanhT.Final_project.entities.auth.WalletEntity;
+import com.ThanhT.Final_project.entities.certificate.CertificateEntity;
+import com.ThanhT.Final_project.entities.course.CourseEntity;
+import com.ThanhT.Final_project.entities.enrollment.EnrollmentEntity;
+import com.ThanhT.Final_project.enums.CertificateStatus;
+import com.ThanhT.Final_project.enums.ExamType;
+import com.ThanhT.Final_project.exception.AppException;
+import com.ThanhT.Final_project.exception.ErrorCode;
+import com.ThanhT.Final_project.mq.certificate.CertificateEventProducer;
+import com.ThanhT.Final_project.repositories.assessment.CourseExamRepository;
+import com.ThanhT.Final_project.repositories.assessment.ExamAttemptRepository;
+import com.ThanhT.Final_project.repositories.auth.UserRepository;
+import com.ThanhT.Final_project.repositories.auth.WalletRepository;
+import com.ThanhT.Final_project.repositories.certificate.CertificateRepository;
+import com.ThanhT.Final_project.repositories.course.CourseRepository;
+import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
+import com.ThanhT.Final_project.service.interfaces.CertificateService;
+import jakarta.transaction.Transactional;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import lombok.experimental.NonFinal;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.web3j.abi.EventEncoder;
+import org.web3j.abi.FunctionEncoder;
+import org.web3j.abi.TypeReference;
+import org.web3j.abi.datatypes.Address;
+import org.web3j.abi.datatypes.Event;
+import org.web3j.abi.datatypes.Function;
+import org.web3j.abi.datatypes.Utf8String;
+import org.web3j.abi.datatypes.generated.Uint256;
+import org.web3j.crypto.Credentials;
+import org.web3j.protocol.Web3j;
+import org.web3j.protocol.core.methods.request.Transaction;
+import org.web3j.protocol.core.methods.response.EthSendTransaction;
+import org.web3j.protocol.core.methods.response.TransactionReceipt;
+import org.web3j.tx.RawTransactionManager;
+import org.web3j.tx.response.PollingTransactionReceiptProcessor;
+import org.web3j.utils.Numeric;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
+import tools.jackson.databind.ObjectMapper;
+
+import java.math.BigInteger;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class CertificateServiceImpl implements CertificateService {
+
+    // Transfer(address indexed from, address indexed to, uint256 indexed tokenId) - ca 3 tham so deu
+    // indexed nen tokenId doc truc tiep tu topics[3], khong nam trong "data" cua log.
+    private static final Event TRANSFER_EVENT = new Event("Transfer", Arrays.asList(
+            new TypeReference<Address>(true) {}, new TypeReference<Address>(true) {}, new TypeReference<Uint256>(true) {}
+    ));
+
+    CertificateRepository certificateRepository;
+    EnrollmentRepository enrollmentRepository;
+    CourseExamRepository courseExamRepository;
+    ExamAttemptRepository examAttemptRepository;
+    WalletRepository walletRepository;
+    UserRepository userRepository;
+    CourseRepository courseRepository;
+    CertificateEventProducer certificateEventProducer;
+    CurrentUserProvider currentUserProvider;
+    Web3j web3j;
+    S3Client s3Client;
+    S3Presigner s3Presigner;
+
+    ObjectMapper objectMapper = new ObjectMapper();
+
+    @Value("${app.aws.s3.bucket}")
+    @NonFinal
+    String bucket;
+
+    @Value("${app.web3.chain-id}")
+    @NonFinal
+    long chainId;
+
+    @Value("${app.web3.relayer-private-key}")
+    @NonFinal
+    String relayerPrivateKey;
+
+    @Value("${app.web3.contract-address}")
+    @NonFinal
+    String contractAddress;
+
+    @Value("${app.web3.metadata-presign-get-ttl-minutes}")
+    @NonFinal
+    long metadataPresignTtlMinutes;
+
+    // ================= TRIGGER: COURSE COMPLETED =================
+    @Override
+    @Transactional
+    public void onCourseCompleted(Long userId, Long courseId) {
+        tryRequestMint(userId, courseId);
+    }
+
+    // ================= TRIGGER: FINAL EXAM PASSED =================
+    @Override
+    @Transactional
+    public void onFinalExamPassed(Long userId, Long courseId) {
+        tryRequestMint(userId, courseId);
+    }
+
+    // Dieu kien cap chung chi (Module 08): da xem het video (enrollment.completedAt != null) VA,
+    // NEU khoa hoc co bai FINAL exam, phai co it nhat 1 luot lam pass=true. Khoa hoc khong tao FINAL
+    // exam thi khong bi rang buoc them - giu nguyen thiet ke goc (chi can xem het video).
+    private void tryRequestMint(Long userId, Long courseId) {
+
+        EnrollmentEntity enrollment = enrollmentRepository.findByUserIdAndCourseId(userId, courseId).orElse(null);
+        if (enrollment == null || enrollment.getCompletedAt() == null) return;
+
+        var finalExam = courseExamRepository.findByCourse_IdAndType(courseId, ExamType.FINAL);
+        if (finalExam.isPresent()) {
+            boolean passedFinal = examAttemptRepository.findByExam_IdAndUser_Id(finalExam.get().getId(), userId).stream()
+                    .anyMatch(a -> Boolean.TRUE.equals(a.getPassed()));
+            if (!passedFinal) return;
+        }
+
+        // Idempotent: da co ban ghi certificate cho cap (user, course) nay roi thi khong tao lai.
+        if (certificateRepository.findByUserIdAndCourseId(userId, courseId).isPresent()) return;
+
+        UserEntity user = userRepository.findById(userId).orElse(null);
+        CourseEntity course = courseRepository.findById(courseId).orElse(null);
+        if (user == null || course == null) return;
+
+        CertificateEntity certificate = new CertificateEntity();
+        certificate.setUser(user);
+        certificate.setCourse(course);
+        certificate.setStatus(CertificateStatus.PENDING_MINT);
+        certificateRepository.save(certificate);
+
+        certificateEventProducer.publishMintRequested(userId, courseId);
+    }
+
+    // ================= HANDLE MINT REQUEST (goi tu CertificateMintListener) =================
+    @Override
+    @Transactional
+    public void handleMintRequested(Long userId, Long courseId) {
+
+        CertificateEntity certificate = certificateRepository.findByUserIdAndCourseId(userId, courseId).orElse(null);
+        if (certificate == null || certificate.getStatus() == CertificateStatus.MINTED) return;
+
+        WalletEntity wallet = walletRepository.findByUserId(userId)
+                .filter(w -> w.getVerifiedAt() != null)
+                .orElse(null);
+
+        if (wallet == null) {
+            certificate.setStatus(CertificateStatus.PENDING_WALLET);
+            certificateRepository.save(certificate);
+            return; // WalletAuthServiceImpl.verifyLink se kich hoat lai khi vi duoc lien ket sau nay
+        }
+
+        mintOnChain(certificate, wallet.getAddress());
+    }
+
+    // ================= RETRY PENDING WALLET (goi tu WalletAuthServiceImpl khi vi vua lien ket) =================
+    @Override
+    @Transactional
+    public void retryPendingWalletCertificates(Long userId) {
+        certificateRepository.findByUserId(userId).stream()
+                .filter(c -> c.getStatus() == CertificateStatus.PENDING_WALLET)
+                .forEach(c -> certificateEventProducer.publishMintRequested(userId, c.getCourse().getId()));
+    }
+
+    // ================= RETRY MINT (admin) =================
+    @Override
+    @Transactional
+    public void retryMint(UUID certificateUuid) {
+
+        CertificateEntity certificate = certificateRepository.findByUuid(certificateUuid)
+                .orElseThrow(() -> new AppException(ErrorCode.CERTIFICATE_NOT_FOUND));
+
+        if (certificate.getStatus() != CertificateStatus.FAILED) {
+            throw new AppException(ErrorCode.CERTIFICATE_RETRY_NOT_ALLOWED);
+        }
+
+        certificateEventProducer.publishMintRequested(certificate.getUser().getId(), certificate.getCourse().getId());
+    }
+
+    // ================= LIST MINE =================
+    @Override
+    @Transactional
+    public List<CertificateSummaryResponse> listMine() {
+        UserEntity currentUser = currentUserProvider.getCurrentUser();
+        return certificateRepository.findByUserId(currentUser.getId()).stream()
+                .map(c -> new CertificateSummaryResponse(
+                        c.getUuid(), c.getCourse().getTitle(), c.getStatus(), c.getTokenId(),
+                        c.getContractAddress(), c.getChainId(), c.getTxHash(), c.getMetadataUri(), c.getMintedAt()
+                ))
+                .toList();
+    }
+
+    // ================= VERIFY BY WALLET (public) =================
+    @Override
+    @Transactional
+    public List<CertificateVerifyItemResponse> verifyByWallet(String walletAddress) {
+        String normalized = walletAddress.toLowerCase();
+        return certificateRepository.findByWalletAddress(normalized).stream()
+                .filter(c -> c.getStatus() == CertificateStatus.MINTED)
+                .map(c -> new CertificateVerifyItemResponse(
+                        c.getCourse().getTitle(),
+                        c.getUser().getFullName(),
+                        c.getTokenId(),
+                        c.getContractAddress(),
+                        c.getChainId(),
+                        c.getTxHash(),
+                        "https://amoy.polygonscan.com/tx/" + c.getTxHash(),
+                        c.getMintedAt()
+                ))
+                .toList();
+    }
+
+    // ================= MINT ON CHAIN =================
+    // Bat het loi ve FAILED thay vi nem ra ngoai - day la @RabbitListener, nem exception se khien
+    // message bi requeue lien tuc (khong co dead-letter/retry policy rieng), de vong lap CPU vo ich.
+    private void mintOnChain(CertificateEntity certificate, String walletAddress) {
+        try {
+            if (relayerPrivateKey == null || relayerPrivateKey.isBlank()
+                    || contractAddress == null || contractAddress.isBlank()) {
+                throw new IllegalStateException(
+                        "WEB3_RELAYER_PRIVATE_KEY / WEB3_CONTRACT_ADDRESS chua duoc cau hinh o backend");
+            }
+
+            UserEntity user = certificate.getUser();
+            CourseEntity course = certificate.getCourse();
+
+            String metadataJson = buildMetadataJson(user, course);
+            String metadataKey = "certificates/%s.json".formatted(certificate.getUuid());
+            s3Client.putObject(
+                    PutObjectRequest.builder().bucket(bucket).key(metadataKey).contentType("application/json").build(),
+                    RequestBody.fromString(metadataJson)
+            );
+            String metadataUri = presignMetadataGet(metadataKey);
+
+            Function mintFunction = new Function(
+                    "mint",
+                    Arrays.asList(new Address(walletAddress), new Utf8String(metadataUri)),
+                    Collections.singletonList(new TypeReference<Uint256>() {})
+            );
+            String encodedFunction = FunctionEncoder.encode(mintFunction);
+
+            Credentials relayer = Credentials.create(relayerPrivateKey);
+            RawTransactionManager txManager = new RawTransactionManager(web3j, relayer, chainId);
+
+            // Khong dung gia/han muc gas co dinh (DefaultGasProvider.GAS_LIMIT ~4.3 trieu la muc tran
+            // du phong cho truong hop xau nhat, qua cao cho 1 lenh mint don gian - tung do that te chi
+            // ~136k gas). Hoi truc tiep mang de khop dung thoi diem hien tai, tranh vua tra thieu phi
+            // (moi mang co muc toi thieu rieng, hay doi) vua tra thua qua nhieu (rut can vi relayer).
+            BigInteger networkGasPrice = web3j.ethGasPrice().send().getGasPrice();
+            BigInteger gasPrice = networkGasPrice.multiply(BigInteger.TWO);
+
+            Transaction estimateTx = Transaction.createFunctionCallTransaction(
+                    relayer.getAddress(), null, null, null, contractAddress, BigInteger.ZERO, encodedFunction
+            );
+            BigInteger estimatedGas = web3j.ethEstimateGas(estimateTx).send().getAmountUsed();
+            BigInteger gasLimit = estimatedGas.multiply(BigInteger.valueOf(3)).divide(BigInteger.TWO); // +50% buffer
+
+            EthSendTransaction sendResponse = txManager.sendTransaction(
+                    gasPrice, gasLimit,
+                    contractAddress, encodedFunction, BigInteger.ZERO, false
+            );
+            if (sendResponse.hasError()) {
+                throw new IllegalStateException("Mint tx bi tu choi: " + sendResponse.getError().getMessage());
+            }
+
+            String txHash = sendResponse.getTransactionHash();
+            TransactionReceipt receipt = new PollingTransactionReceiptProcessor(web3j, 3000, 40)
+                    .waitForTransactionReceipt(txHash);
+            if (!receipt.isStatusOK()) {
+                throw new IllegalStateException("Giao dich mint bi revert on-chain");
+            }
+
+            BigInteger tokenId = extractTokenId(receipt);
+
+            certificate.setWalletAddress(walletAddress);
+            certificate.setTokenId(tokenId.longValue());
+            certificate.setContractAddress(contractAddress);
+            certificate.setChainId((int) chainId);
+            certificate.setTxHash(txHash);
+            certificate.setMetadataUri(metadataUri);
+            certificate.setStatus(CertificateStatus.MINTED);
+            certificate.setMintedAt(LocalDateTime.now());
+            certificateRepository.save(certificate);
+
+        } catch (Exception e) {
+            log.error("Mint chung chi that bai (certificate={}): {}", certificate.getUuid(), e.getMessage(), e);
+            certificate.setStatus(CertificateStatus.FAILED);
+            certificateRepository.save(certificate);
+        }
+    }
+
+    private BigInteger extractTokenId(TransactionReceipt receipt) {
+        String transferSignature = EventEncoder.encode(TRANSFER_EVENT);
+        return receipt.getLogs().stream()
+                .filter(l -> !l.getTopics().isEmpty() && l.getTopics().get(0).equals(transferSignature))
+                .findFirst()
+                .map(l -> Numeric.toBigInt(l.getTopics().get(3)))
+                .orElseThrow(() -> new IllegalStateException("Khong tim thay Transfer event trong receipt mint"));
+    }
+
+    private String buildMetadataJson(UserEntity user, CourseEntity course) {
+        Map<String, Object> metadata = new LinkedHashMap<>();
+        metadata.put("name", course.getTitle() + " Certificate");
+        metadata.put("description", "Issued to %s for completing %s".formatted(user.getFullName(), course.getTitle()));
+        metadata.put("attributes", List.of(
+                Map.of("trait_type", "Course", "value", course.getTitle()),
+                Map.of("trait_type", "Student", "value", user.getFullName()),
+                Map.of("trait_type", "Completion Date", "value", LocalDateTime.now().toString())
+        ));
+        return objectMapper.writeValueAsString(metadata);
+    }
+
+    private String presignMetadataGet(String key) {
+        GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
+                .signatureDuration(Duration.ofMinutes(metadataPresignTtlMinutes))
+                .getObjectRequest(GetObjectRequest.builder().bucket(bucket).key(key).build())
+                .build();
+        return s3Presigner.presignGetObject(presignRequest).url().toString();
+    }
+}

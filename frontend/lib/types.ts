@@ -46,6 +46,31 @@ export type WalletNonceResponse = {
   message: string;
 };
 
+export type CertificateStatus = "PENDING_WALLET" | "PENDING_MINT" | "MINTED" | "FAILED";
+
+export type CertificateSummaryResponse = {
+  uuid: string;
+  courseTitle: string;
+  status: CertificateStatus;
+  tokenId: number | null;
+  contractAddress: string | null;
+  chainId: number | null;
+  txHash: string | null;
+  metadataUri: string | null;
+  mintedAt: string | null;
+};
+
+export type CertificateVerifyItemResponse = {
+  courseTitle: string;
+  studentName: string;
+  tokenId: number;
+  contractAddress: string;
+  chainId: number;
+  txHash: string;
+  blockExplorerUrl: string;
+  mintedAt: string;
+};
+
 export type CategoryResponse = {
   id: number;
   name: string;

@@ -28,6 +28,7 @@ import com.ThanhT.Final_project.repositories.assessment.ExamProctorEventReposito
 import com.ThanhT.Final_project.repositories.course.CourseRepository;
 import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
 import com.ThanhT.Final_project.service.implementation.ExamServiceImpl;
+import com.ThanhT.Final_project.service.interfaces.CertificateService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -61,6 +62,8 @@ class ExamServiceImplTest {
     EnrollmentRepository enrollmentRepository;
     @Mock
     CurrentUserProvider currentUserProvider;
+    @Mock
+    CertificateService certificateService;
 
     ExamMapper examMapper = new ExamMapper();
 
@@ -69,7 +72,7 @@ class ExamServiceImplTest {
     private void initService() {
         examService = new ExamServiceImpl(
                 courseRepository, courseExamRepository, examAttemptRepository, examAttemptQuestionRepository,
-                examProctorEventRepository, enrollmentRepository, examMapper, currentUserProvider
+                examProctorEventRepository, enrollmentRepository, examMapper, currentUserProvider, certificateService
         );
     }
 
