@@ -487,7 +487,7 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
                     <ExamBuilder
                       courseUuid={uuid}
                       type={type}
-                      existing={item?.exam ?? null}
+                      examUuid={item?.exam.uuid ?? null}
                       onSaved={() => {
                         setExamEditorType(null);
                         loadExams();

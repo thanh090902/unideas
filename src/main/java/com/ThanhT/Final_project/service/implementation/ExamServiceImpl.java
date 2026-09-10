@@ -130,6 +130,17 @@ public class ExamServiceImpl implements ExamService {
         return result;
     }
 
+    // ================= GET FOR EDIT (instructor, kem dap an dung de tai lai form) =================
+    @Override
+    @Transactional
+    public ExamDetailResponse getForEdit(UUID examUuid) {
+
+        CourseExamEntity exam = findExamByUuid(examUuid);
+        requireOwnedCourse(exam.getCourse().getUuid());
+
+        return examMapper.toDetail(exam);
+    }
+
     // ================= START ATTEMPT =================
     @Override
     @Transactional

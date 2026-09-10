@@ -14,6 +14,8 @@ public interface ExamService {
 
     List<ExamListItemResponse> listForStudent(UUID courseUuid);
 
+    ExamDetailResponse getForEdit(UUID examUuid);
+
     ExamStartResponse start(UUID examUuid);
 
     ExamAnswerResultResponse answer(UUID attemptUuid, ExamAnswerRequest request);
