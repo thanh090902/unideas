@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Plus, Trash2, X } from "lucide-react";
 import { examApi, type ExamQuestionPayload } from "@/lib/api/exam";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import type { ExamResponse, ExamType } from "@/lib/types";
+import type { ExamType } from "@/lib/types";
 
 function blankQuestion(): ExamQuestionPayload {
   return { questionText: "", options: ["", ""], correctOptionIndex: 0 };
@@ -17,27 +17,56 @@ function blankQuestion(): ExamQuestionPayload {
 
 // Giao dien giang vien tao/sua bai kiem tra MIDTERM/FINAL - khac han QuizBuilder o cho co them
 // cai dat gio lam bai, diem dat, so lan lam, va so cau rut ra moi luot (phai nho hon tong so cau).
-// Backend tu choi sua neu bai da co hoc vien lam (xem ErrorCode.EXAM_CANNOT_EDIT_HAS_ATTEMPTS).
+// examUuid != null -> tai lai TOAN BO du lieu hien tai (ke ca dap an dung) qua examApi.getForEdit
+// truoc khi cho sua, giong het cach QuizBuilder tai lai quiz cu - khong bat dau tu form trong.
 export function ExamBuilder({
   courseUuid,
   type,
-  existing,
+  examUuid,
   onSaved,
   onClose,
 }: {
   courseUuid: string;
   type: ExamType;
-  existing: ExamResponse | null;
+  examUuid: string | null;
   onSaved: () => void;
   onClose: () => void;
 }) {
-  const [title, setTitle] = useState(existing?.title ?? (type === "MIDTERM" ? "Midterm Exam" : "Final Exam"));
-  const [timeLimitMinutes, setTimeLimitMinutes] = useState(String(existing?.timeLimitMinutes ?? 30));
-  const [passingScorePercent, setPassingScorePercent] = useState(String(existing?.passingScorePercent ?? 70));
-  const [maxAttempts, setMaxAttempts] = useState(String(existing?.maxAttempts ?? 2));
-  const [questionsPerAttempt, setQuestionsPerAttempt] = useState(String(existing?.questionsPerAttempt ?? 5));
+  const [title, setTitle] = useState(type === "MIDTERM" ? "Midterm Exam" : "Final Exam");
+  const [timeLimitMinutes, setTimeLimitMinutes] = useState("30");
+  const [passingScorePercent, setPassingScorePercent] = useState("70");
+  const [maxAttempts, setMaxAttempts] = useState("2");
+  const [questionsPerAttempt, setQuestionsPerAttempt] = useState("5");
   const [questions, setQuestions] = useState<ExamQuestionPayload[]>([blankQuestion(), blankQuestion()]);
+  const [isLoading, setIsLoading] = useState(!!examUuid);
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    if (!examUuid) return;
+    let cancelled = false;
+    examApi
+      .getForEdit(examUuid)
+      .then((detail) => {
+        if (cancelled) return;
+        setTitle(detail.title);
+        setTimeLimitMinutes(String(detail.timeLimitMinutes));
+        setPassingScorePercent(String(detail.passingScorePercent));
+        setMaxAttempts(String(detail.maxAttempts));
+        setQuestionsPerAttempt(String(detail.questionsPerAttempt));
+        setQuestions(
+          detail.questions.map((q) => ({
+            questionText: q.questionText,
+            options: q.options,
+            correctOptionIndex: q.correctOptionIndex,
+          }))
+        );
+      })
+      .catch((err) => toast.error(apiErrorMessage(err, "Could not load exam")))
+      .finally(() => !cancelled && setIsLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [examUuid]);
 
   function updateQuestion(idx: number, patch: Partial<ExamQuestionPayload>) {
     setQuestions((prev) => prev.map((q, i) => (i === idx ? { ...q, ...patch } : q)));
@@ -101,6 +130,10 @@ export function ExamBuilder({
     !title.trim() ||
     bankTooSmall ||
     questions.some((q) => !q.questionText.trim() || q.options.some((o) => !o.trim()));
+
+  if (isLoading) {
+    return <div className="rounded-lg border border-border p-4 text-sm text-muted-foreground">Loading exam...</div>;
+  }
 
   return (
     <div className="flex flex-col gap-4 rounded-lg border border-border bg-muted/40 p-4">

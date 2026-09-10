@@ -1,11 +1,14 @@
 package com.ThanhT.Final_project.mappers;
 
 import com.ThanhT.Final_project.dto.response.ExamAttemptSummaryResponse;
+import com.ThanhT.Final_project.dto.response.ExamDetailResponse;
+import com.ThanhT.Final_project.dto.response.ExamQuestionBankItemResponse;
 import com.ThanhT.Final_project.dto.response.ExamQuestionViewResponse;
 import com.ThanhT.Final_project.dto.response.ExamResponse;
 import com.ThanhT.Final_project.entities.assessment.CourseExamEntity;
 import com.ThanhT.Final_project.entities.assessment.ExamAttemptEntity;
 import com.ThanhT.Final_project.entities.assessment.ExamAttemptQuestionEntity;
+import com.ThanhT.Final_project.entities.assessment.ExamQuestionEntity;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -23,6 +26,28 @@ public class ExamMapper {
                 entity.getMaxAttempts(),
                 entity.getQuestionsPerAttempt(),
                 entity.getQuestions().size()
+        );
+    }
+
+    // Chi goi tu duong Edit (giang vien, da kiem tra quyen so huu o Service) - kem dap an dung.
+    public ExamDetailResponse toDetail(CourseExamEntity entity) {
+        return new ExamDetailResponse(
+                entity.getUuid(),
+                entity.getType(),
+                entity.getTitle(),
+                entity.getTimeLimitMinutes(),
+                entity.getPassingScorePercent(),
+                entity.getMaxAttempts(),
+                entity.getQuestionsPerAttempt(),
+                entity.getQuestions().stream().map(this::toBankItem).toList()
+        );
+    }
+
+    private ExamQuestionBankItemResponse toBankItem(ExamQuestionEntity question) {
+        return new ExamQuestionBankItemResponse(
+                question.getQuestionText(),
+                question.getOptions(),
+                question.getCorrectOptionIndex()
         );
     }
 

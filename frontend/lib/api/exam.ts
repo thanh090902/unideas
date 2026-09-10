@@ -3,6 +3,7 @@ import type {
   ApiResponse,
   ExamAnswerResultResponse,
   ExamAttemptSummaryResponse,
+  ExamDetailResponse,
   ExamListItemResponse,
   ExamResponse,
   ExamStartResponse,
@@ -32,6 +33,9 @@ export const examApi = {
 
   createOrUpdate: (courseUuid: string, payload: ExamCreatePayload) =>
     unwrap(axiosClient.post<ApiResponse<ExamResponse>>(`/courses/${courseUuid}/exams`, payload)),
+
+  getForEdit: (examUuid: string) =>
+    unwrap(axiosClient.get<ApiResponse<ExamDetailResponse>>(`/exams/${examUuid}`)),
 
   start: (examUuid: string) =>
     unwrap(axiosClient.post<ApiResponse<ExamStartResponse>>(`/exams/${examUuid}/start`)),

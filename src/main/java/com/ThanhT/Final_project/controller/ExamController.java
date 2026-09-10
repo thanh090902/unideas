@@ -56,6 +56,21 @@ public class ExamController {
                 .build();
     }
 
+    // ================= GET FOR EDIT (instructor, kem dap an dung) =================
+    @GetMapping("/exams/{id}")
+    @PreAuthorize("hasAuthority('ROLE_INSTRUCTOR')")
+    public ApiResponse<ExamDetailResponse> getForEdit(
+            @PathVariable UUID id,
+            HttpServletRequest http
+    ) {
+        return ApiResponse.<ExamDetailResponse>builder()
+                .result(examService.getForEdit(id))
+                .message("Get exam successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
     // ================= START ATTEMPT =================
     @PostMapping("/exams/{id}/start")
     @PreAuthorize("hasAuthority('ROLE_STUDENT')")

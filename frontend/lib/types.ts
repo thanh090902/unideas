@@ -209,6 +209,23 @@ export type ExamListItemResponse = {
   passed: boolean;
 };
 
+export type ExamQuestionBankItemResponse = {
+  questionText: string;
+  options: string[];
+  correctOptionIndex: number;
+};
+
+export type ExamDetailResponse = {
+  uuid: string;
+  type: ExamType;
+  title: string;
+  timeLimitMinutes: number;
+  passingScorePercent: number;
+  maxAttempts: number;
+  questionsPerAttempt: number;
+  questions: ExamQuestionBankItemResponse[];
+};
+
 export type ExamQuestionViewResponse = {
   attemptQuestionId: number;
   questionText: string;
