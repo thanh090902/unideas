@@ -91,6 +91,35 @@ class PaymentServiceImplTest {
     }
 
     @Test
+    void handleStripeWebhook_fallsBackToDeserializeUnsafe_whenApiVersionMismatchLeavesGetObjectEmpty() throws Exception {
+        // getObject() tra ve rong khi apiVersion cua event khac ban SDK dang dung - tinh huong THAT
+        // tung xay ra (tai khoan Stripe o API version moi hon stripe-java:29.0.0), khong phai gia
+        // dinh - webhook van phai xu ly duoc bang deserializeUnsafe() thay vi im lang bo qua.
+        OrderEntity order = pendingOrder();
+
+        Session session = mock(Session.class);
+        when(session.getId()).thenReturn("sess_123");
+        when(session.getPaymentIntent()).thenReturn("pi_123");
+
+        Event event = mock(Event.class);
+        EventDataObjectDeserializer deserializer = mock(EventDataObjectDeserializer.class);
+        when(event.getType()).thenReturn("checkout.session.completed");
+        when(event.getDataObjectDeserializer()).thenReturn(deserializer);
+        when(deserializer.getObject()).thenReturn(Optional.empty());
+        when(deserializer.deserializeUnsafe()).thenReturn(session);
+
+        when(stripeGateway.parseWebhookEvent("payload", "sig")).thenReturn(event);
+        when(orderRepository.findByProviderSessionId("sess_123")).thenReturn(Optional.of(order));
+        when(orderRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        paymentService.handleStripeWebhook("payload", "sig");
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.PAID);
+        verify(orderEventProducer).publishPaymentSucceeded(order.getUuid());
+    }
+
+    @Test
     void handleStripeWebhook_isIdempotent_whenOrderAlreadyPaid() {
         OrderEntity order = pendingOrder();
         order.setStatus(OrderStatus.PAID);

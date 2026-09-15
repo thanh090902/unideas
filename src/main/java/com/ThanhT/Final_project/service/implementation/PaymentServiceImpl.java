@@ -16,6 +16,7 @@ import com.ThanhT.Final_project.repositories.order.OrderRepository;
 import com.ThanhT.Final_project.repositories.order.PaymentRepository;
 import com.ThanhT.Final_project.service.interfaces.PaymentService;
 import com.ThanhT.Final_project.service.interfaces.StripeGateway;
+import com.stripe.exception.EventDataObjectDeserializationException;
 import com.stripe.model.Event;
 import com.stripe.model.checkout.Session;
 import jakarta.transaction.Transactional;
@@ -103,8 +104,20 @@ public class PaymentServiceImpl implements PaymentService {
         orderEventProducer.publishPaymentFailed(order.getUuid());
     }
 
+    // getObject() tra ve rong neu apiVersion cua event khac voi ban SDK dang dung (rat de xay ra vi
+    // tai khoan Stripe cua nguoi dung co the o mot API version moi hon stripe-java:29.0.0) - day la
+    // hanh vi da biet cua thu vien, KHONG phai loi cua request. deserializeUnsafe() la co che du
+    // phong chinh thuc cua Stripe cho dung truong hop nay, chi can id/paymentIntent nen an toan.
     private Session extractSession(Event event) {
-        return (Session) event.getDataObjectDeserializer().getObject().orElse(null);
+        var deserializer = event.getDataObjectDeserializer();
+        Session session = (Session) deserializer.getObject().orElse(null);
+        if (session != null) return session;
+
+        try {
+            return (Session) deserializer.deserializeUnsafe();
+        } catch (EventDataObjectDeserializationException e) {
+            return null;
+        }
     }
 
     // ================= PAYMENTS FOR ORDER =================
