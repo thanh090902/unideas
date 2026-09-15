@@ -2,7 +2,8 @@
 
 import { useEffect, useState, use as usePromise } from "react";
 import toast from "react-hot-toast";
-import { UploadCloud, Loader2, Film, Rocket, HelpCircle, Pencil, Trash2, Check, X, ImageIcon, GraduationCap, BarChart3 } from "lucide-react";
+import Link from "next/link";
+import { UploadCloud, Loader2, Film, Rocket, HelpCircle, Pencil, Trash2, Check, X, ImageIcon, GraduationCap, BarChart3, MessagesSquare } from "lucide-react";
 import { coursesApi } from "@/lib/api/courses";
 import { categoriesApi } from "@/lib/api/categories";
 import { videosApi } from "@/lib/api/videos";
@@ -229,12 +230,19 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
             <span className="text-sm text-muted-foreground">{course.videos.length} lecture{course.videos.length === 1 ? "" : "s"}</span>
           </div>
         </div>
-        {course.status === "DRAFT" && (
-          <Button onClick={handlePublish} disabled={isPublishing}>
-            {isPublishing ? <Loader2 className="size-4 animate-spin" /> : <Rocket className="size-4" />}
-            Publish
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          <Link href={`/courses/${uuid}/discussion`}>
+            <Button type="button" variant="outline">
+              <MessagesSquare className="size-4" /> Discussion
+            </Button>
+          </Link>
+          {course.status === "DRAFT" && (
+            <Button onClick={handlePublish} disabled={isPublishing}>
+              {isPublishing ? <Loader2 className="size-4 animate-spin" /> : <Rocket className="size-4" />}
+              Publish
+            </Button>
+          )}
+        </div>
       </div>
 
       <Card>

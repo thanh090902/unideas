@@ -1,0 +1,41 @@
+package com.ThanhT.Final_project.mq.urgency;
+
+import com.ThanhT.Final_project.dto.response.UrgentAlertMessage;
+import com.ThanhT.Final_project.entities.urgency.UrgencyEscalationEntity;
+import com.ThanhT.Final_project.repositories.urgency.UrgencyEscalationRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.stereotype.Component;
+
+@Component
+@RequiredArgsConstructor
+public class UrgentNotificationListener {
+
+    private final UrgencyEscalationRepository urgencyEscalationRepository;
+    private final SimpMessagingTemplate simpMessagingTemplate;
+
+    private static final int PREVIEW_LENGTH = 140;
+
+    @RabbitListener(queues = UrgencyMQConfig.QUEUE_URGENT_NOTIFY)
+    public void onUrgentDetected(UrgentDetectedEvent event) {
+
+        UrgencyEscalationEntity escalation = urgencyEscalationRepository.findById(event.getEscalationId()).orElse(null);
+        if (escalation == null) return; // event khong khop ban ghi nao - bo qua thay vi crash consumer
+
+        var post = escalation.getPost();
+        String preview = post.getContent().length() > PREVIEW_LENGTH
+                ? post.getContent().substring(0, PREVIEW_LENGTH) + "..."
+                : post.getContent();
+
+        UrgentAlertMessage message = new UrgentAlertMessage(
+                escalation.getUuid(),
+                post.getCourse().getUuid(),
+                post.getCourse().getTitle(),
+                preview
+        );
+
+        String destination = "/topic/instructor.%s.urgent".formatted(escalation.getInstructor().getUuid());
+        simpMessagingTemplate.convertAndSend(destination, message);
+    }
+}

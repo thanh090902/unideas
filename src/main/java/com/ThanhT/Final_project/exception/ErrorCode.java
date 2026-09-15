@@ -86,6 +86,15 @@ public enum ErrorCode {
     EXAM_ATTEMPT_NOT_IN_PROGRESS(11010, "This exam attempt is no longer in progress", HttpStatus.BAD_REQUEST),
     EXAM_ATTEMPT_EXPIRED(11011, "Time is up for this exam attempt", HttpStatus.BAD_REQUEST),
     EXAM_ALL_QUESTIONS_ANSWERED(11012, "All questions have already been answered, submit the attempt instead", HttpStatus.BAD_REQUEST),
+
+    // ===== URGENCY (10000) =====
+    URGENCY_ESCALATION_NOT_FOUND(10001, "Urgency escalation not found", HttpStatus.NOT_FOUND),
+    URGENCY_NOT_OWNER(10002, "You are not the instructor for this alert", HttpStatus.FORBIDDEN),
+    URGENCY_ALREADY_ACKNOWLEDGED(10003, "This alert has already been acknowledged", HttpStatus.BAD_REQUEST),
+
+    // ===== DISCUSSION (12000) =====
+    POST_NOT_FOUND(12001, "Post not found", HttpStatus.NOT_FOUND),
+    POST_MODERATE_NOT_ALLOWED(12002, "Only the course instructor or an admin can moderate this post", HttpStatus.FORBIDDEN),
     ;
 
     private final int code;

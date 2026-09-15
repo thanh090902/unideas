@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShoppingCart, LayoutDashboard, GraduationCap, ClipboardList, ShieldCheck, LogOut, ChevronDown, UserCircle, Award } from "lucide-react";
+import { ShoppingCart, LayoutDashboard, GraduationCap, ClipboardList, ShieldCheck, LogOut, ChevronDown, UserCircle, Award, BellRing } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button } from "@/components/ui/button";
@@ -47,6 +47,7 @@ export function Navbar() {
             <NavLink href="/">Courses</NavLink>
             {user?.role === "STUDENT" && <NavLink href="/my-learning">My Learning</NavLink>}
             {user?.role === "INSTRUCTOR" && <NavLink href="/instructor">Teaching</NavLink>}
+            {(user?.role === "INSTRUCTOR" || user?.role === "ADMIN") && <NavLink href="/instructor/urgency">Alerts</NavLink>}
             {user?.role === "ADMIN" && <NavLink href="/admin/categories">Admin</NavLink>}
           </nav>
         </div>
@@ -102,6 +103,11 @@ export function Navbar() {
                   {user.role === "INSTRUCTOR" && (
                     <MenuItem href="/instructor" icon={<LayoutDashboard className="size-4" />} onClick={() => setMenuOpen(false)}>
                       Dashboard
+                    </MenuItem>
+                  )}
+                  {(user.role === "INSTRUCTOR" || user.role === "ADMIN") && (
+                    <MenuItem href="/instructor/urgency" icon={<BellRing className="size-4" />} onClick={() => setMenuOpen(false)}>
+                      Urgent Alerts
                     </MenuItem>
                   )}
                   {user.role === "ADMIN" && (

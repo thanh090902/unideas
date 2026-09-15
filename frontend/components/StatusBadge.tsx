@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import type { CourseStatus, OrderStatus, UploadStatus } from "@/lib/types";
+import type { CourseStatus, OrderStatus, PostStatus, UploadStatus } from "@/lib/types";
 
 const courseStatusMap: Record<CourseStatus, { label: string; variant: "secondary" | "success" | "outline" }> = {
   DRAFT: { label: "Draft", variant: "secondary" },
@@ -33,5 +33,16 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
 
 export function UploadStatusBadge({ status }: { status: UploadStatus }) {
   const s = uploadStatusMap[status];
+  return <Badge variant={s.variant}>{s.label}</Badge>;
+}
+
+const postStatusMap: Record<PostStatus, { label: string; variant: "secondary" | "success" | "destructive" }> = {
+  PENDING: { label: "Pending", variant: "secondary" },
+  APPROVED: { label: "Approved", variant: "success" },
+  REJECTED: { label: "Rejected", variant: "destructive" },
+};
+
+export function PostStatusBadge({ status }: { status: PostStatus }) {
+  const s = postStatusMap[status];
   return <Badge variant={s.variant}>{s.label}</Badge>;
 }
