@@ -1,79 +1,66 @@
 # Hướng dẫn test / regression — Unideas
 
-Tài liệu này dùng để tự test lại toàn bộ hệ thống đã build (tính đến hết **Tuần 1**: Auth, Course catalog, S3 video, Enrollment, Cart, Order, Payment, User management) sau mỗi lần thay đổi code. Có 2 cách:
+Tài liệu này để tự test lại **toàn bộ** hệ thống đã build tính đến hiện tại:
 
-- **Mục 0 — test qua giao diện thật** (khuyến nghị, giờ đã có frontend): dùng trình duyệt, không cần Postman, không cần SQL tay.
-- **Mục 1-6 — test qua Postman/API trực tiếp**: dùng khi cần kiểm tra API độc lập với UI, hoặc debug sâu.
+- **Tuần 1**: Auth, Course catalog, S3 video, Enrollment, Cart, Order, Payment, User management
+- **Module 08**: Quiz cuối bài giảng, chống tua video (anti-skip), kiểm tra giữa/cuối kỳ có chống gian lận
+- **Tuần 2**: Liên kết ví MetaMask, đăng nhập bằng ví, chứng chỉ NFT tự động mint trên Polygon Amoy
 
-## 0. Test full flow qua giao diện (UI) — step by step
+Có 2 cách test:
+- **Mục A — qua giao diện thật (khuyến nghị)**: dùng trình duyệt, đi qua từng ngóc ngách của web theo checklist bên dưới.
+- **Mục B — qua Postman/API trực tiếp**: chỉ cover **Tuần 1** (xem lưu ý ở Mục B) — Module 08 và Tuần 2 chưa có trong bộ Postman, test 2 phần đó qua UI hoặc curl.
 
-### 0.1. Khởi động cả 2 server
+---
+
+## 0. Chuẩn bị môi trường
+
+### 0.1. Khởi động hạ tầng + 2 server
 
 ```bash
-docker compose up -d              # Postgres + RabbitMQ (nếu chưa chạy)
-./mvnw spring-boot:run             # backend, cổng 8080
+docker compose up -d              # Postgres + RabbitMQ
 ```
-Terminal khác:
+
+Kiểm tra RabbitMQ khoẻ mạnh trước khi test (ảnh hưởng tới enrollment-sau-thanh-toán và mint chứng chỉ):
 ```bash
-cd frontend
-npm run dev                        # frontend, cổng 3000
+docker inspect unideas-rabbitmq --format='{{.State.Health.Status}}'   # phải ra "healthy"
+# nếu ra "unhealthy": docker restart unideas-rabbitmq, rồi khởi động lại backend
+```
+
+Backend (cần đủ biến môi trường nếu muốn test **hết mọi tính năng** — xem 0.3):
+```bash
+./mvnw spring-boot:run
+```
+Chờ tới dòng `Started FinalProjectApplication`.
+
+Frontend (terminal khác):
+```bash
+cd frontend && npm run dev
 ```
 Mở trình duyệt: `http://localhost:3000`.
 
-> Muốn test S3 video / Stripe checkout thật thì set biến môi trường trước khi chạy backend — xem mục 1.2 bên dưới. Không set thì 2 phần đó vẫn thất bại có kiểm soát (lỗi rõ ràng), không crash app.
+### 0.2. Tạo tài khoản Admin đầu tiên (chỉ 1 lần cho mỗi DB mới)
 
-### 0.2. Tạo tài khoản Admin đầu tiên
-
-`POST /users` (tạo Instructor/Admin) yêu cầu đã đăng nhập bằng ADMIN — nhưng chưa có ADMIN nào thì không đăng nhập được, đây là **bài toán con gà quả trứng chỉ xảy ra đúng 1 lần** trên một DB mới. Cách xử lý (chỉ cần làm 1 lần cho mỗi DB mới):
+`POST /users` (tạo Instructor/Admin) cần token ADMIN — nhưng chưa có ADMIN nào thì không đăng nhập được, bài toán con gà quả trứng chỉ xảy ra đúng 1 lần:
 
 ```bash
 # 1. Đăng ký 1 tài khoản STUDENT bình thường qua UI (/register), ví dụ username "admin1"
-# 2. Rồi promote đúng 1 tài khoản đó lên ADMIN bằng SQL (chỉ lần này thôi):
+# 2. Promote đúng tài khoản đó lên ADMIN (chỉ lần này thôi):
 docker exec -i unideas-postgres psql -U unideas -d unideas -c \
   "UPDATE users SET role='ADMIN' WHERE username='admin1';"
 ```
-Từ đây trở đi, **không cần SQL nữa** — mọi Instructor/Admin khác được tạo qua giao diện `/admin/users` (đăng nhập bằng admin1 ở bước trên).
+Từ đây, mọi Instructor/Admin khác được tạo qua `/admin/users` (đăng nhập bằng `admin1`), không cần SQL nữa.
 
-### 0.3. Luồng Student — đăng ký, mua khoá học, học
+### 0.3. Biến môi trường cần cho từng nhóm tính năng
 
-1. Vào `/register` → đăng ký tài khoản STUDENT mới (ví dụ `student1`).
-2. Ở trang chủ `/`: thử ô tìm kiếm, chọn 1 category, tick **"Show free courses only"** — danh sách phải lọc đúng.
-3. Bấm vào 1 khoá **free** → trang chi tiết → **Enroll** → phải chuyển được vào `/my-learning` và thấy khoá vừa học.
-4. Bấm vào 1 khoá **có phí** → **Add to cart** → vào `/cart` → **Checkout**.
-   - Nếu chưa cấu hình Stripe thật: sẽ thấy lỗi rõ ràng (không crash) — đúng hành vi kỳ vọng, xem mục 4.
-   - Nếu đã cấu hình Stripe test key: sẽ chuyển sang trang Stripe Checkout thật, thanh toán bằng thẻ test `4242 4242 4242 4242`, ngày hết hạn tương lai bất kỳ, CVC bất kỳ → quay lại `/checkout/success`.
-5. Vào `/orders` → thấy order vừa tạo, bấm vào xem chi tiết `/orders/[id]`.
-6. Vào `/my-learning` → bấm vào khoá đã enroll → `/learn/[uuid]` → video phải phát được (cần khoá đã có video thật từ S3, xem mục 0.4) và tiến độ phải được ghi nhận (kiểm tra lại sau khi tua/xem một đoạn rồi rời trang, quay lại xem % tiến độ có tăng không).
+Không set gì cả thì app vẫn chạy, các mục dưới đây sẽ lỗi **có kiểm soát** (không crash) — không phải bug.
 
-### 0.4. Luồng Instructor — tạo và publish khoá học
+| Tính năng | Biến cần set | Không set thì sao |
+|---|---|---|
+| Upload video/ảnh bìa (S3) | `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Lỗi 500 rõ ràng khi presign |
+| Thanh toán Stripe thật | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | `code:8001 PAYMENT_PROVIDER_ERROR` khi checkout |
+| Mint chứng chỉ NFT thật | `WEB3_RPC_URL`, `WEB3_CHAIN_ID`, `WEB3_CONTRACT_ADDRESS`, `WEB3_RELAYER_PRIVATE_KEY` | Certificate ở lại trạng thái `FAILED`, log backend ghi rõ lý do (không crash app) |
 
-1. Đăng nhập admin1 → `/admin/users` → tạo tài khoản role **Instructor** (VD `instructor1`, nhớ password tạm).
-2. Đăng xuất, đăng nhập lại bằng `instructor1`.
-3. Vào `/instructor` → **Create course** → điền form, chọn radio **Free** hoặc **Paid** (Paid sẽ hiện thêm ô giá).
-4. Vào trang sửa khoá vừa tạo → upload video (cần đã set 4 biến `AWS_*` thật ở backend — không set thì bước PUT lên S3 sẽ lỗi rõ ràng, không crash).
-5. Bấm **Publish** → quay lại `/instructor` xác nhận trạng thái đổi thành Published.
-6. (Tuỳ chọn) Tạo thêm `instructor2` qua `/admin/users`, thử sửa course của `instructor1` bằng token của `instructor2` — phải bị từ chối (403) để xác nhận kiểm tra quyền sở hữu hoạt động đúng.
-
-### 0.5. Luồng Admin — quản trị
-
-1. `/admin/categories` — tạo category mới, xác nhận hiện trong danh sách và trong dropdown khi Instructor tạo course.
-2. `/admin/orders` — lọc theo status (PENDING/PAID/FAILED/CANCELLED/REFUNDED), xác nhận order Student vừa tạo ở 0.3 xuất hiện đúng status.
-3. `/admin/users` — lọc theo role, xác nhận `student1`/`instructor1`/`admin1` đều hiện đúng.
-
-Hoàn thành hết 0.3-0.5 nghĩa là đã đi qua toàn bộ luồng chính của cả 3 role bằng giao diện thật, không cần Postman.
-
-## 1. Chuẩn bị môi trường (test qua Postman/API — tuỳ chọn, xem thêm mục 0)
-
-### 1.1. Bắt buộc (để chạy được app)
-
-```bash
-docker compose up -d          # Postgres + RabbitMQ
-```
-
-### 1.2. Tuỳ chọn — chỉ cần nếu muốn test thật S3 / Stripe
-
-Không có 2 mục này, app vẫn chạy và toàn bộ API khác vẫn test được bình thường — chỉ riêng endpoint presign video (S3) và checkout (Stripe) sẽ trả lỗi rõ ràng (`8001 PAYMENT_PROVIDER_ERROR`, hoặc lỗi 500 cho S3) thay vì thành công. Đây **không phải bug**, là hành vi kỳ vọng khi chưa cấu hình.
-
+Ví dụ set đủ (thay giá trị thật của bạn) — khuyến nghị lưu vào 1 file `.env.local` ở gốc project (đã có trong `.gitignore`, không bao giờ lên Git) rồi `source .env.local` mỗi lần khởi động backend, thay vì gõ tay/dán lại secret nhiều lần:
 ```bash
 export AWS_REGION=ap-southeast-1
 export AWS_S3_BUCKET=<bucket-cua-ban>
@@ -82,89 +69,266 @@ export AWS_SECRET_ACCESS_KEY=<...>
 
 export STRIPE_SECRET_KEY=sk_test_...
 export STRIPE_WEBHOOK_SECRET=whsec_...
+# lấy webhook secret bằng: stripe listen --forward-to localhost:8080/api/v1/payments/webhook/stripe
+
+export WEB3_RPC_URL=https://polygon-amoy.drpc.org
+export WEB3_CHAIN_ID=80002
+export WEB3_CONTRACT_ADDRESS=<dia-chi-contract-da-deploy>
+export WEB3_RELAYER_PRIVATE_KEY=<private-key-vi-relayer>   # KHONG BAO GIO commit gia tri that vao repo
 ```
 
-Lấy `STRIPE_WEBHOOK_SECRET` bằng Stripe CLI khi dev local:
+### 0.4. Riêng Stripe — `stripe listen` phải chạy XUYÊN SUỐT lúc test checkout
+
+⚠️ **Đây là nguồn lỗi hay gặp nhất khi test thanh toán** — không phải bug, mà là đặc điểm của cách test Stripe ở máy cá nhân, dễ quên vì backend vẫn chạy bình thường không báo lỗi gì cả.
+
+`stripe listen` là 1 tiến trình **tạm thời**, không tự khởi động lại cùng máy/terminal. Nó có nhiệm vụ chuyển tiếp sự kiện thanh toán thật từ Stripe về `localhost:8080` — không có nó, checkout vẫn tạo được link thanh toán và thanh toán vẫn **thành công thật bên phía Stripe**, nhưng backend **không bao giờ biết** để tự động chuyển order sang `PAID` và ghi danh — order sẽ kẹt ở `PENDING` mãi mãi, trông giống hệt bug.
+
+**Trước mỗi phiên test có liên quan tới checkout**, kiểm tra:
+```bash
+ps aux | grep "stripe listen" | grep -v grep
+```
+Nếu không thấy gì, mở 1 terminal riêng và để nó chạy xuyên suốt cả phiên test (đừng đóng terminal này):
 ```bash
 stripe listen --forward-to localhost:8080/api/v1/payments/webhook/stripe
 ```
-(in ra `whsec_...` — dùng giá trị đó, không dùng giá trị trong Dashboard vì khác nhau giữa CLI và Dashboard).
 
-### 1.3. Reset DB sạch trước khi chạy regression (khuyến nghị)
+**Nếu phát hiện có order bị kẹt PENDING dù đã thanh toán xong** (do `stripe listen` lỡ bị tắt giữa chừng) — không cần thanh toán lại từ đầu, chỉ cần gửi lại đúng sự kiện đó sau khi `stripe listen` đã chạy lại:
+```bash
+# 1. Tìm session ID bị kẹt (cột provider_session_id trong bảng orders, hoặc xem trong Stripe Dashboard > Payments)
+# 2. Xác nhận Stripe thực sự đã nhận tiền:
+stripe checkout sessions retrieve cs_test_xxx | grep payment_status   # phải ra "paid"
+# 3. Tìm đúng event id tương ứng:
+stripe events list --type checkout.session.completed --limit 10
+# 4. Gửi lại đúng event đó (KHÔNG dùng "stripe trigger" - lệnh đó tạo dữ liệu GIẢ, sẽ không khớp order thật):
+stripe events resend evt_xxx
+```
 
-Bộ Postman giả định DB sạch (giống CI) — nếu DB đã có `student1`/`instructor1`/category "Lap trinh" từ lần chạy trước, các bước "Register"/"Create Category" sẽ trả lỗi *đã tồn tại* (không phải bug, nhưng làm lệch luồng regression theo thứ tự).
+---
+
+## A. Test qua giao diện — checklist từng ngóc ngách
+
+Đi theo đúng thứ tự dưới đây (mỗi phần phụ thuộc dữ liệu tạo ở phần trước). Tài khoản mẫu dùng xuyên suốt: `admin1` (đã tạo ở 0.2), `instructor1`, `student1`.
+
+### A.1. Auth — đăng ký / đăng nhập / đăng xuất
+
+- [ ] `/register` — đăng ký tài khoản mới → tự động chuyển vào app, role mặc định STUDENT.
+- [ ] Đăng ký lại **cùng email/username** → báo lỗi rõ ràng (đã tồn tại), không crash.
+- [ ] `/login` — đăng xuất rồi đăng nhập lại đúng tài khoản vừa tạo.
+- [ ] Đăng nhập sai mật khẩu → báo lỗi rõ ràng.
+- [ ] Đăng xuất (menu dropdown góc phải) → quay lại trang chủ ở trạng thái chưa đăng nhập.
+
+### A.2. Trang chủ — tìm kiếm & lọc khoá học
+
+- [ ] Ô tìm kiếm theo tên khoá học — lọc đúng.
+- [ ] Dropdown chọn category — lọc đúng.
+- [ ] Tick **"Show free courses only"** — chỉ hiện khoá miễn phí.
+- [ ] Kết hợp cả 3 filter cùng lúc — kết quả giao đúng cả 3 điều kiện.
+
+### A.3. Instructor — tạo & quản lý khoá học
+
+Đăng nhập `admin1` → `/admin/users` → tạo `instructor1` (role Instructor) → đăng xuất → đăng nhập `instructor1`.
+
+**Tạo khoá học:**
+- [ ] `/instructor` → **Create course** → điền form, chọn radio **Free** hoặc **Paid** (Paid hiện thêm ô giá) → tick/bỏ tick **"Require students to watch lectures in order"** (strict progress).
+- [ ] Vào trang sửa khoá vừa tạo — xác nhận các field đã lưu đúng.
+
+**Ảnh bìa (thumbnail):**
+- [ ] Trong trang sửa khoá → bấm **Upload image** → chọn 1 file ảnh từ máy → ảnh hiện lên preview và lưu lại (reload trang vẫn còn).
+
+**Video:**
+- [ ] Upload 1 video (cần đã set `AWS_*`, xem 0.3) → xác nhận video xuất hiện trong danh sách với đúng thời lượng.
+- [ ] Bấm icon bút chì cạnh video → sửa tên video → lưu → tên đổi đúng.
+- [ ] Bấm icon thùng rác cạnh video → xác nhận popup → xoá → video biến mất khỏi danh sách (và quiz gắn với video đó, nếu có, cũng biến mất).
+- [ ] Toggle **strict progress** (bật/tắt) → lưu → xác nhận trang sinh viên phản ánh đúng thay đổi (xem A.6).
+
+**Publish:**
+- [ ] Bấm **Publish** → quay lại `/instructor` xác nhận trạng thái đổi thành Published.
+- [ ] Khoá học Published xuất hiện trên trang chủ (kể cả khi chưa đăng nhập).
+
+**Kiểm tra quyền sở hữu:**
+- [ ] Tạo thêm `instructor2` qua `/admin/users` → đăng nhập bằng `instructor2` → thử sửa course của `instructor1` (gọi trực tiếp URL `/instructor/courses/<uuid-cua-instructor1>`) → phải bị từ chối (403).
+
+### A.4. Student — mua khoá học & học
+
+Đăng ký/đăng nhập `student1`.
+
+**Ghi danh khoá free:**
+- [ ] Vào 1 khoá **free** → **Enroll** → chuyển vào `/my-learning`, thấy khoá vừa học.
+- [ ] Enroll lại lần 2 cùng khoá → báo lỗi "đã ghi danh rồi", không tạo trùng.
+
+**Giỏ hàng & thanh toán khoá có phí:**
+- [ ] Vào 1 khoá **có phí** → **Add to cart** → `/cart` → xác nhận tổng tiền đúng.
+- [ ] Xoá 1 item khỏi giỏ → cập nhật đúng.
+- [ ] **Checkout** (trước tiên xác nhận `stripe listen` đang chạy — xem 0.4, không thì bước dưới sẽ kẹt ở PENDING):
+  - Chưa cấu hình Stripe: lỗi rõ ràng, không crash (đúng kỳ vọng).
+  - Đã cấu hình Stripe test key + `stripe listen` đang chạy: chuyển sang Stripe Checkout thật, thẻ test `4242 4242 4242 4242`, ngày hết hạn tương lai bất kỳ, CVC bất kỳ → quay lại `/checkout/success` → khoá học tự động xuất hiện trong `/my-learning` (thường mất vài giây, không tức thì).
+- [ ] `/orders` — thấy order vừa tạo, đúng status; bấm vào xem chi tiết `/orders/[id]`.
+
+### A.5. Student — xem video, tiến độ, chống tua (Module 08)
+
+Vào `/learn/[uuid]` của 1 khoá đã ghi danh và có ít nhất 1 video thật.
+
+- [ ] Video phát được, tua **lùi** thoải mái.
+- [ ] Khi khoá học đang **bật strict progress**: thử kéo thanh tiến trình tua **tới** phần chưa xem → bị chặn (con trỏ đổi thành "không cho phép", không tua được).
+- [ ] Xem hết 1 video (để chạy tới cuối, không tua) → tua tự do 2 chiều được mở khoá cho video đó.
+- [ ] Đổi tốc độ phát (0.5x - 2x) — hoạt động đúng, không phá vỡ chặn tua.
+- [ ] Rời trang giữa chừng rồi quay lại — % tiến độ được giữ đúng (không mất, không tự nhảy lên 100%).
+- [ ] Khi khoá học **tắt strict progress**: tua tự do thoải mái ngay từ đầu, không bị chặn gì.
+- [ ] **Test lại đúng bug đã từng gặp và sửa**: tắt strict progress → tua thoải mái → giảng viên bật lại strict progress → vào lại video (dùng 1 video MỚI chưa từng xem, vì video cũ đã lỡ mở khoá vĩnh viễn) → xác nhận tua tới bị chặn lại đúng như video chưa từng tắt.
+
+### A.6. Student — quiz cuối bài giảng (Module 08)
+
+Cần giảng viên đã tạo quiz cho video đó trước (xem A.10).
+
+- [ ] Câu hỏi quiz **luôn hiển thị** ngay cả khi chưa xem xong video.
+- [ ] Nút **Submit** bị khoá (kèm giải thích) khi video **chưa xem xong**.
+- [ ] Xem xong video (≥ 90%) → nút Submit **mở khoá ngay, không cần reload trang**.
+- [ ] Nộp bài → thấy điểm + đáp án đúng/sai ngay lập tức, có hiệu ứng.
+- [ ] Làm lại quiz nhiều lần — không giới hạn, không bị phạt điểm.
+- [ ] Nếu khoá học có video sau yêu cầu làm quiz video trước: chưa làm quiz video trước → video sau bị khoá (icon ổ khoá + thông báo).
+
+### A.7. Student — kiểm tra giữa/cuối kỳ (Exam, Module 08)
+
+Cần giảng viên đã tạo đề Midterm/Final (xem A.11).
+
+- [ ] `/learn/[uuid]` → bấm nút **Exams** → thấy danh sách đề thi kèm thời gian, điểm đạt, số lượt còn lại.
+- [ ] Bấm **Start exam** → (đồng ý fullscreen nếu trình duyệt hỏi) → thấy câu hỏi đầu tiên + đồng hồ đếm ngược.
+- [ ] Trả lời từng câu → bấm **Next question** → **không thể quay lại câu trước** (kiểm tra không có nút Back).
+- [ ] Câu cuối cùng → nút đổi thành **Submit exam** → nộp bài → thấy điểm số + Pass/Fail ngay.
+- [ ] Quay lại danh sách đề thi → "attempts used" tăng đúng 1.
+- [ ] Dùng hết **số lần làm tối đa** → nút chuyển thành "No attempts left", không bấm được nữa.
+- [ ] **Test hành vi chống gian lận** (trong lúc đang làm bài, trước khi nộp): chuyển sang tab khác rồi quay lại, và nhấn Esc thoát fullscreen — bài làm **không bị gián đoạn** gì (chỉ ghi nhận âm thầm, xem A.11 để kiểm tra giảng viên thấy được).
+- [ ] **Test hết giờ tự động nộp**: tạo 1 đề Time limit = 1 phút (giảng viên), Start nhưng không làm gì, đợi 1-2 phút → giảng viên xem dashboard (A.11) thấy trạng thái tự chuyển **AUTO_SUBMITTED**.
+
+### A.8. Student — chứng chỉ NFT & liên kết ví (Tuần 2)
+
+**Liên kết ví (cần cài MetaMask trên trình duyệt đang test):**
+- [ ] Menu dropdown → **Profile** → bấm **Connect MetaMask** → MetaMask hiện popup xin kết nối → đồng ý.
+- [ ] MetaMask hiện popup xin ký 1 tin nhắn (không phải giao dịch, không tốn phí gas) → ký → trang báo "Wallet linked successfully", hiện đúng địa chỉ ví.
+- [ ] Reload trang `/profile` → trạng thái ví vẫn hiện đã liên kết (không mất sau reload).
+- [ ] Thử liên kết **cùng 1 địa chỉ ví đó** bằng 1 tài khoản Unideas khác → phải bị từ chối (địa chỉ đã được liên kết với tài khoản kia).
+
+**Hoàn thành khoá học → nhận chứng chỉ:**
+- [ ] Hoàn thành 100% 1 khoá học đã có wallet liên kết từ trước (xem hết mọi video, và nếu khoá có Final exam thì phải pass luôn).
+- [ ] Menu dropdown → **My Certificates** → thấy chứng chỉ trạng thái đang mint (`PENDING_MINT`), sau vài giây đến vài chục giây chuyển thành **Issued** (đã có `WEB3_RELAYER_PRIVATE_KEY` thật) hoặc **Failed** kèm gợi ý (chưa cấu hình Web3 — xem 0.3).
+- [ ] Chứng chỉ **Issued** → bấm **View on block explorer** → mở đúng trang PolygonScan Amoy của giao dịch mint.
+- [ ] **Test trường hợp hoàn thành khoá TRƯỚC KHI liên kết ví**: hoàn thành 1 khoá khác bằng 1 tài khoản CHƯA liên kết ví → vào My Certificates thấy trạng thái **"Waiting for wallet"** → sau đó mới liên kết ví ở Profile → quay lại My Certificates → chứng chỉ tự động chuyển sang mint mà không cần làm gì thêm.
+
+**Trang xác thực công khai (không cần đăng nhập):**
+- [ ] Mở trình duyệt ẩn danh (hoặc đăng xuất) → vào `/certificates/verify?wallet=<dia-chi-vi-vua-mint>` → thấy đúng thông tin chứng chỉ (tên khoá học, tên sinh viên, token ID, link block explorer) mà **không cần đăng nhập**.
+- [ ] Trang tự hiện mã QR — quét bằng điện thoại (hoặc app quét QR bất kỳ) mở đúng lại chính URL đó.
+- [ ] Nhập 1 địa chỉ ví bất kỳ **chưa từng mint gì** → báo "No minted certificates found", không lỗi.
+- [ ] Đăng nhập bằng web3 (thử nghiệm thêm nếu muốn): xem lại tài liệu — `/auth/web3/nonce` + `/auth/web3/verify` cho phép đăng nhập thẳng bằng chữ ký ví, không cần username/password (hiện chưa có nút riêng trên UI, test qua curl nếu cần — xem Mục B.3).
+
+### A.9. Admin — quản trị
+
+- [ ] `/admin/categories` — tạo category mới → xuất hiện trong danh sách và trong dropdown khi Instructor tạo course.
+- [ ] `/admin/orders` — lọc theo status (PENDING/PAID/FAILED/CANCELLED/REFUNDED) → đúng.
+- [ ] `/admin/users` — lọc theo role → `student1`/`instructor1`/`admin1` hiện đúng; tạo thêm 1 Instructor/Admin mới qua form.
+- [ ] **Retry mint chứng chỉ FAILED**: chưa có nút trên UI — dùng curl (cần token admin):
+  ```bash
+  curl -X POST http://localhost:8080/api/v1/certificates/<uuid-chung-chi>/retry-mint \
+    -H "Authorization: Bearer <admin-token>"
+  ```
+
+### A.10. Instructor — tạo quiz cho video (Module 08)
+
+- [ ] Trong trang sửa khoá học → cạnh 1 video → bấm biểu tượng quiz → thêm câu hỏi (2-6 đáp án mỗi câu), tick đáp án đúng → **Save quiz**.
+- [ ] Mở lại form quiz vừa lưu → xác nhận câu hỏi cũ load lại đúng (không phải form trống).
+- [ ] Sửa/thêm/xoá câu hỏi → lưu lại → xác nhận cập nhật đúng.
+
+### A.11. Instructor — tạo đề thi Midterm/Final (Module 08)
+
+- [ ] Trong trang sửa khoá học → mục **Exams** → dòng **Final exam** (hoặc Midterm) → **Create**.
+- [ ] Điền Title, Time limit, Passing score, Max attempts, Questions per attempt.
+- [ ] Thêm câu hỏi vào **ngân hàng câu hỏi** — số câu trong ngân hàng phải **nhiều hơn** "Questions per attempt".
+- [ ] Save → bấm lại **Edit** → xác nhận toàn bộ dữ liệu cũ (kể cả đáp án đúng) load lại đúng, không phải form trống.
+- [ ] **Sửa đề sau khi đã có sinh viên làm bài** (dùng lại đề ở A.7 sau khi có ít nhất 1 lượt làm) → xác nhận **lưu thành công**, không còn bị chặn; điểm của lượt làm **cũ** không đổi.
+- [ ] Bấm **Attempts** ở 1 đề đã có người làm → thấy bảng điểm + cột **"Suspicious activity"** (số lần chuyển tab/thoát fullscreen nếu sinh viên có làm ở A.7).
+
+---
+
+## B. Test qua Postman/API (chỉ Tuần 1)
+
+> Bộ Postman hiện **chỉ cover Tuần 1** (Auth, Course, Video, Enrollment, Cart, Order, Payment) — Module 08 (quiz/exam) và Tuần 2 (wallet/certificate) **chưa có** trong collection, test 2 phần đó qua Mục A hoặc curl thủ công.
+
+### B.1. Reset DB sạch trước khi chạy (khuyến nghị)
+
+Bộ Postman giả định DB sạch — nếu đã có `student1`/`instructor1`/category "Lap trinh" từ trước, các bước Register/Create Category sẽ báo lỗi *đã tồn tại* (không phải bug, chỉ lệch thứ tự regression).
 
 ```bash
-docker compose down -v   # xoá volume Postgres - MẤT TOÀN BỘ DATA hiện có, cân nhắc trước khi chạy
+docker compose down -v   # XOÁ TOÀN BỘ DATA hiện có - cân nhắc trước khi chạy
 docker compose up -d
 ```
 
-### 1.4. Chạy app
+### B.2. Import & chạy
 
-```bash
-./mvnw spring-boot:run
-```
-Chờ tới dòng `Started FinalProjectApplication`. Base URL: `http://localhost:8080/api/v1`. Swagger: `http://localhost:8080/api/v1/swagger-ui.html`.
+1. Postman → **Import** → `postman/Unideas.postman_collection.json` + `postman/Unideas.postman_environment.json`.
+2. Chọn environment **"Unideas Local"**.
+3. Chạy 3 request Register (Student/Instructor/Admin) trước, promote role bằng SQL (xem 0.2), rồi **Run collection** (Collection Runner) từ "Login" trở đi — theo đúng thứ tự folder 01→08.
+4. Tab **Test Results** phải **Pass** hết, kể cả các request tên có "expect 403/400" (pass nghĩa là đúng trả lỗi như tên mô tả).
 
-## 2. Import bộ Postman
+**Riêng S3 video** (folder 04): sau request "Presign Video Upload", copy `s3PresignedPutUrl` → tạo 1 request `PUT` thủ công (Body → binary → chọn file bất kỳ) → mới chạy tiếp "Complete Video Upload".
 
-1. Mở Postman → **Import** → chọn cả 2 file:
-   - `postman/Unideas.postman_collection.json`
-   - `postman/Unideas.postman_environment.json`
-2. Chọn environment **"Unideas Local"** ở góc trên phải Postman.
-3. Collection đã tự khai báo biến (`studentToken`, `courseUuid`...) và có script tự động lưu token/id sau mỗi request thành công — **không cần copy tay** như lúc mới làm quen ở trên.
-
-### Gán role INSTRUCTOR/ADMIN — giờ có `UserController`, chỉ cần SQL đúng 1 lần
-
-`UserController` đã có (`POST /users`, cần token ADMIN) nên **không cần SQL để tạo thêm Instructor/Admin nữa** — xem mục 0.2 để tạo ADMIN đầu tiên (chỉ cần làm 1 lần cho mỗi DB mới), sau đó dùng chính request `Create User` (folder "01 - Auth" hoặc "09 - Users" tuỳ phiên bản collection) với token admin để tạo `instructor1`, `instructor2`, `admin2`...
-
-`instructor2` chỉ dùng để test "sửa course không phải của mình" (`Update Course as Non-Owner`) — cần 1 instructor thật thứ hai vì admin không có quyền gọi endpoint đó ngay từ đầu (403 do role, chưa tới bước kiểm tra chủ sở hữu).
-
-Request `"STOP: Promote instructor1/instructor2/admin1 role via SQL"` trong collection là artefact từ trước khi có `UserController` — có thể bỏ qua/xoá khi cập nhật lại bộ Postman; hành vi đúng hiện tại là dùng `POST /users`.
-
-## 3. Chạy regression
-
-**Cách 1 — chạy từng request tay** theo đúng thứ tự folder (01 → 08), đọc tab **Test Results** sau mỗi request để xem pass/fail.
-
-**Cách 2 — Collection Runner** (nhanh hơn, khuyến nghị khi đã quen):
-1. Click phải vào collection **"Unideas API — Regression Suite"** → **Run collection**.
-2. Đảm bảo đã chạy xong bước SQL promote role ở mục 2 trước khi bấm Run (Runner sẽ dừng giữa chừng ở đúng vị trí "STOP" nếu bạn để breakpoint — nhưng an toàn nhất là tự chạy 3 request Register + lệnh SQL trước, rồi mới Run cho phần còn lại từ "Login Student" trở đi).
-3. Xem kết quả tổng ở cuối — tất cả phải **Pass**, trừ các request có tên bắt đầu bằng lỗi kỳ vọng (vd "expect 403", "expect 400") — các request đó **pass nghĩa là đúng trả về lỗi như mô tả trong tên**.
-
-### Riêng phần S3 video — không tự động hoá được hoàn toàn trong Postman
-
-Sau khi chạy request **"Presign Video Upload"** (folder 04):
-1. Copy giá trị `result.s3PresignedPutUrl` trong response.
-2. Tạo 1 request Postman mới thủ công: `PUT` tới URL đó, tab Body → **binary** → chọn 1 file bất kỳ, Send (không thêm header Authorization).
-3. Quay lại chạy tiếp request **"Complete Video Upload"** trong collection.
-
-Nếu bỏ qua bước 1-2, request "Complete Video Upload" vẫn trả 200 (backend không verify file đã lên S3 thật hay chưa ở bước này), nhưng `playbackUrl` ở bước sau sẽ trỏ tới 1 object không tồn tại trên S3 (mở link sẽ ra lỗi XML `NoSuchKey` từ AWS — không phải lỗi backend).
-
-### Riêng phần Stripe webhook thật — cần Stripe CLI, không test được qua Postman đơn thuần
-
-Request `"Checkout"` trong collection chỉ tạo `Order` + gọi Stripe tạo Checkout Session — nó **không** tự bắn webhook. Để test full luồng thanh toán thật:
+**Riêng Stripe webhook thật**: request "Checkout" không tự bắn webhook — dùng Stripe CLI:
 ```bash
 stripe listen --forward-to localhost:8080/api/v1/payments/webhook/stripe
-# terminal khac:
 stripe trigger checkout.session.completed
 ```
-hoặc mở `checkoutUrl` trả về từ request Checkout trên trình duyệt, thanh toán bằng thẻ test `4242 4242 4242 4242`, bất kỳ ngày hết hạn tương lai/CVC nào.
 
-### Đã tự verify bộ Postman này bằng Newman (CLI runner)
+### B.3. Test nhanh Module 08 / Tuần 2 qua curl (không cần Postman)
 
-Bộ collection đã được chạy thử tự động (`npx newman run`) trên 1 stack Postgres+RabbitMQ hoàn toàn cô lập (không đụng tới DB dev của bạn) để đảm bảo assertion đúng trước khi giao. Kết quả: **59/59 assertion pass** ở các folder 02, 03, 05, 07, 08; folder 04 và 06 (S3 video) fail đúng 4 assertion vì môi trường test đó không cấu hình AWS credentials — logic S3 presigned URL/playback đã được verify **thật** (không phải mock) ở phiên làm việc trước bằng chính S3 bucket của bạn (xem lịch sử: presign → PUT file → complete → list video có `playbackUrl` → mở được file).
+Ví dụ khung lệnh (thay token/uuid thật):
 
-## 4. Đối chiếu kết quả — cái gì là bug, cái gì là "chưa cấu hình"
+```bash
+# Nộp quiz
+curl -X POST http://localhost:8080/api/v1/quiz/<quizId>/attempts \
+  -H "Authorization: Bearer <studentToken>" -H "Content-Type: application/json" \
+  -d '{"answers":[{"questionId":1,"selectedOptionIndex":0}]}'
+
+# Bắt đầu làm bài thi
+curl -X POST http://localhost:8080/api/v1/exams/<examUuid>/start \
+  -H "Authorization: Bearer <studentToken>"
+
+# Xin nonce liên kết ví
+curl -X POST http://localhost:8080/api/v1/auth/wallet/link/nonce \
+  -H "Authorization: Bearer <studentToken>" -H "Content-Type: application/json" \
+  -d '{"walletAddress":"0x..."}'
+
+# Tra cứu chứng chỉ công khai (không cần token)
+curl "http://localhost:8080/api/v1/certificates/verify?wallet=0x..."
+```
+
+---
+
+## C. Đối chiếu kết quả — cái gì là bug, cái gì là "chưa cấu hình"
 
 | Hiện tượng | Là bug? | Ghi chú |
 |---|---|---|
 | `code:8001 PAYMENT_PROVIDER_ERROR` khi checkout | Không | Chưa set `STRIPE_SECRET_KEY` thật |
-| HTTP 500 khi presign video | Không | Chưa set 4 biến AWS |
-| `code:3001 Unauthenticated` dù đã có token | **Có thể là bug** | Kiểm tra token còn hạn (30 phút), không dính khoảng trắng/newline khi copy |
-| `code:5002/6002/...` (already exists/in cart) ở request đầu tiên trong flow | Không | DB chưa reset sạch — xem mục 1.3 |
-| Response thiếu field, sai kiểu dữ liệu, sai HTTP status so với bảng lỗi ở mục dưới | **Có** | Báo lại kèm response đầy đủ |
+| Order kẹt ở `PENDING` mãi dù đã thanh toán thành công trên trang Stripe | Không | `stripe listen` đã bị tắt/chưa chạy — xem 0.4 để kiểm tra và gửi lại webhook, không cần thanh toán lại |
+| HTTP 500 khi presign video/ảnh bìa | Không | Chưa set 4 biến AWS |
+| Chứng chỉ ở lại `FAILED` mãi | Không (nếu chưa set Web3) | Chưa set `WEB3_RELAYER_PRIVATE_KEY`/`WEB3_CONTRACT_ADDRESS` — xem log backend sẽ ghi rõ; nếu đã set đủ mà vẫn FAILED thì **là bug**, xem log chi tiết |
+| `code:3001 Unauthenticated` dù đã có token | **Có thể là bug** | Kiểm tra token còn hạn (30 phút), không dính khoảng trắng khi copy |
+| `code:5002/6002/...` (already exists/in cart) ở request đầu tiên | Không | DB chưa reset sạch |
+| Anti-skip cho tua tự do dù strict đang BẬT, trên video **chưa từng xem qua giai đoạn tắt strict** | **Có, là bug** | Video cũ từng bị mở khoá vĩnh viễn lúc strict tắt sẽ mãi mãi tua tự do — đây là hành vi **đã biết và đúng theo thiết kế** (xem A.5), chỉ report bug nếu xảy ra trên video MỚI |
+| Response thiếu field, sai kiểu dữ liệu, sai HTTP status | **Có** | Báo lại kèm response đầy đủ |
 
-## 5. Bảng đối chiếu ErrorCode đã cài (để tự kiểm khi thấy lỗi lạ)
+## D. Bảng mã lỗi (ErrorCode) — tra nhanh khi thấy lỗi lạ
+
+| Dải mã | Domain |
+|---|---|
+| 1000 | Validation chung |
+| 2000 | User |
+| 3000 | Auth (kể cả wallet: 3003-3007) |
+| 4000 | Token |
+| 5000 | Course |
+| 6000 | Cart |
+| 7000 | Order |
+| 8000 | Payment |
+| 9000 | Certificate |
+| 10000 | Urgency (chưa build) |
+| 11000 | Quiz/Exam |
 
 | Code | Ý nghĩa | HTTP |
 |---|---|---|
@@ -172,26 +336,49 @@ Bộ collection đã được chạy thử tự động (`npx newman run`) trên
 | 2004 | Sai mật khẩu | 400 |
 | 3001 | Chưa đăng nhập / token sai | 401 |
 | 3002 | Đã đăng nhập nhưng không đủ quyền | 403 |
-| 5002 | Category trùng tên | 400 |
-| 5003 | Course không tồn tại (hoặc chưa publish + không phải chủ) | 404 |
+| 3003 | Địa chỉ ví đã liên kết với tài khoản khác | 400 |
+| 3004 | Chưa xin nonce trước khi verify liên kết ví | 400 |
+| 3005 | Nonce hết hạn (5 phút) | 400 |
+| 3006 | Chữ ký không khớp địa chỉ ví | 400 |
+| 3007 | Không có tài khoản nào liên kết với ví này (web3 login) | 404 |
+| 5003 | Course không tồn tại | 404 |
 | 5004 | Không phải chủ course | 403 |
-| 5005 | Course đã publish rồi | 400 |
 | 5008 | Course không free, phải qua cart | 400 |
-| 5009 | Đã ghi danh rồi | 400 |
-| 5010 | Chưa ghi danh, không xem được video | 403 |
-| 6001 | Giỏ hàng rỗng | 400 |
+| 5010 | Chưa ghi danh | 403 |
+| 5011 | Video bị khoá (chưa làm quiz video trước) | 403 |
 | 6002 | Course đã có trong giỏ | 400 |
-| 6004 | Course free không được thêm vào giỏ | 400 |
-| 7001 | Order không tồn tại | 404 |
-| 7002 | Không phải chủ order | 403 |
-| 8001 | Lỗi từ Stripe (thường do chưa cấu hình key thật) | 502 |
+| 8001 | Lỗi từ Stripe | 502 |
 | 8002 | Chữ ký webhook không hợp lệ | 400 |
+| 9001 | Certificate không tồn tại | 404 |
+| 9002 | Chỉ certificate FAILED mới retry được | 400 |
+| 11001 | Video chưa có quiz | 404 |
+| 11003 | Chưa xem xong video, chưa nộp quiz được | 403 |
+| 11004 | Exam không tồn tại | 404 |
+| 11008 | Đã có 1 lượt làm exam đang dang dở | 400 |
+| 11009 | Đã dùng hết số lượt làm exam | 400 |
+| 11011 | Hết giờ làm bài | 400 |
 
-Bảng đầy đủ (bao gồm token/auth) xem `ErrorCode.java`.
+Bảng đầy đủ xem `src/main/java/com/ThanhT/Final_project/exception/ErrorCode.java`.
 
-## 6. Chạy test tự động (unit + context load)
+## E. Test tự động (unit + context load)
 
 ```bash
 ./mvnw test
 ```
-Hiện tại: **45 test**, cover toàn bộ business logic của User/Course/Enrollment/Cart/Order/Payment (Mockito, không cần DB) + 1 test load full Spring context thật với Postgres. CI (`.github/workflows/ci.yml`) chạy lại y hệt với Postgres + RabbitMQ container sạch trên mỗi PR vào `main` — **lưu ý: repo chưa từng push lên GitHub remote nên CI này chưa thật sự chạy lần nào, chỉ mới verify được `./mvnw test` local.**
+Hiện tại: **110 test** (Mockito, không cần DB thật, trừ 1 test load full Spring context) — cover Auth, Course/Video, Cart/Order/Payment (bao gồm regression cho lỗi giải mã webhook lệch phiên bản API Stripe — xem Mục F), Quiz, Exam (bao gồm ký/verify chữ ký thật bằng web3j), Wallet (ký/verify chữ ký chéo thư viện), Certificate (eligibility, mint, retry).
+
+CI (`.github/workflows/ci.yml`) chạy lại đúng bộ này + build/test smart contract (Hardhat, mạng local giả lập — không đụng testnet thật) trên mỗi push/PR vào `main`, container Postgres+RabbitMQ sạch. **Đã xác nhận chạy xanh thật trên GitHub** (không chỉ local nữa).
+
+## F. Giới hạn đã biết (không phải bug)
+
+- Metadata chứng chỉ NFT dùng presigned S3 URL có hạn 7 ngày, không phải lưu trữ vĩnh viễn thật sự (production thật cần IPFS/pinning service) — đủ dùng để demo/chấm điểm.
+- Ví relayer dùng cho việc mint là ví testnet tạo riêng cho dự án, chứa MATIC/POL **không có giá trị thật** — hết tiền thì nạp thêm qua faucet Polygon Amoy (`faucet.polygon.technology`, chọn mạng Amoy). Chứng chỉ `FAILED` vì hết tiền không cần hoàn thành lại khoá học — chỉ cần nạp thêm rồi gọi `POST /certificates/{uuid}/retry-mint` (token admin).
+- `stripe listen` là tiến trình tạm thời, không tự khởi động lại — xem 0.4 để biết cách kiểm tra/khôi phục nếu order bị kẹt PENDING.
+- Test video/MetaMask bằng công cụ tự động hoá trình duyệt (không phải người thật) sẽ không phát được video hoặc không mở được popup MetaMask — đây là giới hạn của công cụ, không phải bug của app. Test 2 phần này bắt buộc bằng tay trên trình duyệt thật.
+
+## G. Bug thật đã tìm thấy và sửa qua quá trình test (lịch sử, để tham khảo)
+
+Các bug dưới đây **đã được sửa**, liệt kê lại để hiểu vì sao code hiện tại viết như vậy (tránh vô tình sửa ngược lại khi refactor sau này):
+
+- **Webhook Stripe không cập nhật order** dù nhận được `200 OK` — nguyên nhân: thư viện `stripe-java:29.0.0` không khớp phiên bản API mà tài khoản Stripe đang chạy, khiến hàm giải mã dữ liệu event (`getObject()`) âm thầm trả về rỗng thay vì báo lỗi. Đã sửa bằng cách thêm `deserializeUnsafe()` làm phương án dự phòng (`PaymentServiceImpl.extractSession`) — đây là cơ chế chính thức Stripe khuyến nghị cho đúng tình huống lệch phiên bản này.
+- **Mint chứng chỉ báo lỗi "insufficient funds" dù ví relayer còn tiền** — nguyên nhân: `DefaultGasProvider` (giá gas + hạn mức gas cố định, viết sẵn trong SDK) không khớp với mức tối thiểu và chi phí thực tế của mạng Amoy tại thời điểm chạy. Đã sửa bằng cách hỏi trực tiếp mạng để lấy giá gas hiện tại (`web3j.ethGasPrice()`) và ước lượng đúng gas cần dùng cho lệnh mint cụ thể (`web3j.ethEstimateGas()`), thay vì dùng số cố định đoán trước.
