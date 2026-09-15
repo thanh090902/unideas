@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import toast from "react-hot-toast";
 import Link from "next/link";
-import { CheckCircle2, Circle, Lock, Loader2, Award, HelpCircle, FileCheck2 } from "lucide-react";
+import { CheckCircle2, Circle, Lock, Loader2, Award, HelpCircle, FileCheck2, MessagesSquare } from "lucide-react";
 import { coursesApi } from "@/lib/api/courses";
 import { videosApi } from "@/lib/api/videos";
 import { quizApi } from "@/lib/api/quiz";
@@ -206,12 +206,20 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
       <div>
         <div className="mb-4 flex items-center justify-between gap-3">
           <h1 className="font-display text-xl font-bold">{courseTitle}</h1>
-          <Link
-            href={`/learn/${uuid}/exams`}
-            className="flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
-          >
-            <FileCheck2 className="size-4" /> Exams
-          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              href={`/courses/${uuid}/discussion`}
+              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
+            >
+              <MessagesSquare className="size-4" /> Discussion
+            </Link>
+            <Link
+              href={`/learn/${uuid}/exams`}
+              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
+            >
+              <FileCheck2 className="size-4" /> Exams
+            </Link>
+          </div>
         </div>
         <div className="aspect-video overflow-hidden rounded-xl bg-black">
           {activeVideo?.playbackUrl ? (

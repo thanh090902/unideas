@@ -5,6 +5,7 @@ Tài liệu này để tự test lại **toàn bộ** hệ thống đã build t�
 - **Tuần 1**: Auth, Course catalog, S3 video, Enrollment, Cart, Order, Payment, User management
 - **Module 08**: Quiz cuối bài giảng, chống tua video (anti-skip), kiểm tra giữa/cuối kỳ có chống gian lận
 - **Tuần 2**: Liên kết ví MetaMask, đăng nhập bằng ví, chứng chỉ NFT tự động mint trên Polygon Amoy
+- **Tuần 3**: Thảo luận khoá học có AI kiểm duyệt (moderate) + phát hiện khẩn cấp (detect-urgency), hàng đợi cảnh báo cho giảng viên, cảnh báo realtime qua WebSocket/STOMP, escalation email khi quá hạn SLA
 
 Có 2 cách test:
 - **Mục A — qua giao diện thật (khuyến nghị)**: dùng trình duyệt, đi qua từng ngóc ngách của web theo checklist bên dưới.
@@ -38,6 +39,14 @@ cd frontend && npm run dev
 ```
 Mở trình duyệt: `http://localhost:3000`.
 
+AI service (terminal khác — **chỉ cần cho Tuần 3**: thảo luận, moderate, detect-urgency; các tính năng khác không đụng tới service này):
+```bash
+cd ai-service
+source .venv/bin/activate   # lần đầu: python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+Không set `GROQ_API_KEY` (xem 0.3) thì service vẫn chạy bình thường, nhưng mọi bài đăng sẽ **fail-open**: tự động APPROVED và không urgent (xem Mục F) — moderate/detect-urgency thật cần key thật.
+
 ### 0.2. Tạo tài khoản Admin đầu tiên (chỉ 1 lần cho mỗi DB mới)
 
 `POST /users` (tạo Instructor/Admin) cần token ADMIN — nhưng chưa có ADMIN nào thì không đăng nhập được, bài toán con gà quả trứng chỉ xảy ra đúng 1 lần:
@@ -59,6 +68,7 @@ Không set gì cả thì app vẫn chạy, các mục dưới đây sẽ lỗi *
 | Upload video/ảnh bìa (S3) | `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | Lỗi 500 rõ ràng khi presign |
 | Thanh toán Stripe thật | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | `code:8001 PAYMENT_PROVIDER_ERROR` khi checkout |
 | Mint chứng chỉ NFT thật | `WEB3_RPC_URL`, `WEB3_CHAIN_ID`, `WEB3_CONTRACT_ADDRESS`, `WEB3_RELAYER_PRIVATE_KEY` | Certificate ở lại trạng thái `FAILED`, log backend ghi rõ lý do (không crash app) |
+| AI moderate/detect-urgency thật (`ai-service`) | `GROQ_API_KEY` (biến môi trường thật khi chạy `uvicorn`, `ai-service` không tự đọc `.env.local` của backend) | Mọi bài đăng tự động APPROVED + không urgent (fail-open) — xem Mục F |
 
 Ví dụ set đủ (thay giá trị thật của bạn) — khuyến nghị lưu vào 1 file `.env.local` ở gốc project (đã có trong `.gitignore`, không bao giờ lên Git) rồi `source .env.local` mỗi lần khởi động backend, thay vì gõ tay/dán lại secret nhiều lần:
 ```bash
@@ -246,6 +256,31 @@ Cần giảng viên đã tạo đề Midterm/Final (xem A.11).
 - [ ] **Sửa đề sau khi đã có sinh viên làm bài** (dùng lại đề ở A.7 sau khi có ít nhất 1 lượt làm) → xác nhận **lưu thành công**, không còn bị chặn; điểm của lượt làm **cũ** không đổi.
 - [ ] Bấm **Attempts** ở 1 đề đã có người làm → thấy bảng điểm + cột **"Suspicious activity"** (số lần chuyển tab/thoát fullscreen nếu sinh viên có làm ở A.7).
 
+### A.12. Thảo luận khoá học, AI kiểm duyệt, cảnh báo khẩn cấp realtime (Tuần 3)
+
+Cần `ai-service` đang chạy (xem 0.1). Không có `GROQ_API_KEY` thật thì mọi bài đăng **fail-open** thành APPROVED + không urgent — vẫn test được luồng CRUD/moderate/WebSocket, chỉ không test được **AI phân loại đúng nội dung thật**.
+
+**Đăng bài & bình luận (học viên đã ghi danh):**
+- [ ] Vào 1 khoá đã ghi danh → `/learn/{uuid}` → bấm **Discussion** (hoặc vào thẳng `/courses/{uuid}/discussion`) → gõ nội dung → **Post** → bài xuất hiện ngay trong danh sách (AI gọi đồng bộ, không có trạng thái "đang chờ duyệt").
+- [ ] Bấm **Comments** dưới 1 bài → gõ bình luận → **Reply** → bình luận xuất hiện ngay, không cần reload.
+- [ ] Học viên **không** thấy badge trạng thái (Approved/Rejected) hay nút duyệt — chỉ giảng viên/admin thấy.
+
+**Kiểm duyệt AI + override thủ công (giảng viên sở hữu khoá, hoặc admin):**
+- [ ] Vào trang quản lý khoá (`/instructor/courses/{uuid}`) → bấm **Discussion** → thấy đúng badge trạng thái AI đã gán (Approved/Rejected) trên mỗi bài.
+- [ ] Bấm **Reject** trên 1 bài đang Approved → badge chuyển Rejected ngay, nút đổi thành **Approve**; học viên khác (chưa phải chủ bài, không phải giảng viên) reload lại danh sách → bài **biến mất** khỏi danh sách của họ (chỉ thấy APPROVED).
+- [ ] Bấm **Approve** lại → bài xuất hiện lại cho học viên khác.
+- [ ] Đăng nhập bằng 1 giảng viên **khác** (không sở hữu khoá này) → vào thẳng URL discussion của khoá → **không** thấy badge/nút duyệt (không phải chủ khoá, không phải admin).
+
+**Cảnh báo khẩn cấp + WebSocket realtime (cần `GROQ_API_KEY` thật để AI thực sự gắn cờ `urgent` — nếu chỉ test fail-open thì bỏ qua phần "xuất hiện cảnh báo", chỉ test phần kết nối/UI rỗng):**
+- [ ] Đăng nhập giảng viên/admin → menu hoặc navbar → **Alerts** (`/instructor/urgency`) → góc phải trên hiện **"Live"** (chấm wifi xanh) nghĩa là WebSocket/STOMP đã kết nối và xác thực JWT thành công — nếu hiện **"Offline"** mãi, kiểm tra token còn hạn và backend đã khởi động lại sau khi build code Tuần 3 (WebSocketConfig không tự nạp lại nếu backend chưa restart).
+- [ ] (Cần `GROQ_API_KEY` thật) Học viên đăng 1 bài có nội dung thực sự khẩn cấp (theo ngữ cảnh diễn đàn khoá học) → AI gắn `urgent=true` → giảng viên sở hữu khoá đang mở `/instructor/urgency` thấy **banner đỏ xuất hiện ngay** (không cần reload) + toast "Urgent post in ...".
+- [ ] Bấm **Acknowledge** trên 1 cảnh báo → chuyển sang "Acknowledged by ..." ngay, biến mất khỏi bộ lọc "Only show unacknowledged" (mặc định bật).
+- [ ] (Cần đợi đủ `app.urgency.sla-minutes`, mặc định 120 phút — hạ giá trị này trong `application.properties` khi test để không phải chờ lâu) Cảnh báo **chưa acknowledge** quá hạn SLA → job quét mỗi phút (`UrgencyServiceImpl.escalateOverdueAlerts`) tự gửi email escalation cho giảng viên — không có `spring.mail.*` thật thì log backend ghi lỗi gửi mail nhưng job vẫn tiếp tục chạy bình thường cho các bản ghi khác (fail gracefully, xem Mục F).
+
+**Phân quyền (curl, không có trên UI):**
+- [ ] Học viên gọi `PATCH /posts/{id}/moderate` → `403 POST_MODERATE_NOT_ALLOWED` (12002).
+- [ ] Giảng viên gọi `GET /urgency` của khoá không sở hữu → không thấy cảnh báo của khoá đó (danh sách rỗng hoặc chỉ có của khoá mình, không lỗi).
+
 ---
 
 ## B. Test qua Postman/API (chỉ Tuần 1)
@@ -327,8 +362,9 @@ curl "http://localhost:8080/api/v1/certificates/verify?wallet=0x..."
 | 7000 | Order |
 | 8000 | Payment |
 | 9000 | Certificate |
-| 10000 | Urgency (chưa build) |
+| 10000 | Urgency |
 | 11000 | Quiz/Exam |
+| 12000 | Discussion (post/comment) |
 
 | Code | Ý nghĩa | HTTP |
 |---|---|---|
@@ -353,6 +389,11 @@ curl "http://localhost:8080/api/v1/certificates/verify?wallet=0x..."
 | 9002 | Chỉ certificate FAILED mới retry được | 400 |
 | 11001 | Video chưa có quiz | 404 |
 | 11003 | Chưa xem xong video, chưa nộp quiz được | 403 |
+| 10001 | Cảnh báo khẩn cấp không tồn tại | 404 |
+| 10002 | Không phải giảng viên phụ trách cảnh báo này | 403 |
+| 10003 | Cảnh báo đã được acknowledge trước đó | 400 |
+| 12001 | Bài viết không tồn tại | 404 |
+| 12002 | Chỉ giảng viên chủ khoá hoặc admin mới duyệt được bài | 403 |
 | 11004 | Exam không tồn tại | 404 |
 | 11008 | Đã có 1 lượt làm exam đang dang dở | 400 |
 | 11009 | Đã dùng hết số lượt làm exam | 400 |
@@ -365,7 +406,13 @@ Bảng đầy đủ xem `src/main/java/com/ThanhT/Final_project/exception/ErrorC
 ```bash
 ./mvnw test
 ```
-Hiện tại: **110 test** (Mockito, không cần DB thật, trừ 1 test load full Spring context) — cover Auth, Course/Video, Cart/Order/Payment (bao gồm regression cho lỗi giải mã webhook lệch phiên bản API Stripe — xem Mục F), Quiz, Exam (bao gồm ký/verify chữ ký thật bằng web3j), Wallet (ký/verify chữ ký chéo thư viện), Certificate (eligibility, mint, retry).
+Hiện tại: **134 test** (Mockito, không cần DB thật, trừ 1 test load full Spring context) — cover Auth, Course/Video, Cart/Order/Payment (bao gồm regression cho lỗi giải mã webhook lệch phiên bản API Stripe — xem Mục F), Quiz, Exam (bao gồm ký/verify chữ ký thật bằng web3j), Wallet (ký/verify chữ ký chéo thư viện), Certificate (eligibility, mint, retry), Discussion/Urgency Tuần 3 (moderate/reject, tạo escalation khi urgent, phân quyền list/moderate/acknowledge, quét SLA quá hạn + fail-open khi gửi mail lỗi).
+
+Riêng `ai-service` (Python) có bộ test độc lập, không nằm trong `./mvnw test`:
+```bash
+cd ai-service && source .venv/bin/activate && pytest tests/ -v
+```
+8 test, mock hoá lệnh gọi Groq — cover approved/rejected/fail-open/lỗi validate cho `/moderate`, urgent/not-urgent/fail-open/JSON hỏng cho `/detect-urgency`.
 
 CI (`.github/workflows/ci.yml`) chạy lại đúng bộ này + build/test smart contract (Hardhat, mạng local giả lập — không đụng testnet thật) trên mỗi push/PR vào `main`, container Postgres+RabbitMQ sạch. **Đã xác nhận chạy xanh thật trên GitHub** (không chỉ local nữa).
 
@@ -375,6 +422,8 @@ CI (`.github/workflows/ci.yml`) chạy lại đúng bộ này + build/test smart
 - Ví relayer dùng cho việc mint là ví testnet tạo riêng cho dự án, chứa MATIC/POL **không có giá trị thật** — hết tiền thì nạp thêm qua faucet Polygon Amoy (`faucet.polygon.technology`, chọn mạng Amoy). Chứng chỉ `FAILED` vì hết tiền không cần hoàn thành lại khoá học — chỉ cần nạp thêm rồi gọi `POST /certificates/{uuid}/retry-mint` (token admin).
 - `stripe listen` là tiến trình tạm thời, không tự khởi động lại — xem 0.4 để biết cách kiểm tra/khôi phục nếu order bị kẹt PENDING.
 - Test video/MetaMask bằng công cụ tự động hoá trình duyệt (không phải người thật) sẽ không phát được video hoặc không mở được popup MetaMask — đây là giới hạn của công cụ, không phải bug của app. Test 2 phần này bắt buộc bằng tay trên trình duyệt thật.
+- WebSocket realtime (Tuần 3) dùng `SimpleBroker` nội bộ của Spring (không phải relay qua RabbitMQ/Amazon MQ) — đơn giản và đủ đúng đặc tả cho 1 instance backend chạy local/demo, nhưng **không** hoạt động đúng nếu scale ra nhiều instance backend cùng lúc (mỗi instance có broker riêng, client nối vào instance nào chỉ nhận được cảnh báo do instance đó xử lý). Nâng cấp lên STOMP relay qua broker ngoài nếu triển khai nhiều instance thật ở Tuần 4.
+- Chưa live-test được AI phân loại **đúng nội dung thật** (moderate/detect-urgency) vì chưa có `GROQ_API_KEY` thật lúc build — đã live-test đầy đủ phần còn lại (tạo bài, bình luận, override kiểm duyệt, kết nối WebSocket/STOMP xác thực JWT) ở chế độ fail-open. Set `GROQ_API_KEY` rồi lặp lại A.12 để xác nhận nốt phần AI thật.
 
 ## G. Bug thật đã tìm thấy và sửa qua quá trình test (lịch sử, để tham khảo)
 

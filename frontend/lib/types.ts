@@ -300,6 +300,48 @@ export type ExamAttemptSummaryResponse = {
   submittedAt: string | null;
 };
 
+export type PostStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type ModerationDecision = "APPROVE" | "REJECT";
+
+export type PostResponse = {
+  uuid: string;
+  courseUuid: string;
+  authorUuid: string;
+  authorName: string;
+  content: string;
+  status: PostStatus;
+  isUrgent: boolean;
+  createdAt: string;
+};
+
+export type CommentResponse = {
+  uuid: string;
+  authorUuid: string;
+  authorName: string;
+  content: string;
+  createdAt: string;
+};
+
+export type UrgencyQueueItemResponse = {
+  uuid: string;
+  courseUuid: string;
+  courseTitle: string;
+  postUuid: string;
+  postContent: string;
+  authorName: string;
+  notifiedInstructorAt: string;
+  slaMinutes: number;
+  acknowledgedAt: string | null;
+  acknowledgedByName: string | null;
+};
+
+export type UrgentAlertMessage = {
+  escalationUuid: string;
+  courseUuid: string;
+  courseTitle: string;
+  postContentPreview: string;
+};
+
 export type ApiError = {
   code: number;
   message: string;

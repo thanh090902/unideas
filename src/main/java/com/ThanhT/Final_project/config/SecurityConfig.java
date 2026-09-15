@@ -38,7 +38,10 @@ public class SecurityConfig {
             "/auth/web3/verify",
             "/payments/webhook/stripe",
             "/swagger-ui/**",
-            "/v3/api-docs/**"
+            "/v3/api-docs/**",
+            // Handshake HTTP layer khong mang JWT (STOMP CONNECT frame moi mang, xem
+            // StompAuthChannelInterceptor) - bo qua Spring Security o day, tu xac thuc rieng o tang STOMP.
+            "/ws/**"
     };
 
     // Chi cho phep GET tren cac route nay - POST/PATCH van yeu cau dang nhap + role (xem CourseController/CategoryController).
