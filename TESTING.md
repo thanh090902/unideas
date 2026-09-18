@@ -6,6 +6,7 @@ Tài liệu này để tự test lại **toàn bộ** hệ thống đã build t�
 - **Module 08**: Quiz cuối bài giảng, chống tua video (anti-skip), kiểm tra giữa/cuối kỳ có chống gian lận
 - **Tuần 2**: Liên kết ví MetaMask, đăng nhập bằng ví, chứng chỉ NFT tự động mint trên Polygon Amoy
 - **Tuần 3**: Thảo luận khoá học có AI kiểm duyệt (moderate) + phát hiện khẩn cấp (detect-urgency), hàng đợi cảnh báo cho giảng viên, cảnh báo realtime qua WebSocket/STOMP, escalation email khi quá hạn SLA
+- **Tuần 4 (deploy)**: đã deploy thật lên production, $0/tháng — xem Mục 0.5 để biết URL và cách test trực tiếp trên production thay vì chỉ localhost
 
 Có 2 cách test:
 - **Mục A — qua giao diện thật (khuyến nghị)**: dùng trình duyệt, đi qua từng ngóc ngách của web theo checklist bên dưới.
@@ -112,6 +113,25 @@ stripe events list --type checkout.session.completed --limit 10
 # 4. Gửi lại đúng event đó (KHÔNG dùng "stripe trigger" - lệnh đó tạo dữ liệu GIẢ, sẽ không khớp order thật):
 stripe events resend evt_xxx
 ```
+
+### 0.5. Production đã deploy thật — $0/tháng, không dùng AWS App Runner/RDS
+
+Đã deploy xong 19/09/2026, live-verify toàn bộ (đăng ký → mua khoá qua Stripe thật → webhook → auto-enroll → discussion → AI moderate) đều pass trên đúng các URL dưới đây, không phải localhost:
+
+| Thành phần | Nền tảng | URL |
+|---|---|---|
+| Frontend | Vercel | https://unideas.vercel.app |
+| Backend | Render | https://unideas-backend.onrender.com |
+| AI service | Render | https://unideas-ai-service.onrender.com |
+| Database | Neon (Postgres) | không public, chỉ backend truy cập qua connection string |
+| Message queue | CloudAMQP (RabbitMQ) | không public, chỉ backend truy cập |
+| Video/ảnh/metadata NFT | AWS S3 (giữ nguyên, không đổi) | bucket `unideas-dev-thanhthai-2026` |
+
+**Đánh đổi duy nhất so với hạ tầng trả phí**: Render free tier "ngủ" sau 15 phút không có request — lần gọi đầu tiên sau khi ngủ mất thêm ~20-40 giây để "đánh thức" (cold start), không phải bug. Mở trước vài phút nếu demo trực tiếp trước hội đồng.
+
+**Test trên production thay vì localhost**: mọi checklist ở Mục A bên dưới áp dụng y hệt, chỉ đổi `http://localhost:3000` → `https://unideas.vercel.app`. Không cần `stripe listen` nữa — webhook đã trỏ thẳng vào backend Render qua 1 endpoint riêng tạo trên Stripe Dashboard (test mode), signing secret khác với secret dùng cho `stripe listen` local.
+
+**Xem lại toàn bộ các bước dựng hạ tầng** (IAM/không cần IAM ở đây, tạo tài khoản Neon/CloudAMQP/Render/Vercel, biến môi trường, xử lý sự cố Root Directory/Framework Preset...) trong artifact "Unideas Deploy Runbook" đã publish cùng dự án này.
 
 ---
 
