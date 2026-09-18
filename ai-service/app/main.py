@@ -10,6 +10,13 @@ logger = logging.getLogger("unideas.ai")
 
 app = FastAPI(title="Unideas AI Service", version="1.0.0")
 
+
+# ================= HEALTH =================
+# Dung cho health check cua nen tang deploy (Render...) - khong goi Groq, chi xac nhan service dang chay.
+@app.get("/health")
+def health() -> dict:
+    return {"status": "UP"}
+
 # Chi mot tu duy nhat ("Toxic" hoac "Safe") - max_tokens nho de tra loi nhanh va re, temperature=0
 # de ket qua on dinh (khong ngau nhien giua cac lan goi cung 1 noi dung).
 MODERATE_PROMPT = """You are a content moderator for an online course discussion forum.
