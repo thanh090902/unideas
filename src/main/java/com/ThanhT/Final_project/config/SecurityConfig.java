@@ -3,6 +3,7 @@ package com.ThanhT.Final_project.config;
 import com.ThanhT.Final_project.dto.ApiResponse;
 import com.ThanhT.Final_project.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -19,6 +20,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.Arrays;
 import java.util.List;
 
 import static org.springframework.security.config.http.SessionCreationPolicy.STATELESS;
@@ -30,6 +32,11 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
 
+    // Danh sach domain frontend duoc goi API, phan cach boi dau phay - localhost cho dev, domain
+    // Vercel that cho production (xem DEPLOY.md). Khong hardcode de doi domain khong can sua code.
+    @Value("${app.cors.allowed-origins}")
+    private String corsAllowedOrigins;
+
     private static final String[] PUBLIC = {
             "/auth/register",
             "/auth/login",
@@ -39,6 +46,7 @@ public class SecurityConfig {
             "/payments/webhook/stripe",
             "/swagger-ui/**",
             "/v3/api-docs/**",
+            "/health",
             // Handshake HTTP layer khong mang JWT (STOMP CONNECT frame moi mang, xem
             // StompAuthChannelInterceptor) - bo qua Spring Security o day, tu xac thuc rieng o tang STOMP.
             "/ws/**"
@@ -87,7 +95,7 @@ public class SecurityConfig {
 
         CorsConfiguration config = new CorsConfiguration();
 
-        config.setAllowedOrigins(List.of("http://localhost:3000"));
+        config.setAllowedOrigins(Arrays.stream(corsAllowedOrigins.split(",")).map(String::trim).toList());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);
