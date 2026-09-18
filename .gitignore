@@ -37,3 +37,6 @@ build/
 
 # Secret cuc bo (AWS, Stripe, Web3 relayer key...) khi chay backend local - KHONG BAO GIO commit.
 .env.local
+
+# Bien moi truong deploy that (Neon/CloudAMQP/Render/Vercel) - xem Deploy Runbook artifact.
+.env.production
