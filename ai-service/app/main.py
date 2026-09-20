@@ -17,8 +17,10 @@ app = FastAPI(title="Unideas AI Service", version="1.0.0")
 def health() -> dict:
     return {"status": "UP"}
 
-# Chi mot tu duy nhat ("Toxic" hoac "Safe") - max_tokens nho de tra loi nhanh va re, temperature=0
-# de ket qua on dinh (khong ngau nhien giua cac lan goi cung 1 noi dung).
+# Chi mot tu duy nhat ("Toxic" hoac "Safe"), temperature=0 de ket qua on dinh (khong ngau nhien
+# giua cac lan goi cung 1 noi dung). max_tokens=150 (khong phai vai token) vi model reasoning hien
+# tai tieu tokens cho phan "suy nghi" (message.reasoning) truoc khi xuat cau tra loi that su - qua
+# it token se bi cat mat cau tra loi (xem ask_groq trong groq_client.py).
 MODERATE_PROMPT = """You are a content moderator for an online course discussion forum.
 Task: classify the text as 'Toxic' or 'Safe'.
 Rules:
@@ -48,7 +50,7 @@ Respond in valid JSON with exactly these keys:
 @app.post("/api/v1/moderate", response_model=ModerateResponse)
 def moderate(payload: TextPayload) -> ModerateResponse:
     try:
-        verdict = ask_groq(MODERATE_PROMPT.format(content=payload.content), max_tokens=5).lower()
+        verdict = ask_groq(MODERATE_PROMPT.format(content=payload.content), max_tokens=150).lower()
     except Exception:
         # Loi ha tang (Groq timeout/down) khong duoc chan luot dang bai cua nguoi dung - fail open
         # ve phia "approved", giong dung tinh than GlobalExceptionHandler ben backend Java: khong
