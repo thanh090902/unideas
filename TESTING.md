@@ -12,6 +12,26 @@ Có 2 cách test:
 - **Mục A — qua giao diện thật (khuyến nghị)**: dùng trình duyệt, đi qua từng ngóc ngách của web theo checklist bên dưới.
 - **Mục B — qua Postman/API trực tiếp**: chỉ cover **Tuần 1** (xem lưu ý ở Mục B) — Module 08 và Tuần 2 chưa có trong bộ Postman, test 2 phần đó qua UI hoặc curl.
 
+**Test ở đâu — production hay local?** Từ khi deploy xong (xem 0.5), khuyến nghị test thẳng trên **production** (`https://unideas.vercel.app`) làm mặc định — đó chính là môi trường sẽ demo trước hội đồng, test ở đó phát hiện đúng vấn đề thật sự tồn tại. Chỉ dùng local (0.1-0.4) khi cần debug sâu 1 lỗi cụ thể hoặc test tính năng cần `GROQ_API_KEY`/dữ liệu nhạy cảm chưa muốn đưa lên production.
+
+### 0.0. Kết quả regression toàn diện gần nhất — 20/09/2026
+
+Chạy lại **toàn bộ** hệ thống từ A-Z (tự động những gì tự động được, thủ công phần còn lại), kết quả:
+
+| Lớp | Kết quả |
+|---|---|
+| Backend unit test | ✅ 134/134 pass |
+| AI service (pytest) | ✅ 8/8 pass |
+| Smart contract (Hardhat) | ✅ 4/4 pass |
+| Frontend type-check + `next build` | ✅ sạch, 23 route build đúng |
+| Frontend ESLint | ⚠️ 12 lỗi cảnh báo React 19 mới (`setState` trong `useEffect`, truy cập `ref` lúc render) ở `VideoPlayer.tsx`, `ThemeToggle.tsx`, `QuizPanel.tsx` — **không phải bug chức năng** (build/test vẫn qua), là nợ kỹ thuật để dành sửa sau, không chặn demo |
+| API production (curl, ~30 endpoint) | ✅ Auth, Category, User, Course, Video, Enrollment, Quiz, Exam (kể cả proctor-event), Cart, Wallet nonce, Certificate verify, Discussion, Urgency — tất cả đúng |
+| Checkout Stripe thật (browser, production) | ✅ Thêm giỏ → Stripe Checkout thật (thẻ 4242) → webhook → order `PAID` → tự động ghi danh — không can thiệp tay |
+| WebSocket urgency (browser, production) | ✅ Trạng thái "Live", không lỗi console |
+| Anti-skip video | ✅ Xác nhận đúng thiết kế: báo `watchedSeconds` nhảy thẳng 0→120s trong 1 lần bị hệ thống giới hạn lại (không cho "tua giả"), đúng như tài liệu A.5 mô tả |
+
+**Không phát hiện bug chức năng nào.** Vài lần tưởng lỗi lúc test hoá ra do tự gõ sai HTTP method (`PUT` thay vì đúng `PATCH` cho update course/complete video) — ghi lại ở đây để nếu bạn tự test bằng curl/Postman thì nhớ đúng method, tránh tưởng nhầm là bug.
+
 ---
 
 ## 0. Chuẩn bị môi trường
@@ -444,6 +464,8 @@ CI (`.github/workflows/ci.yml`) chạy lại đúng bộ này + build/test smart
 - Test video/MetaMask bằng công cụ tự động hoá trình duyệt (không phải người thật) sẽ không phát được video hoặc không mở được popup MetaMask — đây là giới hạn của công cụ, không phải bug của app. Test 2 phần này bắt buộc bằng tay trên trình duyệt thật.
 - WebSocket realtime (Tuần 3) dùng `SimpleBroker` nội bộ của Spring (không phải relay qua RabbitMQ/Amazon MQ) — đơn giản và đủ đúng đặc tả cho 1 instance backend chạy local/demo, nhưng **không** hoạt động đúng nếu scale ra nhiều instance backend cùng lúc (mỗi instance có broker riêng, client nối vào instance nào chỉ nhận được cảnh báo do instance đó xử lý). Nâng cấp lên STOMP relay qua broker ngoài nếu triển khai nhiều instance thật ở Tuần 4.
 - Chưa live-test được AI phân loại **đúng nội dung thật** (moderate/detect-urgency) vì chưa có `GROQ_API_KEY` thật lúc build — đã live-test đầy đủ phần còn lại (tạo bài, bình luận, override kiểm duyệt, kết nối WebSocket/STOMP xác thực JWT) ở chế độ fail-open. Set `GROQ_API_KEY` rồi lặp lại A.12 để xác nhận nốt phần AI thật.
+- `npx eslint .` ở frontend báo 12 lỗi (không phải build/test) — đều là rule React 19 mới về `setState` gọi trong `useEffect` và truy cập `ref.current` lúc render, nằm ở `VideoPlayer.tsx`, `ThemeToggle.tsx`, `QuizPanel.tsx`. Không ảnh hưởng chức năng (đã live-test các trang này chạy đúng), để dành dọn sau nếu có thời gian — không phải việc phải làm trước khi bảo vệ.
+- Học viên tự xoá bài thảo luận của chính mình khỏi tầm nhìn nếu bị giảng viên REJECT — `list()` chỉ hiện bài APPROVED cho người không phải chủ khoá/admin, kể cả với chính tác giả bài đó. Là cách thiết kế đơn giản hoá (lọc theo status, không theo "có phải tác giả không"), không phải bug, nhưng nên biết trước khi demo phần discussion để không bị hỏi bất ngờ.
 
 ## G. Bug thật đã tìm thấy và sửa qua quá trình test (lịch sử, để tham khảo)
 
