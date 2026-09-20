@@ -6,6 +6,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,8 +54,12 @@ public class ExamAttemptEntity {
     private LocalDateTime startedAt;
 
     // = started_at + exam.timeLimitMinutes, server set luc tao attempt - khong doi duoc sau do.
+    // Dung Instant (co moc thoi gian tuyet doi UTC), KHONG dung LocalDateTime - frontend parse chuoi
+    // ISO nay bang new Date(), neu thieu hau to 'Z'/offset thi trinh duyet hieu nham la gio dia
+    // phuong cua may client thay vi UTC. Backend chay tren Render o mui gio UTC con trinh duyet o
+    // Viet Nam la UTC+7 nen bai thi bi coi la het han ngay khi vua bat dau (bug that da xay ra 20/09).
     @Column(name = "expires_at", nullable = false, updatable = false)
-    private LocalDateTime expiresAt;
+    private Instant expiresAt;
 
     @Column(name = "submitted_at")
     private LocalDateTime submittedAt;
