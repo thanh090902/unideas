@@ -66,8 +66,13 @@ def moderate(payload: TextPayload) -> ModerateResponse:
 # ================= DETECT URGENCY =================
 @app.post("/api/v1/detect-urgency", response_model=DetectUrgencyResponse)
 def detect_urgency(payload: TextPayload) -> DetectUrgencyResponse:
+    # Bug thuc te (phat hien 17/11): endpoint nay thieu max_tokens nen roi vao dung cung mot loi
+    # da sua cho /moderate (xem comment tren MODERATE_PROMPT) - khong truyen max_tokens nghia la
+    # dung gia tri mac dinh cua server, qua nho de chua ca phan "suy nghi" (message.reasoning) LAN
+    # JSON 3 key + cau ly do can tra ve, nen content bi cat/rong, json.loads loi, fail-open thanh
+    # not-urgent 100% dung nhu "khong khan cap that". 400 token du cho JSON ngan + reasoning_effort=low.
     try:
-        raw = ask_groq(URGENCY_PROMPT.format(content=payload.content), json_mode=True)
+        raw = ask_groq(URGENCY_PROMPT.format(content=payload.content), json_mode=True, max_tokens=400)
         parsed = json.loads(raw)
         return DetectUrgencyResponse(
             is_urgent=bool(parsed.get("is_urgent", False)),
