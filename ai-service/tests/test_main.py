@@ -82,3 +82,18 @@ def test_detect_urgency_fails_open_when_groq_returns_malformed_json():
 
     assert response.status_code == 200
     assert response.json()["is_urgent"] is False
+
+
+def test_detect_urgency_passes_explicit_max_tokens_to_groq():
+    # Regression test: thieu max_tokens o day (mac dinh None) tung khien model reasoning
+    # (openai/gpt-oss-20b) an het ngan sach vao message.reasoning, content tra ve rong/cat,
+    # json.loads loi va fail-open thanh not-urgent cho ca bai dang that su khan cap (self-harm).
+    # Cac test mock ask_groq() khac khong assert kwargs nen khong bat duoc loi nay - test nay dam
+    # bao /detect-urgency luon truyen mot max_tokens cu the, giong /moderate.
+    fake_json = json.dumps({"is_urgent": True, "reason": "Mentions self-harm", "confidence": 0.95})
+    with patch("app.main.ask_groq", return_value=fake_json) as mocked:
+        client.post("/api/v1/detect-urgency", json={"content": "I want to hurt myself"})
+
+    _, kwargs = mocked.call_args
+    assert kwargs.get("max_tokens") is not None
+    assert kwargs["max_tokens"] >= 150
