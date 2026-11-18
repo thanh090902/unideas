@@ -95,6 +95,12 @@ public enum ErrorCode {
     // ===== DISCUSSION (12000) =====
     POST_NOT_FOUND(12001, "Post not found", HttpStatus.NOT_FOUND),
     POST_MODERATE_NOT_ALLOWED(12002, "Only the course instructor or an admin can moderate this post", HttpStatus.FORBIDDEN),
+    COMMENT_NOT_FOUND(12003, "Comment not found", HttpStatus.NOT_FOUND),
+    REPLY_TO_REPLY_NOT_ALLOWED(12004, "Replies can only be made to a top-level comment", HttpStatus.BAD_REQUEST),
+    DISCUSSION_ACCESS_DENIED(12005, "You must be enrolled in this course to access its discussion", HttpStatus.FORBIDDEN),
+
+    // ===== REACTION (13000) =====
+    REACTION_NOT_FOUND(13001, "You have not reacted to this yet", HttpStatus.NOT_FOUND),
     ;
 
     private final int code;

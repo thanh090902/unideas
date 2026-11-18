@@ -8,21 +8,38 @@ import { apiErrorMessage } from "@/lib/axiosClient";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PostStatusBadge } from "@/components/StatusBadge";
-import type { CommentResponse, PostResponse } from "@/lib/types";
+import { AdminBadge, InstructorBadge, PostStatusBadge } from "@/components/StatusBadge";
+import { ReactionBar } from "@/components/discussion/ReactionBar";
+import { connectDiscussionEvents } from "@/lib/ws";
+import type { CommentResponse, DiscussionEventMessage, PostResponse, ReactionSummaryResponse } from "@/lib/types";
 
 // Khung thao luan gan vao 1 khoa hoc - dung chung cho hoc vien (chi thay bai APPROVED) va giang
 // vien/admin (thay tat ca + nut duyet lai, xem CoursePostServiceImpl.list()/moderate() o backend).
 // Ket qua kiem duyet AI co ngay khi tao bai (goi dong bo), khong co trang thai "dang cho AI".
+// Realtime qua WebSocket chi la tin hieu "co gi do moi, goi lai REST" (giong UrgencyDashboardPage),
+// khong tu them du lieu tu payload WS - REST luon la nguon su that duy nhat.
 export function DiscussionPanel({ courseUuid, canModerate }: { courseUuid: string; canModerate: boolean }) {
   const [posts, setPosts] = useState<PostResponse[] | null>(null);
   const [newContent, setNewContent] = useState("");
   const [isPosting, setIsPosting] = useState(false);
   const [moderatingUuid, setModeratingUuid] = useState<string | null>(null);
   const [openCommentsFor, setOpenCommentsFor] = useState<string | null>(null);
+  const [commentRefreshSignal, setCommentRefreshSignal] = useState<Record<string, number>>({});
 
   useEffect(() => {
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseUuid]);
+
+  useEffect(() => {
+    const disconnect = connectDiscussionEvents(courseUuid, (event: DiscussionEventMessage) => {
+      if (event.type === "COMMENT_CREATED") {
+        setCommentRefreshSignal((prev) => ({ ...prev, [event.postUuid]: (prev[event.postUuid] ?? 0) + 1 }));
+      } else {
+        load();
+      }
+    });
+    return disconnect;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [courseUuid]);
 
@@ -53,6 +70,10 @@ export function DiscussionPanel({ courseUuid, canModerate }: { courseUuid: strin
     } finally {
       setIsPosting(false);
     }
+  }
+
+  function handlePostReactionChange(postUuid: string, summary: ReactionSummaryResponse) {
+    setPosts((prev) => prev?.map((p) => (p.uuid === postUuid ? { ...p, reactionSummary: summary } : p)) ?? null);
   }
 
   async function handleModerate(postUuid: string, decision: "APPROVE" | "REJECT") {
@@ -101,6 +122,8 @@ export function DiscussionPanel({ courseUuid, canModerate }: { courseUuid: strin
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-sm">
                   <span className="font-medium">{post.authorName}</span>
+                  {post.isInstructorAuthor && <InstructorBadge />}
+                  {post.isAdminAuthor && <AdminBadge />}
                   <span className="text-xs text-muted-foreground">
                     {new Date(post.createdAt).toLocaleString()}
                   </span>
@@ -118,6 +141,12 @@ export function DiscussionPanel({ courseUuid, canModerate }: { courseUuid: strin
               <p className="mt-2 whitespace-pre-wrap text-sm">{post.content}</p>
 
               <div className="mt-3 flex items-center gap-3">
+                <ReactionBar
+                  target={{ kind: "post", uuid: post.uuid }}
+                  summary={post.reactionSummary}
+                  onChange={(summary) => handlePostReactionChange(post.uuid, summary)}
+                />
+
                 <button
                   type="button"
                   onClick={() => setOpenCommentsFor(openCommentsFor === post.uuid ? null : post.uuid)}
@@ -153,7 +182,9 @@ export function DiscussionPanel({ courseUuid, canModerate }: { courseUuid: strin
                 )}
               </div>
 
-              {openCommentsFor === post.uuid && <CommentThread postUuid={post.uuid} />}
+              {openCommentsFor === post.uuid && (
+                <CommentThread postUuid={post.uuid} refreshKey={commentRefreshSignal[post.uuid] ?? 0} />
+              )}
             </li>
           ))}
         </ul>
@@ -162,32 +193,58 @@ export function DiscussionPanel({ courseUuid, canModerate }: { courseUuid: strin
   );
 }
 
-function CommentThread({ postUuid }: { postUuid: string }) {
+// Reply chi sau 1 cap (dung kieu Facebook that: reply-vao-reply se gan vao chung comment goc,
+// khong tao them cap long moi - xem PostCommentServiceImpl.create() o backend, bat buoc o server).
+function CommentThread({ postUuid, refreshKey }: { postUuid: string; refreshKey: number }) {
   const [comments, setComments] = useState<CommentResponse[] | null>(null);
   const [newComment, setNewComment] = useState("");
   const [isPosting, setIsPosting] = useState(false);
+  const [replyingTo, setReplyingTo] = useState<{ topLevelUuid: string; authorName: string } | null>(null);
 
   useEffect(() => {
     postCommentApi
       .list(postUuid)
       .then(setComments)
       .catch((err) => toast.error(apiErrorMessage(err, "Could not load comments")));
-  }, [postUuid]);
+    // refreshKey tang len moi khi co su kien COMMENT_CREATED qua WebSocket cho dung post nay -
+    // chi dung lam trigger goi lai REST, khong tu ghep du lieu tu payload WS (xem DiscussionPanel).
+  }, [postUuid, refreshKey]);
+
+  function startReply(topLevelUuid: string, authorName: string) {
+    setReplyingTo({ topLevelUuid, authorName });
+    setNewComment(`@${authorName} `);
+  }
+
+  function cancelReply() {
+    setReplyingTo(null);
+    setNewComment("");
+  }
 
   async function handleAddComment(e: React.FormEvent) {
     e.preventDefault();
     if (!newComment.trim()) return;
     setIsPosting(true);
     try {
-      const comment = await postCommentApi.create(postUuid, newComment.trim());
+      const comment = await postCommentApi.create(postUuid, newComment.trim(), replyingTo?.topLevelUuid);
       setComments((prev) => [...(prev ?? []), comment]);
-      setNewComment("");
+      cancelReply();
     } catch (err) {
       toast.error(apiErrorMessage(err, "Could not add comment"));
     } finally {
       setIsPosting(false);
     }
   }
+
+  function handleCommentReactionChange(commentUuid: string, summary: ReactionSummaryResponse) {
+    setComments((prev) => prev?.map((c) => (c.uuid === commentUuid ? { ...c, reactionSummary: summary } : c)) ?? null);
+  }
+
+  const topLevelComments = comments?.filter((c) => !c.parentCommentUuid) ?? [];
+  const repliesByParent = new Map<string, CommentResponse[]>();
+  comments?.forEach((c) => {
+    if (!c.parentCommentUuid) return;
+    repliesByParent.set(c.parentCommentUuid, [...(repliesByParent.get(c.parentCommentUuid) ?? []), c]);
+  });
 
   return (
     <div className="mt-3 flex flex-col gap-2.5 border-t border-border pt-3">
@@ -197,30 +254,85 @@ function CommentThread({ postUuid }: { postUuid: string }) {
         <p className="text-xs text-muted-foreground">No comments yet.</p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {comments.map((c) => (
-            <li key={c.uuid} className="rounded-md bg-muted px-3 py-2 text-sm">
-              <div className="flex items-center gap-2">
-                <span className="font-medium">{c.authorName}</span>
-                <span className="text-xs text-muted-foreground">{new Date(c.createdAt).toLocaleString()}</span>
-              </div>
-              <p className="mt-0.5 whitespace-pre-wrap">{c.content}</p>
+          {topLevelComments.map((c) => (
+            <li key={c.uuid} className="flex flex-col gap-2">
+              <CommentRow
+                comment={c}
+                onReactionChange={handleCommentReactionChange}
+                onReply={() => startReply(c.uuid, c.authorName)}
+              />
+              {(repliesByParent.get(c.uuid) ?? []).length > 0 && (
+                <ul className="ml-6 flex flex-col gap-2 border-l border-border pl-3">
+                  {(repliesByParent.get(c.uuid) ?? []).map((r) => (
+                    <li key={r.uuid}>
+                      <CommentRow
+                        comment={r}
+                        onReactionChange={handleCommentReactionChange}
+                        onReply={() => startReply(c.uuid, r.authorName)}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))}
         </ul>
       )}
-      <form onSubmit={handleAddComment} className="flex items-center gap-2">
-        <input
-          value={newComment}
-          maxLength={2000}
-          onChange={(e) => setNewComment(e.target.value)}
-          placeholder="Write a comment..."
-          disabled={isPosting}
-          className="h-8 flex-1 rounded-md border border-input bg-card px-2.5 text-sm outline-none focus-visible:border-primary"
-        />
-        <Button type="submit" size="sm" variant="outline" disabled={isPosting || !newComment.trim()} className="h-8">
-          Reply
-        </Button>
+      <form onSubmit={handleAddComment} className="flex flex-col gap-1.5">
+        {replyingTo && (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            Replying to <span className="font-medium">{replyingTo.authorName}</span>
+            <button type="button" onClick={cancelReply} className="text-primary hover:underline">
+              Cancel
+            </button>
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          <input
+            value={newComment}
+            maxLength={2000}
+            onChange={(e) => setNewComment(e.target.value)}
+            placeholder={replyingTo ? `Reply to ${replyingTo.authorName}...` : "Write a comment..."}
+            disabled={isPosting}
+            className="h-8 flex-1 rounded-md border border-input bg-card px-2.5 text-sm outline-none focus-visible:border-primary"
+          />
+          <Button type="submit" size="sm" variant="outline" disabled={isPosting || !newComment.trim()} className="h-8">
+            {replyingTo ? "Reply" : "Comment"}
+          </Button>
+        </div>
       </form>
+    </div>
+  );
+}
+
+function CommentRow({
+  comment,
+  onReactionChange,
+  onReply,
+}: {
+  comment: CommentResponse;
+  onReactionChange: (commentUuid: string, summary: ReactionSummaryResponse) => void;
+  onReply: () => void;
+}) {
+  return (
+    <div className="rounded-md bg-muted px-3 py-2 text-sm">
+      <div className="flex items-center gap-2">
+        <span className="font-medium">{comment.authorName}</span>
+        {comment.isInstructorAuthor && <InstructorBadge />}
+        {comment.isAdminAuthor && <AdminBadge />}
+        <span className="text-xs text-muted-foreground">{new Date(comment.createdAt).toLocaleString()}</span>
+      </div>
+      <p className="mt-0.5 whitespace-pre-wrap">{comment.content}</p>
+      <div className="mt-1.5 flex items-center gap-3">
+        <ReactionBar
+          target={{ kind: "comment", uuid: comment.uuid }}
+          summary={comment.reactionSummary}
+          onChange={(summary) => onReactionChange(comment.uuid, summary)}
+        />
+        <button type="button" onClick={onReply} className="text-xs font-medium text-muted-foreground hover:text-foreground">
+          Reply
+        </button>
+      </div>
     </div>
   );
 }

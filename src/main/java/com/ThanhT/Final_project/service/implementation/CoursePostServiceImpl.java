@@ -3,7 +3,9 @@ package com.ThanhT.Final_project.service.implementation;
 import com.ThanhT.Final_project.config.CurrentUserProvider;
 import com.ThanhT.Final_project.dto.request.PostCreateRequest;
 import com.ThanhT.Final_project.dto.request.PostModerateRequest;
+import com.ThanhT.Final_project.dto.response.DiscussionEventMessage;
 import com.ThanhT.Final_project.dto.response.PostResponse;
+import com.ThanhT.Final_project.dto.response.ReactionSummaryResponse;
 import com.ThanhT.Final_project.entities.auth.UserEntity;
 import com.ThanhT.Final_project.entities.course.CourseEntity;
 import com.ThanhT.Final_project.entities.discussion.CoursePostEntity;
@@ -16,18 +18,22 @@ import com.ThanhT.Final_project.mappers.PostMapper;
 import com.ThanhT.Final_project.mq.urgency.UrgencyEventProducer;
 import com.ThanhT.Final_project.repositories.course.CourseRepository;
 import com.ThanhT.Final_project.repositories.discussion.CoursePostRepository;
+import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
 import com.ThanhT.Final_project.repositories.urgency.UrgencyEscalationRepository;
 import com.ThanhT.Final_project.service.interfaces.AiModerationService;
 import com.ThanhT.Final_project.service.interfaces.CoursePostService;
+import com.ThanhT.Final_project.service.interfaces.ReactionService;
 import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -38,10 +44,15 @@ public class CoursePostServiceImpl implements CoursePostService {
     CourseRepository courseRepository;
     CoursePostRepository coursePostRepository;
     UrgencyEscalationRepository urgencyEscalationRepository;
+    EnrollmentRepository enrollmentRepository;
     AiModerationService aiModerationService;
     UrgencyEventProducer urgencyEventProducer;
     PostMapper postMapper;
     CurrentUserProvider currentUserProvider;
+    ReactionService reactionService;
+    SimpMessagingTemplate messagingTemplate;
+
+    private static final ReactionSummaryResponse EMPTY_REACTIONS = new ReactionSummaryResponse(0, Map.of(), null);
 
     @Value("${app.urgency.sla-minutes}")
     @NonFinal
@@ -54,6 +65,7 @@ public class CoursePostServiceImpl implements CoursePostService {
 
         CourseEntity course = findCourse(courseUuid);
         UserEntity currentUser = currentUserProvider.getCurrentUser();
+        assertCanAccessDiscussion(course, currentUser);
 
         // Goi AI DONG BO truoc khi luu - dung tinh than dac ta "backend goi AI service moderate +
         // detect-urgency truoc khi luu status cuoi cung" (khac voi Module 08 vốn xu ly bat dong bo
@@ -79,7 +91,10 @@ public class CoursePostServiceImpl implements CoursePostService {
             urgencyEventProducer.publishUrgentDetected(escalation.getId());
         }
 
-        return postMapper.toResponse(post);
+        publishDiscussionEvent(course.getUuid(), DiscussionEventMessage.POST_CREATED, post.getUuid(), null);
+
+        // Bai moi tao chac chan chua co reaction nao - khoi can truy van, gan thang summary rong.
+        return postMapper.toResponse(post, EMPTY_REACTIONS);
     }
 
     // ================= LIST (student thay APPROVED, instructor/admin thay tat ca) =================
@@ -89,6 +104,7 @@ public class CoursePostServiceImpl implements CoursePostService {
 
         CourseEntity course = findCourse(courseUuid);
         UserEntity currentUser = currentUserProvider.getCurrentUser();
+        assertCanAccessDiscussion(course, currentUser);
 
         boolean canSeeAll = course.getInstructor().getId().equals(currentUser.getId())
                 || currentUser.getRole() == UserRole.ADMIN;
@@ -97,7 +113,12 @@ public class CoursePostServiceImpl implements CoursePostService {
                 ? coursePostRepository.findByCourse_IdOrderByCreatedAtDesc(course.getId())
                 : coursePostRepository.findByCourse_IdAndStatusOrderByCreatedAtDesc(course.getId(), PostStatus.APPROVED);
 
-        return posts.stream().map(postMapper::toResponse).toList();
+        Map<Long, ReactionSummaryResponse> reactionsByPostId = reactionService.summarizeForPosts(
+                posts.stream().map(CoursePostEntity::getId).toList());
+
+        return posts.stream()
+                .map(post -> postMapper.toResponse(post, reactionsByPostId.get(post.getId())))
+                .toList();
     }
 
     // ================= MODERATE (override quyet dinh cua AI) =================
@@ -119,7 +140,10 @@ public class CoursePostServiceImpl implements CoursePostService {
                 ? PostStatus.APPROVED : PostStatus.REJECTED);
         coursePostRepository.save(post);
 
-        return postMapper.toResponse(post);
+        publishDiscussionEvent(post.getCourse().getUuid(), DiscussionEventMessage.POST_MODERATED, post.getUuid(), null);
+
+        ReactionSummaryResponse reactions = reactionService.summarizeForPosts(List.of(post.getId())).get(post.getId());
+        return postMapper.toResponse(post, reactions);
     }
 
     // ================= HELPER =================
@@ -127,5 +151,23 @@ public class CoursePostServiceImpl implements CoursePostService {
     private CourseEntity findCourse(UUID courseUuid) {
         return courseRepository.findByUuid(courseUuid)
                 .orElseThrow(() -> new AppException(ErrorCode.COURSE_NOT_FOUND));
+    }
+
+    // Enrolled-or-owner-or-admin - cung dieu kien voi StompAuthChannelInterceptor dung de cho phep
+    // subscribe topic discussion cua khoa hoc nay, tranh lech luat giua REST va WebSocket.
+    private void assertCanAccessDiscussion(CourseEntity course, UserEntity currentUser) {
+        boolean allowed = currentUser.getRole() == UserRole.ADMIN
+                || course.getInstructor().getId().equals(currentUser.getId())
+                || enrollmentRepository.existsByUserIdAndCourseId(currentUser.getId(), course.getId());
+        if (!allowed) {
+            throw new AppException(ErrorCode.DISCUSSION_ACCESS_DENIED);
+        }
+    }
+
+    private void publishDiscussionEvent(UUID courseUuid, String type, UUID postUuid, UUID commentUuid) {
+        messagingTemplate.convertAndSend(
+                "/topic/course.%s.discussion".formatted(courseUuid),
+                new DiscussionEventMessage(type, postUuid, commentUuid)
+        );
     }
 }

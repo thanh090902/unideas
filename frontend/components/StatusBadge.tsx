@@ -46,3 +46,11 @@ export function PostStatusBadge({ status }: { status: PostStatus }) {
   const s = postStatusMap[status];
   return <Badge variant={s.variant}>{s.label}</Badge>;
 }
+
+export function InstructorBadge() {
+  return <Badge variant="default">Instructor</Badge>;
+}
+
+export function AdminBadge() {
+  return <Badge variant="outline">Admin</Badge>;
+}
