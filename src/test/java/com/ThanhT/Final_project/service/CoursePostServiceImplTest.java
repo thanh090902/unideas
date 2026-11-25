@@ -15,10 +15,10 @@ import com.ThanhT.Final_project.mappers.PostMapper;
 import com.ThanhT.Final_project.mq.urgency.UrgencyEventProducer;
 import com.ThanhT.Final_project.repositories.course.CourseRepository;
 import com.ThanhT.Final_project.repositories.discussion.CoursePostRepository;
-import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
 import com.ThanhT.Final_project.repositories.urgency.UrgencyEscalationRepository;
 import com.ThanhT.Final_project.service.implementation.CoursePostServiceImpl;
 import com.ThanhT.Final_project.service.interfaces.AiModerationService;
+import com.ThanhT.Final_project.service.interfaces.NotificationService;
 import com.ThanhT.Final_project.service.interfaces.ReactionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,9 +56,9 @@ class CoursePostServiceImplTest {
     @Mock
     ReactionService reactionService;
     @Mock
-    EnrollmentRepository enrollmentRepository;
-    @Mock
     SimpMessagingTemplate messagingTemplate;
+    @Mock
+    NotificationService notificationService;
 
     PostMapper postMapper = new PostMapper();
 
@@ -72,8 +72,9 @@ class CoursePostServiceImplTest {
     @BeforeEach
     void setUp() {
         coursePostService = new CoursePostServiceImpl(
-                courseRepository, coursePostRepository, urgencyEscalationRepository, enrollmentRepository,
-                aiModerationService, urgencyEventProducer, postMapper, currentUserProvider, reactionService, messagingTemplate
+                courseRepository, coursePostRepository, urgencyEscalationRepository,
+                aiModerationService, urgencyEventProducer, postMapper, currentUserProvider, reactionService,
+                messagingTemplate, notificationService
         );
         // sla-minutes doc qua @Value, khong co Spring context trong unit test nen set truc tiep bang reflection
         setSlaMinutes(coursePostService, 120);
@@ -111,7 +112,6 @@ class CoursePostServiceImplTest {
     void create_savesApprovedPost_whenAiApprovesAndNotUrgent() {
         when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
         when(currentUserProvider.getCurrentUser()).thenReturn(student);
-        when(enrollmentRepository.existsByUserIdAndCourseId(2L, 10L)).thenReturn(true);
         when(aiModerationService.moderate("noi dung binh thuong"))
                 .thenReturn(new AiModerationService.ModerationResult(true));
         when(aiModerationService.detectUrgency("noi dung binh thuong"))
@@ -125,13 +125,13 @@ class CoursePostServiceImplTest {
         verify(urgencyEscalationRepository, never()).save(any());
         verify(urgencyEventProducer, never()).publishUrgentDetected(any());
         verify(messagingTemplate).convertAndSend(eq("/topic/course.%s.discussion".formatted(courseUuid)), any(Object.class));
+        verify(notificationService).notifyNewPost(any(CoursePostEntity.class));
     }
 
     @Test
     void create_savesRejectedPost_whenAiRejects() {
         when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
         when(currentUserProvider.getCurrentUser()).thenReturn(student);
-        when(enrollmentRepository.existsByUserIdAndCourseId(2L, 10L)).thenReturn(true);
         when(aiModerationService.moderate("spam"))
                 .thenReturn(new AiModerationService.ModerationResult(false));
         when(aiModerationService.detectUrgency("spam"))
@@ -146,7 +146,6 @@ class CoursePostServiceImplTest {
     void create_createsEscalationAndPublishesEvent_whenAiDetectsUrgent() {
         when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
         when(currentUserProvider.getCurrentUser()).thenReturn(student);
-        when(enrollmentRepository.existsByUserIdAndCourseId(2L, 10L)).thenReturn(true);
         when(aiModerationService.moderate("can giup khan cap"))
                 .thenReturn(new AiModerationService.ModerationResult(true));
         when(aiModerationService.detectUrgency("can giup khan cap"))
@@ -210,7 +209,6 @@ class CoursePostServiceImplTest {
     void create_noBadges_whenCurrentUserIsPlainStudent() {
         when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
         when(currentUserProvider.getCurrentUser()).thenReturn(student);
-        when(enrollmentRepository.existsByUserIdAndCourseId(2L, 10L)).thenReturn(true);
         when(aiModerationService.moderate("bai cua sinh vien"))
                 .thenReturn(new AiModerationService.ModerationResult(true));
         when(aiModerationService.detectUrgency("bai cua sinh vien"))
@@ -223,36 +221,9 @@ class CoursePostServiceImplTest {
     }
 
     @Test
-    void create_throwsAccessDenied_whenCallerIsNotEnrolledOwnerOrAdmin() {
-        when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
-        when(currentUserProvider.getCurrentUser()).thenReturn(student);
-        when(enrollmentRepository.existsByUserIdAndCourseId(2L, 10L)).thenReturn(false);
-
-        assertThatThrownBy(() -> coursePostService.create(courseUuid, new PostCreateRequest("x")))
-                .isInstanceOf(AppException.class)
-                .extracting(e -> ((AppException) e).getErrorCode())
-                .isEqualTo(ErrorCode.DISCUSSION_ACCESS_DENIED);
-
-        verify(coursePostRepository, never()).save(any());
-    }
-
-    @Test
-    void list_throwsAccessDenied_whenCallerIsNotEnrolledOwnerOrAdmin() {
-        when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
-        when(currentUserProvider.getCurrentUser()).thenReturn(student);
-        when(enrollmentRepository.existsByUserIdAndCourseId(2L, 10L)).thenReturn(false);
-
-        assertThatThrownBy(() -> coursePostService.list(courseUuid))
-                .isInstanceOf(AppException.class)
-                .extracting(e -> ((AppException) e).getErrorCode())
-                .isEqualTo(ErrorCode.DISCUSSION_ACCESS_DENIED);
-    }
-
-    @Test
     void list_returnsOnlyApproved_whenCallerIsNotOwnerOrAdmin() {
         when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
         when(currentUserProvider.getCurrentUser()).thenReturn(student);
-        when(enrollmentRepository.existsByUserIdAndCourseId(2L, 10L)).thenReturn(true);
         when(coursePostRepository.findByCourse_IdAndStatusOrderByCreatedAtDesc(10L, PostStatus.APPROVED))
                 .thenReturn(List.of(approvedPost()));
         when(reactionService.summarizeForPosts(anyList())).thenReturn(Map.of());

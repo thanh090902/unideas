@@ -18,10 +18,10 @@ import com.ThanhT.Final_project.mappers.PostMapper;
 import com.ThanhT.Final_project.mq.urgency.UrgencyEventProducer;
 import com.ThanhT.Final_project.repositories.course.CourseRepository;
 import com.ThanhT.Final_project.repositories.discussion.CoursePostRepository;
-import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
 import com.ThanhT.Final_project.repositories.urgency.UrgencyEscalationRepository;
 import com.ThanhT.Final_project.service.interfaces.AiModerationService;
 import com.ThanhT.Final_project.service.interfaces.CoursePostService;
+import com.ThanhT.Final_project.service.interfaces.NotificationService;
 import com.ThanhT.Final_project.service.interfaces.ReactionService;
 import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
@@ -44,13 +44,13 @@ public class CoursePostServiceImpl implements CoursePostService {
     CourseRepository courseRepository;
     CoursePostRepository coursePostRepository;
     UrgencyEscalationRepository urgencyEscalationRepository;
-    EnrollmentRepository enrollmentRepository;
     AiModerationService aiModerationService;
     UrgencyEventProducer urgencyEventProducer;
     PostMapper postMapper;
     CurrentUserProvider currentUserProvider;
     ReactionService reactionService;
     SimpMessagingTemplate messagingTemplate;
+    NotificationService notificationService;
 
     private static final ReactionSummaryResponse EMPTY_REACTIONS = new ReactionSummaryResponse(0, Map.of(), null);
 
@@ -65,7 +65,6 @@ public class CoursePostServiceImpl implements CoursePostService {
 
         CourseEntity course = findCourse(courseUuid);
         UserEntity currentUser = currentUserProvider.getCurrentUser();
-        assertCanAccessDiscussion(course, currentUser);
 
         // Goi AI DONG BO truoc khi luu - dung tinh than dac ta "backend goi AI service moderate +
         // detect-urgency truoc khi luu status cuoi cung" (khac voi Module 08 vốn xu ly bat dong bo
@@ -92,6 +91,7 @@ public class CoursePostServiceImpl implements CoursePostService {
         }
 
         publishDiscussionEvent(course.getUuid(), DiscussionEventMessage.POST_CREATED, post.getUuid(), null);
+        notificationService.notifyNewPost(post);
 
         // Bai moi tao chac chan chua co reaction nao - khoi can truy van, gan thang summary rong.
         return postMapper.toResponse(post, EMPTY_REACTIONS);
@@ -104,7 +104,6 @@ public class CoursePostServiceImpl implements CoursePostService {
 
         CourseEntity course = findCourse(courseUuid);
         UserEntity currentUser = currentUserProvider.getCurrentUser();
-        assertCanAccessDiscussion(course, currentUser);
 
         boolean canSeeAll = course.getInstructor().getId().equals(currentUser.getId())
                 || currentUser.getRole() == UserRole.ADMIN;
@@ -151,17 +150,6 @@ public class CoursePostServiceImpl implements CoursePostService {
     private CourseEntity findCourse(UUID courseUuid) {
         return courseRepository.findByUuid(courseUuid)
                 .orElseThrow(() -> new AppException(ErrorCode.COURSE_NOT_FOUND));
-    }
-
-    // Enrolled-or-owner-or-admin - cung dieu kien voi StompAuthChannelInterceptor dung de cho phep
-    // subscribe topic discussion cua khoa hoc nay, tranh lech luat giua REST va WebSocket.
-    private void assertCanAccessDiscussion(CourseEntity course, UserEntity currentUser) {
-        boolean allowed = currentUser.getRole() == UserRole.ADMIN
-                || course.getInstructor().getId().equals(currentUser.getId())
-                || enrollmentRepository.existsByUserIdAndCourseId(currentUser.getId(), course.getId());
-        if (!allowed) {
-            throw new AppException(ErrorCode.DISCUSSION_ACCESS_DENIED);
-        }
     }
 
     private void publishDiscussionEvent(UUID courseUuid, String type, UUID postUuid, UUID commentUuid) {

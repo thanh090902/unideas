@@ -1,11 +1,8 @@
 package com.ThanhT.Final_project.config;
 
 import com.ThanhT.Final_project.entities.auth.UserEntity;
-import com.ThanhT.Final_project.entities.course.CourseEntity;
 import com.ThanhT.Final_project.enums.UserRole;
 import com.ThanhT.Final_project.repositories.auth.UserRepository;
-import com.ThanhT.Final_project.repositories.course.CourseRepository;
-import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,10 +32,6 @@ class StompAuthChannelInterceptorTest {
     @Mock
     UserRepository userRepository;
     @Mock
-    CourseRepository courseRepository;
-    @Mock
-    EnrollmentRepository enrollmentRepository;
-    @Mock
     MessageChannel channel;
 
     StompAuthChannelInterceptor interceptor;
@@ -49,11 +42,10 @@ class StompAuthChannelInterceptorTest {
     UserEntity student;
     UserEntity admin;
     UserEntity unrelatedStudent;
-    CourseEntity course;
 
     @BeforeEach
     void setUp() {
-        interceptor = new StompAuthChannelInterceptor(jwtService, userRepository, courseRepository, enrollmentRepository);
+        interceptor = new StompAuthChannelInterceptor(jwtService, userRepository);
 
         instructor = new UserEntity();
         instructor.setId(1L);
@@ -78,50 +70,16 @@ class StompAuthChannelInterceptorTest {
         unrelatedStudent.setUuid(UUID.randomUUID());
         unrelatedStudent.setUsername("student2");
         unrelatedStudent.setRole(UserRole.STUDENT);
-
-        course = new CourseEntity();
-        course.setId(10L);
-        course.setUuid(courseUuid);
-        course.setInstructor(instructor);
     }
 
-    // ================= COURSE DISCUSSION TOPIC =================
+    // ================= COURSE DISCUSSION TOPIC (open community - any authenticated user) =================
 
     @Test
-    void subscribeToDiscussionTopic_allowed_whenUserIsEnrolled() {
-        when(userRepository.findByUsername("student1")).thenReturn(Optional.of(student));
-        when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
-        when(enrollmentRepository.existsByUserIdAndCourseId(2L, 10L)).thenReturn(true);
-
-        interceptor.preSend(subscribeMessage("/topic/course." + courseUuid + ".discussion", student.getUsername()), channel);
-        // khong nem exception la da pass
-    }
-
-    @Test
-    void subscribeToDiscussionTopic_allowed_whenUserIsCourseOwner() {
-        when(userRepository.findByUsername("instructor1")).thenReturn(Optional.of(instructor));
-        when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
-
-        interceptor.preSend(subscribeMessage("/topic/course." + courseUuid + ".discussion", instructor.getUsername()), channel);
-    }
-
-    @Test
-    void subscribeToDiscussionTopic_allowed_whenUserIsAdmin() {
-        when(userRepository.findByUsername("admin1")).thenReturn(Optional.of(admin));
-        when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
-
-        interceptor.preSend(subscribeMessage("/topic/course." + courseUuid + ".discussion", admin.getUsername()), channel);
-    }
-
-    @Test
-    void subscribeToDiscussionTopic_denied_whenUserIsNotEnrolledOwnerOrAdmin() {
+    void subscribeToDiscussionTopic_allowed_forAnyAuthenticatedUser() {
         when(userRepository.findByUsername("student2")).thenReturn(Optional.of(unrelatedStudent));
-        when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
-        when(enrollmentRepository.existsByUserIdAndCourseId(4L, 10L)).thenReturn(false);
 
-        assertThatThrownBy(() -> interceptor.preSend(
-                subscribeMessage("/topic/course." + courseUuid + ".discussion", unrelatedStudent.getUsername()), channel))
-                .isInstanceOf(MessagingException.class);
+        interceptor.preSend(subscribeMessage("/topic/course." + courseUuid + ".discussion", unrelatedStudent.getUsername()), channel);
+        // khong nem exception la da pass - discussion la cong dong mo, khong con gioi han enrollment
     }
 
     @Test
@@ -159,6 +117,31 @@ class StompAuthChannelInterceptorTest {
 
         assertThatThrownBy(() -> interceptor.preSend(
                 subscribeMessage("/topic/instructor." + instructorUuid + ".urgent", otherInstructor.getUsername()), channel))
+                .isInstanceOf(MessagingException.class);
+    }
+
+    // ================= USER NOTIFICATIONS TOPIC =================
+
+    @Test
+    void subscribeToNotificationsTopic_allowed_whenUserIsOwner() {
+        when(userRepository.findByUsername("student1")).thenReturn(Optional.of(student));
+
+        interceptor.preSend(subscribeMessage("/topic/user." + student.getUuid() + ".notifications", student.getUsername()), channel);
+    }
+
+    @Test
+    void subscribeToNotificationsTopic_allowed_whenUserIsAdmin() {
+        when(userRepository.findByUsername("admin1")).thenReturn(Optional.of(admin));
+
+        interceptor.preSend(subscribeMessage("/topic/user." + student.getUuid() + ".notifications", admin.getUsername()), channel);
+    }
+
+    @Test
+    void subscribeToNotificationsTopic_denied_whenUserIsSomeoneElse() {
+        when(userRepository.findByUsername("student2")).thenReturn(Optional.of(unrelatedStudent));
+
+        assertThatThrownBy(() -> interceptor.preSend(
+                subscribeMessage("/topic/user." + student.getUuid() + ".notifications", unrelatedStudent.getUsername()), channel))
                 .isInstanceOf(MessagingException.class);
     }
 

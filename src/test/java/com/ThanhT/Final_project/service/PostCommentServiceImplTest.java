@@ -13,8 +13,8 @@ import com.ThanhT.Final_project.exception.ErrorCode;
 import com.ThanhT.Final_project.mappers.CommentMapper;
 import com.ThanhT.Final_project.repositories.discussion.CoursePostRepository;
 import com.ThanhT.Final_project.repositories.discussion.PostCommentRepository;
-import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
 import com.ThanhT.Final_project.service.implementation.PostCommentServiceImpl;
+import com.ThanhT.Final_project.service.interfaces.NotificationService;
 import com.ThanhT.Final_project.service.interfaces.ReactionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,9 +46,9 @@ class PostCommentServiceImplTest {
     @Mock
     ReactionService reactionService;
     @Mock
-    EnrollmentRepository enrollmentRepository;
-    @Mock
     SimpMessagingTemplate messagingTemplate;
+    @Mock
+    NotificationService notificationService;
 
     CommentMapper commentMapper = new CommentMapper();
 
@@ -63,8 +63,8 @@ class PostCommentServiceImplTest {
     @BeforeEach
     void setUp() {
         postCommentService = new PostCommentServiceImpl(
-                coursePostRepository, postCommentRepository, enrollmentRepository, commentMapper,
-                currentUserProvider, reactionService, messagingTemplate
+                coursePostRepository, postCommentRepository, commentMapper,
+                currentUserProvider, reactionService, messagingTemplate, notificationService
         );
 
         author = new UserEntity();
@@ -94,7 +94,6 @@ class PostCommentServiceImplTest {
     void create_savesComment_whenPostExists() {
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
         when(currentUserProvider.getCurrentUser()).thenReturn(author);
-        when(enrollmentRepository.existsByUserIdAndCourseId(1L, 10L)).thenReturn(true);
 
         CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("noi dung binh luan", null));
 
@@ -102,6 +101,7 @@ class PostCommentServiceImplTest {
         assertThat(response.authorName()).isEqualTo("Student A");
         verify(postCommentRepository).save(any(PostCommentEntity.class));
         verify(messagingTemplate).convertAndSend(eq("/topic/course.%s.discussion".formatted(course.getUuid())), any(Object.class));
+        verify(notificationService).notifyNewComment(any(PostCommentEntity.class));
     }
 
     @Test
@@ -119,8 +119,6 @@ class PostCommentServiceImplTest {
     @Test
     void list_returnsCommentsInAscendingOrder() {
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
-        when(currentUserProvider.getCurrentUser()).thenReturn(author);
-        when(enrollmentRepository.existsByUserIdAndCourseId(1L, 10L)).thenReturn(true);
         PostCommentEntity c1 = comment("comment 1");
         PostCommentEntity c2 = comment("comment 2");
         when(postCommentRepository.findByPost_IdOrderByCreatedAtAsc(50L)).thenReturn(List.of(c1, c2));
@@ -175,7 +173,6 @@ class PostCommentServiceImplTest {
     void create_noBadges_whenCurrentUserIsPlainStudent() {
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
         when(currentUserProvider.getCurrentUser()).thenReturn(author);
-        when(enrollmentRepository.existsByUserIdAndCourseId(1L, 10L)).thenReturn(true);
 
         CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("binh luan cua sinh vien", null));
 
@@ -191,7 +188,6 @@ class PostCommentServiceImplTest {
 
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
         when(currentUserProvider.getCurrentUser()).thenReturn(author);
-        when(enrollmentRepository.existsByUserIdAndCourseId(1L, 10L)).thenReturn(true);
         when(postCommentRepository.findByUuid(parentUuid)).thenReturn(Optional.of(parent));
 
         CommentResponse response = postCommentService.create(postUuid,
@@ -206,7 +202,6 @@ class PostCommentServiceImplTest {
         UUID parentUuid = UUID.randomUUID();
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
         when(currentUserProvider.getCurrentUser()).thenReturn(author);
-        when(enrollmentRepository.existsByUserIdAndCourseId(1L, 10L)).thenReturn(true);
         when(postCommentRepository.findByUuid(parentUuid)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> postCommentService.create(postUuid,
@@ -229,7 +224,6 @@ class PostCommentServiceImplTest {
 
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
         when(currentUserProvider.getCurrentUser()).thenReturn(author);
-        when(enrollmentRepository.existsByUserIdAndCourseId(1L, 10L)).thenReturn(true);
         when(postCommentRepository.findByUuid(parentUuid)).thenReturn(Optional.of(parentOnOtherPost));
 
         assertThatThrownBy(() -> postCommentService.create(postUuid,
@@ -251,7 +245,6 @@ class PostCommentServiceImplTest {
 
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
         when(currentUserProvider.getCurrentUser()).thenReturn(author);
-        when(enrollmentRepository.existsByUserIdAndCourseId(1L, 10L)).thenReturn(true);
         when(postCommentRepository.findByUuid(replyUuid)).thenReturn(Optional.of(existingReply));
 
         assertThatThrownBy(() -> postCommentService.create(postUuid,
@@ -266,8 +259,6 @@ class PostCommentServiceImplTest {
     @Test
     void list_staysFlatAndAscending_regardlessOfReplies() {
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
-        when(currentUserProvider.getCurrentUser()).thenReturn(author);
-        when(enrollmentRepository.existsByUserIdAndCourseId(1L, 10L)).thenReturn(true);
         PostCommentEntity topLevel = comment("comment goc");
         PostCommentEntity reply = comment("reply");
         reply.setParentComment(topLevel);
@@ -279,32 +270,6 @@ class PostCommentServiceImplTest {
         assertThat(result).hasSize(2);
         assertThat(result.get(0).parentCommentUuid()).isNull();
         assertThat(result.get(1).parentCommentUuid()).isEqualTo(topLevel.getUuid());
-    }
-
-    @Test
-    void create_throwsAccessDenied_whenCallerIsNotEnrolledOwnerOrAdmin() {
-        when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
-        when(currentUserProvider.getCurrentUser()).thenReturn(author);
-        when(enrollmentRepository.existsByUserIdAndCourseId(1L, 10L)).thenReturn(false);
-
-        assertThatThrownBy(() -> postCommentService.create(postUuid, new CommentCreateRequest("x", null)))
-                .isInstanceOf(AppException.class)
-                .extracting(e -> ((AppException) e).getErrorCode())
-                .isEqualTo(ErrorCode.DISCUSSION_ACCESS_DENIED);
-
-        verify(postCommentRepository, never()).save(any());
-    }
-
-    @Test
-    void list_throwsAccessDenied_whenCallerIsNotEnrolledOwnerOrAdmin() {
-        when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
-        when(currentUserProvider.getCurrentUser()).thenReturn(author);
-        when(enrollmentRepository.existsByUserIdAndCourseId(1L, 10L)).thenReturn(false);
-
-        assertThatThrownBy(() -> postCommentService.list(postUuid))
-                .isInstanceOf(AppException.class)
-                .extracting(e -> ((AppException) e).getErrorCode())
-                .isEqualTo(ErrorCode.DISCUSSION_ACCESS_DENIED);
     }
 
     private PostCommentEntity comment(String content) {
