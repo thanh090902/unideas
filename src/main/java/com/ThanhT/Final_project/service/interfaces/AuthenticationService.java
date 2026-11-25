@@ -9,6 +9,8 @@ public interface AuthenticationService {
 
     UserResponse register(RegisterRequest request);
 
+    void verifyEmail(String token);
+
     AuthResponse login(LoginRequest request);
 
     AuthResponse refresh(String refreshToken);

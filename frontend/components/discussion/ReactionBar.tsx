@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { reactionApi } from "@/lib/api/discussion";
+import { useClickOutside } from "@/hooks/useClickOutside";
 import type { ReactionSummaryResponse, ReactionType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +53,8 @@ export function ReactionBar({
 }) {
   const [showPicker, setShowPicker] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useClickOutside(ref, () => setShowPicker(false));
 
   const breakdownTitle = REACTIONS.map((r) => [r.emoji, summary.countsByType[r.type] ?? 0] as const)
     .filter(([, count]) => count > 0)
@@ -84,11 +87,7 @@ export function ReactionBar({
   }
 
   return (
-    <div
-      className="relative inline-flex items-center"
-      onMouseEnter={() => setShowPicker(true)}
-      onMouseLeave={() => setShowPicker(false)}
-    >
+    <div className="relative inline-flex items-center" ref={ref}>
       {showPicker && (
         <div className="absolute bottom-full left-0 z-10 mb-1 flex items-center gap-0.5 rounded-full border border-border bg-card px-1.5 py-1 shadow-md">
           {REACTIONS.map((r) => (
@@ -109,7 +108,7 @@ export function ReactionBar({
         type="button"
         disabled={isSubmitting}
         title={breakdownTitle || undefined}
-        onClick={() => pick(summary.myReaction ?? "LIKE")}
+        onClick={() => setShowPicker((v) => !v)}
         className={cn(
           "flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
           summary.myReaction ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-muted"

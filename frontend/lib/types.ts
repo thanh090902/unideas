@@ -362,6 +362,35 @@ export type DiscussionEventMessage = {
   commentUuid: string | null;
 };
 
+export type NotificationType = "NEW_POST" | "NEW_COMMENT" | "POST_FLAGGED" | "CHEER";
+
+export type NotificationResponse = {
+  uuid: string;
+  type: NotificationType;
+  isUrgent: boolean;
+  previewText: string;
+  courseUuid: string;
+  courseTitle: string;
+  postUuid: string | null; // null cho thong bao khong gan voi 1 bai cu the (vd CHEER)
+  triggeredByName: string;
+  createdAt: string;
+  readAt: string | null;
+};
+
+export type UnreadCountResponse = {
+  count: number;
+};
+
+export type NotificationEventMessage = {
+  notificationUuid: string;
+  type: NotificationType;
+  isUrgent: boolean;
+  previewText: string;
+  courseUuid: string;
+  courseTitle: string;
+  postUuid: string | null;
+};
+
 export type ApiError = {
   code: number;
   message: string;

@@ -34,6 +34,11 @@ public enum ErrorCode {
     WALLET_NONCE_EXPIRED(3005, "Nonce expired, request a new one", HttpStatus.BAD_REQUEST),
     WALLET_INVALID_SIGNATURE(3006, "Signature does not match the wallet address", HttpStatus.BAD_REQUEST),
     WALLET_NOT_FOUND(3007, "No verified account is linked to this wallet", HttpStatus.NOT_FOUND),
+    ACCOUNT_NOT_VERIFIED(3008, "Please verify your email before logging in", HttpStatus.FORBIDDEN),
+    VERIFICATION_TOKEN_INVALID(3009, "Invalid or expired verification link", HttpStatus.BAD_REQUEST),
+    OAUTH2_PROVIDER_ERROR(3010, "Could not complete login with this provider", HttpStatus.BAD_GATEWAY),
+    OAUTH2_STATE_INVALID(3011, "Invalid or expired login attempt, please try again", HttpStatus.BAD_REQUEST),
+    OAUTH2_EXCHANGE_CODE_INVALID(3012, "Invalid or expired login code", HttpStatus.BAD_REQUEST),
 
     // ===== TOKEN (4000) =====
     INVALID_REFRESH_TOKEN(4001, "Invalid refresh token", HttpStatus.UNAUTHORIZED),
@@ -53,6 +58,7 @@ public enum ErrorCode {
     ALREADY_ENROLLED(5009, "Already enrolled in this course", HttpStatus.BAD_REQUEST),
     NOT_ENROLLED(5010, "You are not enrolled in this course", HttpStatus.FORBIDDEN),
     VIDEO_LOCKED(5011, "Complete the quiz for a previous lecture before watching this one", HttpStatus.FORBIDDEN),
+    CHEER_NOT_ALLOWED(5012, "Only the course instructor or an admin can send a cheer", HttpStatus.FORBIDDEN),
 
     // ===== CART (6000) =====
     CART_EMPTY(6001, "Cart is empty", HttpStatus.BAD_REQUEST),
@@ -97,10 +103,12 @@ public enum ErrorCode {
     POST_MODERATE_NOT_ALLOWED(12002, "Only the course instructor or an admin can moderate this post", HttpStatus.FORBIDDEN),
     COMMENT_NOT_FOUND(12003, "Comment not found", HttpStatus.NOT_FOUND),
     REPLY_TO_REPLY_NOT_ALLOWED(12004, "Replies can only be made to a top-level comment", HttpStatus.BAD_REQUEST),
-    DISCUSSION_ACCESS_DENIED(12005, "You must be enrolled in this course to access its discussion", HttpStatus.FORBIDDEN),
 
     // ===== REACTION (13000) =====
     REACTION_NOT_FOUND(13001, "You have not reacted to this yet", HttpStatus.NOT_FOUND),
+
+    // ===== NOTIFICATION (14000) =====
+    NOTIFICATION_NOT_FOUND(14001, "Notification not found", HttpStatus.NOT_FOUND),
     ;
 
     private final int code;

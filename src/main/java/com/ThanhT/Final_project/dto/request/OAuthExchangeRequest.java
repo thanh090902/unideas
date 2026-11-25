@@ -1,0 +1,10 @@
+package com.ThanhT.Final_project.dto.request;
+
+import jakarta.validation.constraints.NotBlank;
+
+public record OAuthExchangeRequest(
+
+        @NotBlank
+        String code
+) {
+}

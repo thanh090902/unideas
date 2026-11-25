@@ -1,5 +1,5 @@
 import { API_BASE_URL, getAccessToken } from "@/lib/axiosClient";
-import type { DiscussionEventMessage, UrgentAlertMessage } from "@/lib/types";
+import type { DiscussionEventMessage, NotificationEventMessage, UrgentAlertMessage } from "@/lib/types";
 
 // STOMP toi thieu tren native WebSocket - khong dung thu vien ngoai (backend dung SimpleBroker
 // thuan STOMP, khong SockJS, xem WebSocketConfig) nen tu ghep frame la du, tranh them dependency
@@ -115,4 +115,14 @@ export function connectDiscussionEvents(
   onStatusChange?: (status: "connecting" | "connected" | "disconnected") => void
 ): () => void {
   return connectStompTopic(`/topic/course.${courseUuid}.discussion`, "sub-discussion", onMessage, onStatusChange);
+}
+
+// Ket noi va lang nghe thong bao ca nhan (bai/comment moi) cua chinh user dang dang nhap - khac
+// connectUrgencyAlerts (chi danh cho giang vien) o cho ai cung dung duoc, scope theo UUID cua chinh ho.
+export function connectNotifications(
+  userUuid: string,
+  onMessage: (event: NotificationEventMessage) => void,
+  onStatusChange?: (status: "connecting" | "connected" | "disconnected") => void
+): () => void {
+  return connectStompTopic(`/topic/user.${userUuid}.notifications`, "sub-notifications", onMessage, onStatusChange);
 }

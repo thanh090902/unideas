@@ -13,6 +13,7 @@ type AuthContextType = {
   isLoading: boolean;
   login: (payload: LoginPayload) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
+  completeOAuthLogin: (code: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
 };
@@ -69,6 +70,13 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
     await authApi.register(payload);
   }, []);
 
+  const completeOAuthLogin = useCallback(async (code: string) => {
+    const auth = await authApi.exchangeOAuthCode(code);
+    setTokens(auth.accessToken, auth.refreshToken);
+    const me = await authApi.me();
+    setUser(me);
+  }, []);
+
   const logout = useCallback(() => {
     clearTokens();
     setUser(null);
@@ -77,7 +85,7 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
   }, [router]);
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, register, logout, refreshUser: loadUser }}>
+    <AuthContext.Provider value={{ user, isLoading, login, register, completeOAuthLogin, logout, refreshUser: loadUser }}>
       {children}
     </AuthContext.Provider>
   );

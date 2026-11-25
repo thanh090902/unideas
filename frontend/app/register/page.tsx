@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { GraduationCap } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { OAuthButtons } from "@/components/OAuthButtons";
 import { apiErrorMessage } from "@/lib/axiosClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +30,7 @@ export default function RegisterPage() {
     setIsSubmitting(true);
     try {
       await register(form);
-      toast.success("Account created — please sign in");
+      toast.success("Account created — check your email to activate it before signing in", { duration: 6000 });
       router.push("/login");
     } catch (err) {
       toast.error(apiErrorMessage(err, "Registration failed"));
@@ -113,6 +114,10 @@ export default function RegisterPage() {
               {isSubmitting ? "Creating account..." : "Sign up"}
             </Button>
           </form>
+          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+            <div className="h-px flex-1 bg-border" /> OR <div className="h-px flex-1 bg-border" />
+          </div>
+          <OAuthButtons />
           <p className="mt-6 text-center text-sm text-muted-foreground">
             Already have an account?{" "}
             <Link href="/login" className="font-medium text-primary hover:underline">
