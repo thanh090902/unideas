@@ -115,7 +115,7 @@ class NotificationServiceImplTest {
         com.ThanhT.Final_project.entities.course.CourseCheerEntity cheer = new com.ThanhT.Final_project.entities.course.CourseCheerEntity();
         cheer.setCourse(course);
         cheer.setInstructor(instructor);
-        cheer.setMessage("Co len! 💪");
+        cheer.setMessage("Keep going! 💪");
 
         notificationService.notifyCheer(priorCommenter, cheer);
 

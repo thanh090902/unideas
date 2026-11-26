@@ -2,6 +2,7 @@ package com.ThanhT.Final_project.mq.cheer;
 
 import com.ThanhT.Final_project.entities.course.CourseCheerEntity;
 import com.ThanhT.Final_project.entities.enrollment.EnrollmentEntity;
+import com.ThanhT.Final_project.mail.EmailTemplateBuilder;
 import com.ThanhT.Final_project.repositories.course.CourseCheerRepository;
 import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
 import jakarta.transaction.Transactional;
@@ -9,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
@@ -21,9 +21,13 @@ public class CheerEmailListener {
     private final CourseCheerRepository courseCheerRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final JavaMailSender mailSender;
+    private final EmailTemplateBuilder emailTemplateBuilder;
 
     @Value("${app.urgency.mail-from}")
     private String mailFrom;
+
+    @Value("${app.frontend-base-url}")
+    private String frontendBaseUrl;
 
     @RabbitListener(queues = CheerMQConfig.QUEUE_CHEER_EMAIL)
     @Transactional
@@ -41,21 +45,19 @@ public class CheerEmailListener {
 
     private void sendCheerEmail(CourseCheerEntity cheer, EnrollmentEntity enrollment) {
         try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(mailFrom);
-            message.setTo(enrollment.getUser().getEmail());
-            message.setSubject("[Unideas] %s".formatted(cheer.getMessage()));
-            message.setText("""
-                    Giang vien %s gui loi dong vien toi ban trong khoa hoc "%s":
-
-                    %s
-
-                    Tiep tuc hoc tap that tot nhe!""".formatted(
-                    cheer.getInstructor().getFullName(),
-                    cheer.getCourse().getTitle(),
-                    cheer.getMessage()
-            ));
-            mailSender.send(message);
+            String courseUrl = "%s/courses/%s".formatted(frontendBaseUrl, cheer.getCourse().getUuid());
+            String body = """
+                    <p>Hi %s,</p>
+                    <p><strong>%s</strong> just sent you a word of encouragement in
+                    <strong>%s</strong>:</p>
+                    <p style="margin:20px 0;padding:16px 20px;background-color:#faf3e8;border-left:3px solid #e0984a;
+                    border-radius:4px;font-size:17px;">%s</p>
+                    <p>Keep up the great work &mdash; your instructor is rooting for you.</p>"""
+                    .formatted(enrollment.getUser().getFullName(), cheer.getInstructor().getFullName(),
+                            cheer.getCourse().getTitle(), cheer.getMessage());
+            emailTemplateBuilder.send(mailSender, mailFrom, enrollment.getUser().getEmail(),
+                    "%s sent you some encouragement".formatted(cheer.getInstructor().getFullName()),
+                    "You've got a cheer!", body, "Continue learning", courseUrl);
         } catch (Exception e) {
             // 1 dia chi mail loi (vd chua cau hinh SMTP that) khong duoc lam dung ca vong gui cho
             // nhung hoc vien con lai - log lai va tiep tuc, giong UrgencyServiceImpl.sendEscalationEmail.

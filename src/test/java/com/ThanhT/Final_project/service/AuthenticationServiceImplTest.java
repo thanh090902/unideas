@@ -11,6 +11,7 @@ import com.ThanhT.Final_project.entities.auth.UserEntity;
 import com.ThanhT.Final_project.enums.UserRole;
 import com.ThanhT.Final_project.exception.AppException;
 import com.ThanhT.Final_project.exception.ErrorCode;
+import com.ThanhT.Final_project.mail.EmailTemplateBuilder;
 import com.ThanhT.Final_project.mappers.UserMapper;
 import com.ThanhT.Final_project.repositories.auth.EmailVerificationTokenRepository;
 import com.ThanhT.Final_project.repositories.auth.RefreshTokenRepository;
@@ -50,6 +51,8 @@ class AuthenticationServiceImplTest {
     JwtService jwtService;
     @Mock
     JavaMailSender mailSender;
+    @Mock
+    EmailTemplateBuilder emailTemplateBuilder;
 
     @InjectMocks
     AuthenticationServiceImpl authenticationService;
@@ -71,7 +74,7 @@ class AuthenticationServiceImplTest {
         verify(userRepository).save(argThat(u ->
                 u.getPasswordHash().equals("hashed") && u.getRole() == UserRole.STUDENT && !u.getActive()));
         verify(emailVerificationTokenRepository).save(any(EmailVerificationTokenEntity.class));
-        verify(mailSender).send(any(org.springframework.mail.SimpleMailMessage.class));
+        verify(emailTemplateBuilder).send(eq(mailSender), any(), eq(request.email()), any(), any(), any(), any(), any());
     }
 
     @Test

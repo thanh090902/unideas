@@ -12,6 +12,7 @@ import com.ThanhT.Final_project.entities.auth.UserEntity;
 import com.ThanhT.Final_project.enums.UserRole;
 import com.ThanhT.Final_project.exception.AppException;
 import com.ThanhT.Final_project.exception.ErrorCode;
+import com.ThanhT.Final_project.mail.EmailTemplateBuilder;
 import com.ThanhT.Final_project.mappers.UserMapper;
 import com.ThanhT.Final_project.repositories.auth.EmailVerificationTokenRepository;
 import com.ThanhT.Final_project.repositories.auth.RefreshTokenRepository;
@@ -24,7 +25,6 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -47,6 +47,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     UserMapper userMapper;
     JwtService jwtService;
     JavaMailSender mailSender;
+    EmailTemplateBuilder emailTemplateBuilder;
 
     @Value("${app.urgency.mail-from}")
     @NonFinal
@@ -197,20 +198,16 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         String verifyUrl = "%s/verify-email?token=%s".formatted(frontendBaseUrl, verification.getToken());
 
         try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(mailFrom);
-            message.setTo(user.getEmail());
-            message.setSubject("[Unideas] Activate your account");
-            message.setText("""
-                    Welcome to Unideas, %s!
-
-                    Click the link below to activate your account:
-                    %s
-
-                    This link expires in %d hours.""".formatted(
-                    user.getFullName(), verifyUrl, EMAIL_VERIFICATION_TTL_HOURS
-            ));
-            mailSender.send(message);
+            String body = """
+                    <p>Hi %s,</p>
+                    <p>Thanks for signing up for Unideas. You're one step away from full access to our
+                    course catalogue, lecture progress tracking, and certificates of completion.</p>
+                    <p>Please confirm this is your email address by activating your account below.
+                    This link will expire in %d hours.</p>"""
+                    .formatted(user.getFullName(), EMAIL_VERIFICATION_TTL_HOURS);
+            emailTemplateBuilder.send(mailSender, mailFrom, user.getEmail(),
+                    "Activate your Unideas account",
+                    "Confirm your email address", body, "Activate my account", verifyUrl);
         } catch (Exception e) {
             // Khong de loi SMTP (vd chua cau hinh that o local) lam dung ca luong dang ky - log lai
             // va tiep tuc, giong tinh than fail-gracefully da dung cho UrgencyServiceImpl/CheerEmailListener.
