@@ -8,6 +8,10 @@ public record CommentResponse(
         UUID authorUuid,
         String authorName,
         String content,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        Boolean isInstructorAuthor,
+        Boolean isAdminAuthor,
+        ReactionSummaryResponse reactionSummary,
+        UUID parentCommentUuid
 ) {
 }

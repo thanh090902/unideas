@@ -3,7 +3,7 @@
 import { useEffect, useState, use as usePromise } from "react";
 import toast from "react-hot-toast";
 import Link from "next/link";
-import { UploadCloud, Loader2, Film, Rocket, HelpCircle, Pencil, Trash2, Check, X, ImageIcon, GraduationCap, BarChart3, MessagesSquare } from "lucide-react";
+import { UploadCloud, Loader2, Film, Rocket, HelpCircle, Pencil, Trash2, Check, X, ImageIcon, GraduationCap, BarChart3, MessagesSquare, PartyPopper } from "lucide-react";
 import { coursesApi } from "@/lib/api/courses";
 import { categoriesApi } from "@/lib/api/categories";
 import { videosApi } from "@/lib/api/videos";
@@ -40,6 +40,7 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
   const [strictProgressEnabled, setStrictProgressEnabled] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [isCheering, setIsCheering] = useState(false);
   const [isUploadingThumbnail, setIsUploadingThumbnail] = useState(false);
 
   const [newVideoTitle, setNewVideoTitle] = useState("");
@@ -118,6 +119,18 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
       toast.error(apiErrorMessage(err, "Could not publish course"));
     } finally {
       setIsPublishing(false);
+    }
+  }
+
+  async function handleCheer() {
+    setIsCheering(true);
+    try {
+      await coursesApi.cheer(uuid);
+      toast.success("Cheer sent to every enrolled student!");
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Could not send cheer"));
+    } finally {
+      setIsCheering(false);
     }
   }
 
@@ -231,6 +244,10 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button type="button" variant="outline" onClick={handleCheer} disabled={isCheering}>
+            {isCheering ? <Loader2 className="size-4 animate-spin" /> : <PartyPopper className="size-4" />}
+            Cheer students
+          </Button>
           <Link href={`/courses/${uuid}/discussion`}>
             <Button type="button" variant="outline">
               <MessagesSquare className="size-4" /> Discussion

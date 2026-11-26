@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ShoppingCart, LayoutDashboard, GraduationCap, ClipboardList, ShieldCheck, LogOut, ChevronDown, UserCircle, Award, BellRing } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { Button } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { useAuth } from "@/components/AuthProvider";
@@ -67,6 +68,8 @@ export function Navbar() {
               </Button>
             </Link>
           )}
+
+          {user && <NotificationBell />}
 
           {isLoading ? null : user ? (
             <div className="relative" ref={menuRef}>

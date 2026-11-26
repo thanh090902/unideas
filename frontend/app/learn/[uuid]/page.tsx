@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { QuizPanel } from "@/components/QuizPanel";
 import { VideoPlayer } from "@/components/VideoPlayer";
+import { RateCourseForm } from "@/components/course/RateCourseForm";
 import { cn, formatDuration } from "@/lib/utils";
 import type { CourseVideoResponse, QuizResponse } from "@/lib/types";
 
@@ -42,6 +43,7 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
   const [justFinishedIds, setJustFinishedIds] = useState<Set<number>>(new Set());
   const [quiz, setQuiz] = useState<QuizResponse | null>(null);
   const [quizState, setQuizState] = useState<"hidden" | "loading" | "required" | "shown" | "none">("hidden");
+  const [isCourseCompleted, setIsCourseCompleted] = useState(false);
 
   const lastReportedSecond = useRef(0);
   const wasCompleted = useRef(false);
@@ -64,6 +66,7 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
         if (myEnrollment) {
           setProgressPercent(myEnrollment.progressPercent);
           wasCompleted.current = !!myEnrollment.completedAt;
+          setIsCourseCompleted(!!myEnrollment.completedAt);
         }
       })
       .catch((err) => {
@@ -119,6 +122,7 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
       setProgressPercent(enrollment.progressPercent);
       if (enrollment.completedAt && !wasCompleted.current) {
         wasCompleted.current = true;
+        setIsCourseCompleted(true);
         toast.success("🎉 Congratulations! You've completed this course.", { duration: 5000 });
       }
     } catch {
@@ -281,6 +285,8 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
             </p>
           )}
         </div>
+
+        {isCourseCompleted && <RateCourseForm courseUuid={uuid} />}
 
         <div className="overflow-hidden rounded-xl border border-border">
           <p className="border-b border-border bg-muted px-4 py-2.5 text-sm font-semibold">

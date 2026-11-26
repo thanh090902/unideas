@@ -3,6 +3,8 @@ package com.ThanhT.Final_project.service.implementation;
 import com.ThanhT.Final_project.config.CurrentUserProvider;
 import com.ThanhT.Final_project.dto.request.CommentCreateRequest;
 import com.ThanhT.Final_project.dto.response.CommentResponse;
+import com.ThanhT.Final_project.dto.response.DiscussionEventMessage;
+import com.ThanhT.Final_project.dto.response.ReactionSummaryResponse;
 import com.ThanhT.Final_project.entities.auth.UserEntity;
 import com.ThanhT.Final_project.entities.discussion.CoursePostEntity;
 import com.ThanhT.Final_project.entities.discussion.PostCommentEntity;
@@ -11,14 +13,18 @@ import com.ThanhT.Final_project.exception.ErrorCode;
 import com.ThanhT.Final_project.mappers.CommentMapper;
 import com.ThanhT.Final_project.repositories.discussion.CoursePostRepository;
 import com.ThanhT.Final_project.repositories.discussion.PostCommentRepository;
+import com.ThanhT.Final_project.service.interfaces.NotificationService;
 import com.ThanhT.Final_project.service.interfaces.PostCommentService;
+import com.ThanhT.Final_project.service.interfaces.ReactionService;
 import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -30,6 +36,11 @@ public class PostCommentServiceImpl implements PostCommentService {
     PostCommentRepository postCommentRepository;
     CommentMapper commentMapper;
     CurrentUserProvider currentUserProvider;
+    ReactionService reactionService;
+    SimpMessagingTemplate messagingTemplate;
+    NotificationService notificationService;
+
+    private static final ReactionSummaryResponse EMPTY_REACTIONS = new ReactionSummaryResponse(0, Map.of(), null);
 
     // ================= CREATE =================
     @Override
@@ -43,9 +54,31 @@ public class PostCommentServiceImpl implements PostCommentService {
         comment.setPost(post);
         comment.setAuthor(currentUser);
         comment.setContent(request.content());
+
+        if (request.parentCommentUuid() != null) {
+            PostCommentEntity parent = postCommentRepository.findByUuid(request.parentCommentUuid())
+                    .orElseThrow(() -> new AppException(ErrorCode.COMMENT_NOT_FOUND));
+            if (!parent.getPost().getId().equals(post.getId())) {
+                throw new AppException(ErrorCode.COMMENT_NOT_FOUND);
+            }
+            if (parent.getParentComment() != null) {
+                // Chi cho reply vao comment top-level - reply-vao-reply bi tu choi ngay o server,
+                // khong chi an di tren UI (dung 1 cap, xem Module 05).
+                throw new AppException(ErrorCode.REPLY_TO_REPLY_NOT_ALLOWED);
+            }
+            comment.setParentComment(parent);
+        }
+
         postCommentRepository.save(comment);
 
-        return commentMapper.toResponse(comment);
+        messagingTemplate.convertAndSend(
+                "/topic/course.%s.discussion".formatted(post.getCourse().getUuid()),
+                new DiscussionEventMessage(DiscussionEventMessage.COMMENT_CREATED, post.getUuid(), comment.getUuid())
+        );
+        notificationService.notifyNewComment(comment);
+
+        // Comment moi tao chac chan chua co reaction nao - khoi can truy van.
+        return commentMapper.toResponse(comment, EMPTY_REACTIONS);
     }
 
     // ================= LIST =================
@@ -53,8 +86,13 @@ public class PostCommentServiceImpl implements PostCommentService {
     @Transactional
     public List<CommentResponse> list(UUID postUuid) {
         CoursePostEntity post = findPost(postUuid);
-        return postCommentRepository.findByPost_IdOrderByCreatedAtAsc(post.getId()).stream()
-                .map(commentMapper::toResponse)
+        List<PostCommentEntity> comments = postCommentRepository.findByPost_IdOrderByCreatedAtAsc(post.getId());
+
+        Map<Long, ReactionSummaryResponse> reactionsByCommentId = reactionService.summarizeForComments(
+                comments.stream().map(PostCommentEntity::getId).toList());
+
+        return comments.stream()
+                .map(comment -> commentMapper.toResponse(comment, reactionsByCommentId.get(comment.getId())))
                 .toList();
     }
 

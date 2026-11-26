@@ -4,6 +4,7 @@ import com.ThanhT.Final_project.dto.ApiResponse;
 import com.ThanhT.Final_project.dto.request.LoginRequest;
 import com.ThanhT.Final_project.dto.request.RefreshRequest;
 import com.ThanhT.Final_project.dto.request.RegisterRequest;
+import com.ThanhT.Final_project.dto.request.VerifyEmailRequest;
 import com.ThanhT.Final_project.dto.request.Web3NonceRequest;
 import com.ThanhT.Final_project.dto.request.Web3VerifyRequest;
 import com.ThanhT.Final_project.dto.request.WalletLinkNonceRequest;
@@ -39,6 +40,21 @@ public class AuthenticationController {
         return ApiResponse.<UserResponse>builder()
                 .result(authenticationService.register(request))
                 .message("Register successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= VERIFY EMAIL (public) =================
+    @PostMapping("/verify-email")
+    public ApiResponse<Void> verifyEmail(
+            @RequestBody @Valid VerifyEmailRequest request,
+            HttpServletRequest http
+    ) {
+        authenticationService.verifyEmail(request.token());
+
+        return ApiResponse.<Void>builder()
+                .message("Account activated successfully")
                 .path(http.getRequestURI())
                 .timestamp(System.currentTimeMillis())
                 .build();

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { GraduationCap } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { OAuthButtons } from "@/components/OAuthButtons";
 import { apiErrorMessage } from "@/lib/axiosClient";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -90,6 +91,10 @@ function LoginForm() {
               {isSubmitting ? "Signing in..." : "Log in"}
             </Button>
           </form>
+          <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+            <div className="h-px flex-1 bg-border" /> OR <div className="h-px flex-1 bg-border" />
+          </div>
+          <OAuthButtons />
           <p className="mt-6 text-center text-sm text-muted-foreground">
             Don&apos;t have an account?{" "}
             <Link href="/register" className="font-medium text-primary hover:underline">

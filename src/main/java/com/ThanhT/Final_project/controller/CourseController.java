@@ -7,6 +7,7 @@ import com.ThanhT.Final_project.dto.response.CourseDetailResponse;
 import com.ThanhT.Final_project.dto.response.CourseSummaryResponse;
 import com.ThanhT.Final_project.dto.response.PageResponse;
 import com.ThanhT.Final_project.dto.response.ThumbnailPresignResponse;
+import com.ThanhT.Final_project.service.interfaces.CheerService;
 import com.ThanhT.Final_project.service.interfaces.CourseService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -26,6 +27,7 @@ import java.util.UUID;
 public class CourseController {
 
     CourseService courseService;
+    CheerService cheerService;
 
     // ================= SEARCH =================
     @GetMapping
@@ -141,6 +143,19 @@ public class CourseController {
         return ApiResponse.<CourseSummaryResponse>builder()
                 .result(courseService.publish(uuid))
                 .message("Publish course successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= CHEER (co vu toan bo hoc vien da enroll) =================
+    @PostMapping("/{uuid}/cheer")
+    @PreAuthorize("hasAnyAuthority('ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
+    public ApiResponse<Void> cheer(@PathVariable UUID uuid, HttpServletRequest http) {
+        cheerService.cheer(uuid);
+
+        return ApiResponse.<Void>builder()
+                .message("Cheer sent successfully")
                 .path(http.getRequestURI())
                 .timestamp(System.currentTimeMillis())
                 .build();
