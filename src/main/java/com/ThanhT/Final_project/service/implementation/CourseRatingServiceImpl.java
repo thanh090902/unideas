@@ -92,14 +92,20 @@ public class CourseRatingServiceImpl implements CourseRatingService {
     }
 
     // ================= LIST (public, phan trang - hien review tren trang khoa hoc) =================
+    // @Transactional: RatingMapper doc entity.getUser() (FetchType.LAZY) - khong co transaction bao
+    // quanh, Hibernate session dong ngay sau khi repository tra ve ket qua, truy cap lazy field sau
+    // do nem LazyInitializationException (bug thuc te phat hien khi test production - xem 6.4/TESTING.md).
     @Override
+    @Transactional
     public Page<RatingResponse> listRatings(UUID courseUuid, int page, int size) {
         return courseRatingRepository.findByCourse_UuidOrderByCreatedAtDesc(courseUuid, PageRequest.of(page, size))
                 .map(ratingMapper::toResponse);
     }
 
     // ================= MY RATING (de frontend biet hien form tao moi hay sua) =================
+    // @Transactional: cung ly do nhu listRatings - RatingMapper truy cap entity.getUser() lazy.
     @Override
+    @Transactional
     public RatingResponse getMyRating(UUID courseUuid) {
 
         CourseEntity course = courseRepository.findByUuid(courseUuid)
