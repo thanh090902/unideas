@@ -30,6 +30,8 @@ import java.util.regex.Pattern;
 public class StompAuthChannelInterceptor implements ChannelInterceptor {
 
     private static final Pattern URGENT_TOPIC_PATTERN = Pattern.compile("^/topic/instructor\\.([0-9a-fA-F-]{36})\\.urgent$");
+    private static final Pattern COURSE_DISCUSSION_TOPIC_PATTERN = Pattern.compile("^/topic/course\\.([0-9a-fA-F-]{36})\\.discussion$");
+    private static final Pattern USER_NOTIFICATIONS_TOPIC_PATTERN = Pattern.compile("^/topic/user\\.([0-9a-fA-F-]{36})\\.notifications$");
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
@@ -75,23 +77,64 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
         String destination = accessor.getDestination();
         if (destination == null) return;
 
-        Matcher matcher = URGENT_TOPIC_PATTERN.matcher(destination);
-        if (!matcher.matches()) return; // topic khac - khong ap dung rule nay
+        Matcher urgentMatcher = URGENT_TOPIC_PATTERN.matcher(destination);
+        if (urgentMatcher.matches()) {
+            handleUrgentTopicSubscribe(accessor, urgentMatcher.group(1));
+            return;
+        }
 
-        String instructorUuid = matcher.group(1);
+        Matcher discussionMatcher = COURSE_DISCUSSION_TOPIC_PATTERN.matcher(destination);
+        if (discussionMatcher.matches()) {
+            handleDiscussionTopicSubscribe(accessor, discussionMatcher.group(1));
+            return;
+        }
 
+        Matcher notificationsMatcher = USER_NOTIFICATIONS_TOPIC_PATTERN.matcher(destination);
+        if (notificationsMatcher.matches()) {
+            handleUserNotificationsTopicSubscribe(accessor, notificationsMatcher.group(1));
+            return;
+        }
+
+        // topic khac - khong ap dung rule nao o day
+    }
+
+    private void handleUrgentTopicSubscribe(StompHeaderAccessor accessor, String instructorUuid) {
+        UserEntity currentUser = requireAuthenticatedUser(accessor);
+
+        boolean allowed = currentUser.getRole() == UserRole.ADMIN
+                || currentUser.getUuid().toString().equals(instructorUuid);
+
+        if (!allowed) {
+            throw new org.springframework.messaging.MessagingException("Not allowed to subscribe to this topic");
+        }
+    }
+
+    // Discussion la cong dong mo cho ca khoa hoc - bat ky ai da dang nhap deu duoc nghe (da xac thuc
+    // o handleConnect roi), khong con gioi han theo enrollment/chu khoa nhu truoc nua.
+    private void handleDiscussionTopicSubscribe(StompHeaderAccessor accessor, String courseUuid) {
+        requireAuthenticatedUser(accessor);
+    }
+
+    // Thong bao ca nhan - chi chinh chu (theo UUID trong topic) hoac ADMIN duoc nghe, tranh user A
+    // doan UUID cua user B de nghe len thong bao cua nguoi khac.
+    private void handleUserNotificationsTopicSubscribe(StompHeaderAccessor accessor, String userUuid) {
+        UserEntity currentUser = requireAuthenticatedUser(accessor);
+
+        boolean allowed = currentUser.getRole() == UserRole.ADMIN
+                || currentUser.getUuid().toString().equals(userUuid);
+
+        if (!allowed) {
+            throw new org.springframework.messaging.MessagingException("Not allowed to subscribe to this topic");
+        }
+    }
+
+    private UserEntity requireAuthenticatedUser(StompHeaderAccessor accessor) {
         if (accessor.getUser() == null) {
             throw new org.springframework.messaging.MessagingException("Unauthenticated subscribe");
         }
 
         String username = accessor.getUser().getName();
-        UserEntity currentUser = userRepository.findByUsername(username).orElse(null);
-
-        boolean allowed = currentUser != null
-                && (currentUser.getRole() == UserRole.ADMIN || currentUser.getUuid().toString().equals(instructorUuid));
-
-        if (!allowed) {
-            throw new org.springframework.messaging.MessagingException("Not allowed to subscribe to this topic");
-        }
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new org.springframework.messaging.MessagingException("Unauthenticated subscribe"));
     }
 }

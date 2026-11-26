@@ -5,12 +5,15 @@ import com.ThanhT.Final_project.dto.request.LoginRequest;
 import com.ThanhT.Final_project.dto.request.RegisterRequest;
 import com.ThanhT.Final_project.dto.response.AuthResponse;
 import com.ThanhT.Final_project.dto.response.UserResponse;
+import com.ThanhT.Final_project.entities.auth.EmailVerificationTokenEntity;
 import com.ThanhT.Final_project.entities.auth.RefreshTokenEntity;
 import com.ThanhT.Final_project.entities.auth.UserEntity;
 import com.ThanhT.Final_project.enums.UserRole;
 import com.ThanhT.Final_project.exception.AppException;
 import com.ThanhT.Final_project.exception.ErrorCode;
+import com.ThanhT.Final_project.mail.EmailTemplateBuilder;
 import com.ThanhT.Final_project.mappers.UserMapper;
+import com.ThanhT.Final_project.repositories.auth.EmailVerificationTokenRepository;
 import com.ThanhT.Final_project.repositories.auth.RefreshTokenRepository;
 import com.ThanhT.Final_project.repositories.auth.UserRepository;
 import com.ThanhT.Final_project.service.implementation.AuthenticationServiceImpl;
@@ -19,10 +22,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -39,9 +44,15 @@ class AuthenticationServiceImplTest {
     @Mock
     RefreshTokenRepository refreshTokenRepository;
     @Mock
+    EmailVerificationTokenRepository emailVerificationTokenRepository;
+    @Mock
     UserMapper userMapper;
     @Mock
     JwtService jwtService;
+    @Mock
+    JavaMailSender mailSender;
+    @Mock
+    EmailTemplateBuilder emailTemplateBuilder;
 
     @InjectMocks
     AuthenticationServiceImpl authenticationService;
@@ -61,7 +72,9 @@ class AuthenticationServiceImplTest {
 
         assertThat(response.role()).isEqualTo(UserRole.STUDENT);
         verify(userRepository).save(argThat(u ->
-                u.getPasswordHash().equals("hashed") && u.getRole() == UserRole.STUDENT));
+                u.getPasswordHash().equals("hashed") && u.getRole() == UserRole.STUDENT && !u.getActive()));
+        verify(emailVerificationTokenRepository).save(any(EmailVerificationTokenEntity.class));
+        verify(emailTemplateBuilder).send(eq(mailSender), any(), eq(request.email()), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -110,6 +123,96 @@ class AuthenticationServiceImplTest {
         assertThatThrownBy(() -> authenticationService.login(request))
                 .isInstanceOf(AppException.class)
                 .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.WRONG_PASSWORD));
+    }
+
+    @Test
+    void login_throwsAccountNotVerified_whenUserHasNotActivatedEmail() {
+        LoginRequest request = new LoginRequest("newstudent", "password123");
+
+        UserEntity user = new UserEntity();
+        user.setUsername("newstudent");
+        user.setPasswordHash("hashed");
+        user.setActive(false);
+
+        when(userRepository.findByUsername("newstudent")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("password123", "hashed")).thenReturn(true);
+
+        assertThatThrownBy(() -> authenticationService.login(request))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.ACCOUNT_NOT_VERIFIED));
+
+        verify(refreshTokenRepository, never()).save(any());
+    }
+
+    @Test
+    void verifyEmail_activatesUser_andMarksTokenUsed_whenTokenIsValid() {
+        UUID token = UUID.randomUUID();
+        UserEntity user = new UserEntity();
+        user.setActive(false);
+
+        EmailVerificationTokenEntity verification = new EmailVerificationTokenEntity();
+        verification.setToken(token);
+        verification.setUser(user);
+        verification.setExpiresAt(LocalDateTime.now().plusHours(1));
+
+        when(emailVerificationTokenRepository.findByToken(token)).thenReturn(Optional.of(verification));
+
+        authenticationService.verifyEmail(token.toString());
+
+        assertThat(user.getActive()).isTrue();
+        assertThat(verification.getUsedAt()).isNotNull();
+        verify(userRepository).save(user);
+        verify(emailVerificationTokenRepository).save(verification);
+    }
+
+    @Test
+    void verifyEmail_throws_whenTokenExpired() {
+        UUID token = UUID.randomUUID();
+        EmailVerificationTokenEntity verification = new EmailVerificationTokenEntity();
+        verification.setToken(token);
+        verification.setUser(new UserEntity());
+        verification.setExpiresAt(LocalDateTime.now().minusMinutes(1));
+
+        when(emailVerificationTokenRepository.findByToken(token)).thenReturn(Optional.of(verification));
+
+        assertThatThrownBy(() -> authenticationService.verifyEmail(token.toString()))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.VERIFICATION_TOKEN_INVALID));
+    }
+
+    @Test
+    void verifyEmail_throws_whenTokenAlreadyUsed() {
+        UUID token = UUID.randomUUID();
+        EmailVerificationTokenEntity verification = new EmailVerificationTokenEntity();
+        verification.setToken(token);
+        verification.setUser(new UserEntity());
+        verification.setExpiresAt(LocalDateTime.now().plusHours(1));
+        verification.setUsedAt(LocalDateTime.now().minusMinutes(5));
+
+        when(emailVerificationTokenRepository.findByToken(token)).thenReturn(Optional.of(verification));
+
+        assertThatThrownBy(() -> authenticationService.verifyEmail(token.toString()))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.VERIFICATION_TOKEN_INVALID));
+    }
+
+    @Test
+    void verifyEmail_throws_whenTokenDoesNotExist() {
+        UUID token = UUID.randomUUID();
+        when(emailVerificationTokenRepository.findByToken(token)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authenticationService.verifyEmail(token.toString()))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.VERIFICATION_TOKEN_INVALID));
+    }
+
+    @Test
+    void verifyEmail_throws_whenTokenIsNotAValidUuid() {
+        assertThatThrownBy(() -> authenticationService.verifyEmail("not-a-uuid"))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.VERIFICATION_TOKEN_INVALID));
+
+        verifyNoInteractions(emailVerificationTokenRepository);
     }
 
     @Test

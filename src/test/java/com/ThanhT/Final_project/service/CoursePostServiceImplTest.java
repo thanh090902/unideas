@@ -18,19 +18,24 @@ import com.ThanhT.Final_project.repositories.discussion.CoursePostRepository;
 import com.ThanhT.Final_project.repositories.urgency.UrgencyEscalationRepository;
 import com.ThanhT.Final_project.service.implementation.CoursePostServiceImpl;
 import com.ThanhT.Final_project.service.interfaces.AiModerationService;
+import com.ThanhT.Final_project.service.interfaces.NotificationService;
+import com.ThanhT.Final_project.service.interfaces.ReactionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -48,6 +53,12 @@ class CoursePostServiceImplTest {
     UrgencyEventProducer urgencyEventProducer;
     @Mock
     CurrentUserProvider currentUserProvider;
+    @Mock
+    ReactionService reactionService;
+    @Mock
+    SimpMessagingTemplate messagingTemplate;
+    @Mock
+    NotificationService notificationService;
 
     PostMapper postMapper = new PostMapper();
 
@@ -62,7 +73,8 @@ class CoursePostServiceImplTest {
     void setUp() {
         coursePostService = new CoursePostServiceImpl(
                 courseRepository, coursePostRepository, urgencyEscalationRepository,
-                aiModerationService, urgencyEventProducer, postMapper, currentUserProvider
+                aiModerationService, urgencyEventProducer, postMapper, currentUserProvider, reactionService,
+                messagingTemplate, notificationService
         );
         // sla-minutes doc qua @Value, khong co Spring context trong unit test nen set truc tiep bang reflection
         setSlaMinutes(coursePostService, 120);
@@ -112,6 +124,8 @@ class CoursePostServiceImplTest {
         verify(coursePostRepository).save(any(CoursePostEntity.class));
         verify(urgencyEscalationRepository, never()).save(any());
         verify(urgencyEventProducer, never()).publishUrgentDetected(any());
+        verify(messagingTemplate).convertAndSend(eq("/topic/course.%s.discussion".formatted(courseUuid)), any(Object.class));
+        verify(notificationService).notifyNewPost(any(CoursePostEntity.class));
     }
 
     @Test
@@ -156,11 +170,63 @@ class CoursePostServiceImplTest {
     }
 
     @Test
+    void create_marksInstructorAuthor_whenCurrentUserIsCourseInstructor() {
+        when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
+        when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
+        when(aiModerationService.moderate("bai cua giang vien"))
+                .thenReturn(new AiModerationService.ModerationResult(true));
+        when(aiModerationService.detectUrgency("bai cua giang vien"))
+                .thenReturn(new AiModerationService.UrgencyResult(false, null));
+
+        PostResponse response = coursePostService.create(courseUuid, new PostCreateRequest("bai cua giang vien"));
+
+        assertThat(response.isInstructorAuthor()).isTrue();
+        assertThat(response.isAdminAuthor()).isFalse();
+    }
+
+    @Test
+    void create_marksAdminAuthor_whenCurrentUserIsAdmin() {
+        UserEntity admin = new UserEntity();
+        admin.setId(3L);
+        admin.setUuid(UUID.randomUUID());
+        admin.setRole(UserRole.ADMIN);
+        admin.setFullName("Admin C");
+
+        when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
+        when(currentUserProvider.getCurrentUser()).thenReturn(admin);
+        when(aiModerationService.moderate("bai cua admin"))
+                .thenReturn(new AiModerationService.ModerationResult(true));
+        when(aiModerationService.detectUrgency("bai cua admin"))
+                .thenReturn(new AiModerationService.UrgencyResult(false, null));
+
+        PostResponse response = coursePostService.create(courseUuid, new PostCreateRequest("bai cua admin"));
+
+        assertThat(response.isAdminAuthor()).isTrue();
+        assertThat(response.isInstructorAuthor()).isFalse();
+    }
+
+    @Test
+    void create_noBadges_whenCurrentUserIsPlainStudent() {
+        when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
+        when(currentUserProvider.getCurrentUser()).thenReturn(student);
+        when(aiModerationService.moderate("bai cua sinh vien"))
+                .thenReturn(new AiModerationService.ModerationResult(true));
+        when(aiModerationService.detectUrgency("bai cua sinh vien"))
+                .thenReturn(new AiModerationService.UrgencyResult(false, null));
+
+        PostResponse response = coursePostService.create(courseUuid, new PostCreateRequest("bai cua sinh vien"));
+
+        assertThat(response.isInstructorAuthor()).isFalse();
+        assertThat(response.isAdminAuthor()).isFalse();
+    }
+
+    @Test
     void list_returnsOnlyApproved_whenCallerIsNotOwnerOrAdmin() {
         when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
         when(currentUserProvider.getCurrentUser()).thenReturn(student);
         when(coursePostRepository.findByCourse_IdAndStatusOrderByCreatedAtDesc(10L, PostStatus.APPROVED))
                 .thenReturn(List.of(approvedPost()));
+        when(reactionService.summarizeForPosts(anyList())).thenReturn(Map.of());
 
         List<PostResponse> result = coursePostService.list(courseUuid);
 
@@ -174,6 +240,7 @@ class CoursePostServiceImplTest {
         when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
         when(coursePostRepository.findByCourse_IdOrderByCreatedAtDesc(10L))
                 .thenReturn(List.of(approvedPost(), rejectedPost()));
+        when(reactionService.summarizeForPosts(anyList())).thenReturn(Map.of());
 
         List<PostResponse> result = coursePostService.list(courseUuid);
 
@@ -187,12 +254,14 @@ class CoursePostServiceImplTest {
         post.setUuid(postUuid);
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
         when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
+        when(reactionService.summarizeForPosts(anyList())).thenReturn(Map.of());
 
         PostResponse response = coursePostService.moderate(postUuid,
                 new PostModerateRequest(PostModerateRequest.ModerationDecision.REJECT));
 
         assertThat(response.status()).isEqualTo(PostStatus.REJECTED);
         verify(coursePostRepository).save(post);
+        verify(messagingTemplate).convertAndSend(eq("/topic/course.%s.discussion".formatted(courseUuid)), any(Object.class));
     }
 
     @Test

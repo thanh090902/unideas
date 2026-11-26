@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: unideas-revise-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: unideas_revise
+      POSTGRES_USER: unideas
+      POSTGRES_PASSWORD: unideas
+    ports:
+      - "5433:5432" # port rieng 5433 - khong dung port 5432 cua project goc, chay song song duoc
+    volumes:
+      - unideas-revise-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unideas -d unideas_revise"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  unideas-revise-postgres-data:

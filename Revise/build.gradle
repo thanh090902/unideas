@@ -1,0 +1,69 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.1.2'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+description = 'Revise'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    jjwtVersion = '0.12.6'
+}
+
+dependencies {
+    // ================= CORE =================
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+
+    // ================= SECURITY =================
+    // Argon2PasswordEncoder (Spring Security) can dong bouncycastle lam provider thuat toan.
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.78.1'
+
+    // JWT: tu phat hanh + tu doc token, khong dung thu vien xac thuc ben thu 3.
+    implementation "io.jsonwebtoken:jjwt-api:${jjwtVersion}"
+    runtimeOnly "io.jsonwebtoken:jjwt-impl:${jjwtVersion}"
+    runtimeOnly "io.jsonwebtoken:jjwt-jackson:${jjwtVersion}"
+
+    // ================= DATABASE =================
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    runtimeOnly 'org.postgresql:postgresql'
+
+    // Flyway - schema co version, khong dung ddl-auto (xem CLAUDE.md muc 4).
+    // QUAN TRONG: tu Spring Boot 4.1.x, FlywayAutoConfiguration da duoc tach rieng khoi
+    // spring-boot-autoconfigure (module mono truoc day) thanh starter rieng - chi them
+    // flyway-core/flyway-database-postgresql KHONG CON DU, Flyway se khong tu chay luc
+    // app khoi dong (Hibernate validate schema truoc, bao "missing table" vi Flyway chua
+    // kip tao bang). Phat hien bang cach chay thu bootRun va doc stacktrace.
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+
+    // ================= VALIDATION =================
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+    // ================= LOMBOK =================
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    testCompileOnly 'org.projectlombok:lombok'
+    testAnnotationProcessor 'org.projectlombok:lombok'
+
+    // ================= TEST =================
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.security:spring-security-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}

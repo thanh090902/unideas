@@ -48,4 +48,6 @@ export const coursesApi = {
 
   completeThumbnail: (uuid: string) =>
     unwrap(axiosClient.patch<ApiResponse<CourseSummaryResponse>>(`/courses/${uuid}/thumbnail/complete`)),
+
+  cheer: (uuid: string) => unwrap(axiosClient.post<ApiResponse<void>>(`/courses/${uuid}/cheer`)),
 };

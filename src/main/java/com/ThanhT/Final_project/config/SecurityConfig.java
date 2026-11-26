@@ -39,10 +39,14 @@ public class SecurityConfig {
 
     private static final String[] PUBLIC = {
             "/auth/register",
+            "/auth/verify-email",
             "/auth/login",
             "/auth/refresh",
             "/auth/web3/nonce",
             "/auth/web3/verify",
+            "/auth/oauth2/*/start",
+            "/auth/oauth2/*/callback",
+            "/auth/oauth2/exchange",
             "/payments/webhook/stripe",
             "/swagger-ui/**",
             "/v3/api-docs/**",
@@ -56,6 +60,8 @@ public class SecurityConfig {
     private static final String[] PUBLIC_GET = {
             "/courses",
             "/courses/*",
+            "/courses/*/ratings",
+            "/courses/*/ratings/summary",
             "/categories",
             "/users/instructors",
             "/certificates/verify"

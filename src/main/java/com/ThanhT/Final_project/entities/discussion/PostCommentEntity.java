@@ -44,6 +44,12 @@ public class PostCommentEntity {
     @Column(nullable = false, columnDefinition = "text")
     private String content;
 
+    // null = comment cap 0 (top-level). Khac null = reply cap 1 - PostCommentServiceImpl.create()
+    // tu choi gan parent cho 1 comment da co parent roi (khong cho reply-vao-reply, xem Module 05).
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_comment_id")
+    private PostCommentEntity parentComment;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 }

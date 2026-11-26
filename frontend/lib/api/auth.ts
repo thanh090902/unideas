@@ -24,4 +24,10 @@ export const authApi = {
     unwrap(axiosClient.post<ApiResponse<void>>("/auth/logout", { refreshToken })),
 
   me: () => unwrap(axiosClient.get<ApiResponse<UserResponse>>("/auth/me")),
+
+  verifyEmail: (token: string) =>
+    unwrap(axiosClient.post<ApiResponse<void>>("/auth/verify-email", { token })),
+
+  exchangeOAuthCode: (code: string) =>
+    unwrap(axiosClient.post<ApiResponse<AuthResponse>>("/auth/oauth2/exchange", { code })),
 };

@@ -302,6 +302,13 @@ export type ExamAttemptSummaryResponse = {
 
 export type PostStatus = "PENDING" | "APPROVED" | "REJECTED";
 export type ModerationDecision = "APPROVE" | "REJECT";
+export type ReactionType = "LIKE" | "LOVE" | "HAHA" | "WOW" | "SAD" | "ANGRY";
+
+export type ReactionSummaryResponse = {
+  totalCount: number;
+  countsByType: Partial<Record<ReactionType, number>>;
+  myReaction: ReactionType | null;
+};
 
 export type PostResponse = {
   uuid: string;
@@ -312,6 +319,9 @@ export type PostResponse = {
   status: PostStatus;
   isUrgent: boolean;
   createdAt: string;
+  isInstructorAuthor: boolean;
+  isAdminAuthor: boolean;
+  reactionSummary: ReactionSummaryResponse;
 };
 
 export type CommentResponse = {
@@ -320,6 +330,10 @@ export type CommentResponse = {
   authorName: string;
   content: string;
   createdAt: string;
+  isInstructorAuthor: boolean;
+  isAdminAuthor: boolean;
+  reactionSummary: ReactionSummaryResponse;
+  parentCommentUuid: string | null;
 };
 
 export type UrgencyQueueItemResponse = {
@@ -340,6 +354,79 @@ export type UrgentAlertMessage = {
   courseUuid: string;
   courseTitle: string;
   postContentPreview: string;
+};
+
+export type DiscussionEventMessage = {
+  type: "POST_CREATED" | "POST_MODERATED" | "COMMENT_CREATED";
+  postUuid: string;
+  commentUuid: string | null;
+};
+
+export type NotificationType = "NEW_POST" | "NEW_COMMENT" | "POST_FLAGGED" | "CHEER";
+
+export type NotificationResponse = {
+  uuid: string;
+  type: NotificationType;
+  isUrgent: boolean;
+  previewText: string;
+  courseUuid: string;
+  courseTitle: string;
+  postUuid: string | null; // null cho thong bao khong gan voi 1 bai cu the (vd CHEER)
+  triggeredByName: string;
+  createdAt: string;
+  readAt: string | null;
+};
+
+export type UnreadCountResponse = {
+  count: number;
+};
+
+export type NotificationEventMessage = {
+  notificationUuid: string;
+  type: NotificationType;
+  isUrgent: boolean;
+  previewText: string;
+  courseUuid: string;
+  courseTitle: string;
+  postUuid: string | null;
+};
+
+export type RatingResponse = {
+  uuid: string;
+  studentName: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type RatingSummaryResponse = {
+  average: number;
+  count: number;
+  distribution: Partial<Record<1 | 2 | 3 | 4 | 5, number>>;
+};
+
+export type CourseStatsResponse = {
+  courseUuid: string;
+  title: string;
+  instructorName: string;
+  memberCount: number;
+  postCount: number;
+  avgRating: number;
+  ratingCount: number;
+  createdAt: string;
+};
+
+export type AdminOverviewResponse = {
+  totalCourses: number;
+  totalStudents: number;
+  totalInstructors: number;
+  totalPosts: number;
+  totalRatings: number;
+  platformAvgRating: number;
+  topByMembers: CourseStatsResponse[];
+  topByPosts: CourseStatsResponse[];
+  topRated: CourseStatsResponse[];
 };
 
 export type ApiError = {
