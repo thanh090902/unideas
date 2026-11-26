@@ -8,6 +8,7 @@ import { PlayCircle, Lock, ShoppingCart, BookOpen, Pencil, Loader2 } from "lucid
 import { coursesApi } from "@/lib/api/courses";
 import { enrollmentsApi } from "@/lib/api/enrollments";
 import { cartApi } from "@/lib/api/cart";
+import { ratingsApi } from "@/lib/api/ratings";
 import { apiErrorMessage } from "@/lib/axiosClient";
 import { useAuth } from "@/components/AuthProvider";
 import { useCart } from "@/components/CartProvider";
@@ -15,8 +16,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/EmptyState";
+import { RatingStars } from "@/components/course/RatingStars";
 import { formatMoney, formatDuration } from "@/lib/utils";
-import type { CourseDetailResponse, EnrollmentResponse } from "@/lib/types";
+import type { CourseDetailResponse, EnrollmentResponse, RatingSummaryResponse } from "@/lib/types";
 
 export default function CourseDetailPage({ params }: { params: Promise<{ uuid: string }> }) {
   const { uuid } = usePromise(params);
@@ -27,6 +29,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ uuid: s
   const [course, setCourse] = useState<CourseDetailResponse | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [enrollment, setEnrollment] = useState<EnrollmentResponse | null>(null);
+  const [ratingSummary, setRatingSummary] = useState<RatingSummaryResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isActing, setIsActing] = useState(false);
 
@@ -41,6 +44,10 @@ export default function CourseDetailPage({ params }: { params: Promise<{ uuid: s
       })
       .catch(() => !cancelled && setNotFound(true))
       .finally(() => !cancelled && setIsLoading(false));
+    ratingsApi
+      .summary(uuid)
+      .then((data) => !cancelled && setRatingSummary(data))
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -117,6 +124,14 @@ export default function CourseDetailPage({ params }: { params: Promise<{ uuid: s
           {course.title}
         </h1>
         <p className="mt-3 text-muted-foreground">Instructor: {course.instructorName}</p>
+        {ratingSummary && ratingSummary.count > 0 && (
+          <div className="mt-2 flex items-center gap-2">
+            <RatingStars value={ratingSummary.average} />
+            <span className="text-sm text-muted-foreground">
+              {ratingSummary.average.toFixed(1)} ({ratingSummary.count} rating{ratingSummary.count === 1 ? "" : "s"})
+            </span>
+          </div>
+        )}
 
         <div
           className="mt-6 aspect-video overflow-hidden rounded-xl bg-gradient-to-br from-primary/40 to-accent"
