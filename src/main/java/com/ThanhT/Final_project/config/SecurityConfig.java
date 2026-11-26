@@ -60,6 +60,8 @@ public class SecurityConfig {
     private static final String[] PUBLIC_GET = {
             "/courses",
             "/courses/*",
+            "/courses/*/ratings",
+            "/courses/*/ratings/summary",
             "/categories",
             "/users/instructors",
             "/certificates/verify"

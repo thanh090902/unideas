@@ -391,6 +391,44 @@ export type NotificationEventMessage = {
   postUuid: string | null;
 };
 
+export type RatingResponse = {
+  uuid: string;
+  studentName: string;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type RatingSummaryResponse = {
+  average: number;
+  count: number;
+  distribution: Partial<Record<1 | 2 | 3 | 4 | 5, number>>;
+};
+
+export type CourseStatsResponse = {
+  courseUuid: string;
+  title: string;
+  instructorName: string;
+  memberCount: number;
+  postCount: number;
+  avgRating: number;
+  ratingCount: number;
+  createdAt: string;
+};
+
+export type AdminOverviewResponse = {
+  totalCourses: number;
+  totalStudents: number;
+  totalInstructors: number;
+  totalPosts: number;
+  totalRatings: number;
+  platformAvgRating: number;
+  topByMembers: CourseStatsResponse[];
+  topByPosts: CourseStatsResponse[];
+  topRated: CourseStatsResponse[];
+};
+
 export type ApiError = {
   code: number;
   message: string;

@@ -22,4 +22,6 @@ public interface UserRepository extends JpaRepository<UserEntity, Long> {
     Page<UserEntity> findByRole(UserRole role, Pageable pageable);
 
     List<UserEntity> findByRoleOrderByFullNameAsc(UserRole role);
+
+    long countByRole(UserRole role);
 }

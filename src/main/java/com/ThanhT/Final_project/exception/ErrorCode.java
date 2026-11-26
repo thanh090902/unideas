@@ -109,6 +109,9 @@ public enum ErrorCode {
 
     // ===== NOTIFICATION (14000) =====
     NOTIFICATION_NOT_FOUND(14001, "Notification not found", HttpStatus.NOT_FOUND),
+
+    // ===== RATING (15000) =====
+    RATING_COURSE_NOT_COMPLETED(15001, "You can rate a course only after completing it", HttpStatus.FORBIDDEN),
     ;
 
     private final int code;
