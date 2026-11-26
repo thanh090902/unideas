@@ -9,6 +9,7 @@ import com.ThanhT.Final_project.entities.urgency.UrgencyEscalationEntity;
 import com.ThanhT.Final_project.enums.UserRole;
 import com.ThanhT.Final_project.exception.AppException;
 import com.ThanhT.Final_project.exception.ErrorCode;
+import com.ThanhT.Final_project.mail.EmailTemplateBuilder;
 import com.ThanhT.Final_project.mappers.UrgencyMapper;
 import com.ThanhT.Final_project.repositories.urgency.UrgencyEscalationRepository;
 import com.ThanhT.Final_project.service.implementation.UrgencyServiceImpl;
@@ -17,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
 import java.time.LocalDateTime;
@@ -39,6 +39,8 @@ class UrgencyServiceImplTest {
     CurrentUserProvider currentUserProvider;
     @Mock
     JavaMailSender mailSender;
+    @Mock
+    EmailTemplateBuilder emailTemplateBuilder;
 
     UrgencyMapper urgencyMapper = new UrgencyMapper();
 
@@ -52,8 +54,9 @@ class UrgencyServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        urgencyService = new UrgencyServiceImpl(urgencyEscalationRepository, urgencyMapper, currentUserProvider, mailSender);
+        urgencyService = new UrgencyServiceImpl(urgencyEscalationRepository, urgencyMapper, currentUserProvider, mailSender, emailTemplateBuilder);
         setMailFrom(urgencyService, "no-reply@unideas.dev");
+        setFrontendBaseUrl(urgencyService, "http://localhost:3000");
 
         instructor = new UserEntity();
         instructor.setId(1L);
@@ -89,8 +92,16 @@ class UrgencyServiceImplTest {
     }
 
     private void setMailFrom(UrgencyServiceImpl target, String value) {
+        setField(target, "mailFrom", value);
+    }
+
+    private void setFrontendBaseUrl(UrgencyServiceImpl target, String value) {
+        setField(target, "frontendBaseUrl", value);
+    }
+
+    private void setField(UrgencyServiceImpl target, String fieldName, String value) {
         try {
-            var field = UrgencyServiceImpl.class.getDeclaredField("mailFrom");
+            var field = UrgencyServiceImpl.class.getDeclaredField(fieldName);
             field.setAccessible(true);
             field.set(target, value);
         } catch (ReflectiveOperationException e) {
@@ -201,7 +212,7 @@ class UrgencyServiceImplTest {
 
         urgencyService.escalateOverdueAlerts();
 
-        verify(mailSender).send(any(SimpleMailMessage.class));
+        verify(emailTemplateBuilder).send(eq(mailSender), any(), eq(instructor.getEmail()), any(), any(), any(), any(), any());
         assertThat(escalation.getEscalatedEmailSentAt()).isNotNull();
         verify(urgencyEscalationRepository).save(escalation);
     }
@@ -216,7 +227,7 @@ class UrgencyServiceImplTest {
 
         urgencyService.escalateOverdueAlerts();
 
-        verify(mailSender, never()).send(any(SimpleMailMessage.class));
+        verify(emailTemplateBuilder, never()).send(any(), any(), any(), any(), any(), any(), any(), any());
         verify(urgencyEscalationRepository, never()).save(any());
     }
 
@@ -227,7 +238,8 @@ class UrgencyServiceImplTest {
         escalation.setSlaMinutes(120);
         when(urgencyEscalationRepository.findByAcknowledgedAtIsNullAndEscalatedEmailSentAtIsNull())
                 .thenReturn(List.of(escalation));
-        doThrow(new RuntimeException("SMTP chua cau hinh")).when(mailSender).send(any(SimpleMailMessage.class));
+        doThrow(new RuntimeException("SMTP chua cau hinh")).when(emailTemplateBuilder)
+                .send(any(), any(), any(), any(), any(), any(), any(), any());
 
         urgencyService.escalateOverdueAlerts();
 

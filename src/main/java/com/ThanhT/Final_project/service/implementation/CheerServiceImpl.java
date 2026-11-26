@@ -34,7 +34,7 @@ public class CheerServiceImpl implements CheerService {
     NotificationService notificationService;
     CheerEventProducer cheerEventProducer;
 
-    private static final String CHEER_MESSAGE = "Co len! 💪";
+    private static final String CHEER_MESSAGE = "Keep going! 💪";
 
     // ================= CHEER =================
     @Override

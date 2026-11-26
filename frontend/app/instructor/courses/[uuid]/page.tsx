@@ -246,7 +246,7 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
         <div className="flex items-center gap-2">
           <Button type="button" variant="outline" onClick={handleCheer} disabled={isCheering}>
             {isCheering ? <Loader2 className="size-4 animate-spin" /> : <PartyPopper className="size-4" />}
-            Cổ vũ học viên
+            Cheer students
           </Button>
           <Link href={`/courses/${uuid}/discussion`}>
             <Button type="button" variant="outline">
