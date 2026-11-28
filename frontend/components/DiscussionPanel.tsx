@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { AlertTriangle, Check, MessageCircle, Send, X } from "lucide-react";
+import { AlertTriangle, Check, Image as ImageIcon, MessageCircle, Send, X } from "lucide-react";
 import { coursePostApi, postCommentApi } from "@/lib/api/discussion";
+import { videosApi } from "@/lib/api/videos";
 import { apiErrorMessage } from "@/lib/axiosClient";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,6 +14,78 @@ import { ReactionBar } from "@/components/discussion/ReactionBar";
 import { connectDiscussionEvents } from "@/lib/ws";
 import type { CommentResponse, DiscussionEventMessage, PostResponse, ReactionSummaryResponse } from "@/lib/types";
 
+// Dung chung cho ca post lan comment composer - presign roi PUT thang len S3 (tai su dung
+// videosApi.uploadToPresignedUrl), tra ve key de gui kem content trong request tao post/comment
+// (xem CoursePostController.presignAttachment o backend, entity chua ton tai luc presign).
+async function uploadAttachment(file: File): Promise<string> {
+  const { key, uploadUrl } = await coursePostApi.presignAttachment(file.type);
+  await videosApi.uploadToPresignedUrl(uploadUrl, file);
+  return key;
+}
+
+function ImagePicker({
+  file,
+  onPick,
+  onClear,
+  disabled,
+}: {
+  file: File | null;
+  onPick: (file: File) => void;
+  onClear: () => void;
+  disabled?: boolean;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!file) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const picked = e.target.files?.[0];
+          if (picked) onPick(picked);
+          e.target.value = "";
+        }}
+      />
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        disabled={disabled}
+        onClick={() => inputRef.current?.click()}
+        className="h-7 px-2 text-muted-foreground"
+      >
+        <ImageIcon className="size-3.5" /> {file ? "Change image" : "Add image"}
+      </Button>
+      {previewUrl && (
+        <div className="relative">
+          <img src={previewUrl} alt="" className="h-10 w-10 rounded-md object-cover" />
+          <button
+            type="button"
+            onClick={onClear}
+            className="absolute -right-1.5 -top-1.5 rounded-full bg-destructive p-0.5 text-destructive-foreground"
+          >
+            <X className="size-2.5" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Khung thao luan gan vao 1 khoa hoc - dung chung cho hoc vien (chi thay bai APPROVED) va giang
 // vien/admin (thay tat ca + nut duyet lai, xem CoursePostServiceImpl.list()/moderate() o backend).
 // Ket qua kiem duyet AI co ngay khi tao bai (goi dong bo), khong co trang thai "dang cho AI".
@@ -21,6 +94,7 @@ import type { CommentResponse, DiscussionEventMessage, PostResponse, ReactionSum
 export function DiscussionPanel({ courseUuid, canModerate }: { courseUuid: string; canModerate: boolean }) {
   const [posts, setPosts] = useState<PostResponse[] | null>(null);
   const [newContent, setNewContent] = useState("");
+  const [newImage, setNewImage] = useState<File | null>(null);
   const [isPosting, setIsPosting] = useState(false);
   const [moderatingUuid, setModeratingUuid] = useState<string | null>(null);
   const [openCommentsFor, setOpenCommentsFor] = useState<string | null>(null);
@@ -35,6 +109,9 @@ export function DiscussionPanel({ courseUuid, canModerate }: { courseUuid: strin
     const disconnect = connectDiscussionEvents(courseUuid, (event: DiscussionEventMessage) => {
       if (event.type === "COMMENT_CREATED") {
         setCommentRefreshSignal((prev) => ({ ...prev, [event.postUuid]: (prev[event.postUuid] ?? 0) + 1 }));
+        setPosts((prev) =>
+          prev?.map((p) => (p.uuid === event.postUuid ? { ...p, commentCount: p.commentCount + 1 } : p)) ?? null
+        );
       } else {
         load();
       }
@@ -55,8 +132,10 @@ export function DiscussionPanel({ courseUuid, canModerate }: { courseUuid: strin
     if (!newContent.trim()) return;
     setIsPosting(true);
     try {
-      const post = await coursePostApi.create(courseUuid, newContent.trim());
+      const imageKey = newImage ? await uploadAttachment(newImage) : null;
+      const post = await coursePostApi.create(courseUuid, newContent.trim(), imageKey);
       setNewContent("");
+      setNewImage(null);
       if (post.status === "REJECTED") {
         toast.error("Your post was flagged by moderation and hidden from other students.");
       } else if (post.isUrgent) {
@@ -108,9 +187,12 @@ export function DiscussionPanel({ courseUuid, canModerate }: { courseUuid: strin
           onChange={(e) => setNewContent(e.target.value)}
           disabled={isPosting}
         />
-        <Button type="submit" size="sm" disabled={isPosting || !newContent.trim()} className="self-end">
-          <Send className="size-3.5" /> {isPosting ? "Posting..." : "Post"}
-        </Button>
+        <div className="flex items-center justify-between gap-2">
+          <ImagePicker file={newImage} onPick={setNewImage} onClear={() => setNewImage(null)} disabled={isPosting} />
+          <Button type="submit" size="sm" disabled={isPosting || !newContent.trim()}>
+            <Send className="size-3.5" /> {isPosting ? "Posting..." : "Post"}
+          </Button>
+        </div>
       </form>
 
       {posts.length === 0 ? (
@@ -139,6 +221,9 @@ export function DiscussionPanel({ courseUuid, canModerate }: { courseUuid: strin
               </div>
 
               <p className="mt-2 whitespace-pre-wrap text-sm">{post.content}</p>
+              {post.imageUrl && (
+                <img src={post.imageUrl} alt="" className="mt-2 max-h-64 rounded-lg object-cover" />
+              )}
 
               <div className="mt-3 flex items-center gap-3">
                 <ReactionBar
@@ -153,7 +238,11 @@ export function DiscussionPanel({ courseUuid, canModerate }: { courseUuid: strin
                   className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
                 >
                   <MessageCircle className="size-3.5" />
-                  {openCommentsFor === post.uuid ? "Hide comments" : "Comments"}
+                  {openCommentsFor === post.uuid
+                    ? "Hide comments"
+                    : post.commentCount > 0
+                      ? `Comments (${post.commentCount})`
+                      : "Comments"}
                 </button>
 
                 {canModerate && post.status !== "APPROVED" && (
@@ -198,6 +287,7 @@ export function DiscussionPanel({ courseUuid, canModerate }: { courseUuid: strin
 function CommentThread({ postUuid, refreshKey }: { postUuid: string; refreshKey: number }) {
   const [comments, setComments] = useState<CommentResponse[] | null>(null);
   const [newComment, setNewComment] = useState("");
+  const [newCommentImage, setNewCommentImage] = useState<File | null>(null);
   const [isPosting, setIsPosting] = useState(false);
   const [replyingTo, setReplyingTo] = useState<{ topLevelUuid: string; authorName: string } | null>(null);
 
@@ -225,8 +315,10 @@ function CommentThread({ postUuid, refreshKey }: { postUuid: string; refreshKey:
     if (!newComment.trim()) return;
     setIsPosting(true);
     try {
-      const comment = await postCommentApi.create(postUuid, newComment.trim(), replyingTo?.topLevelUuid);
+      const imageKey = newCommentImage ? await uploadAttachment(newCommentImage) : null;
+      const comment = await postCommentApi.create(postUuid, newComment.trim(), replyingTo?.topLevelUuid, imageKey);
       setComments((prev) => [...(prev ?? []), comment]);
+      setNewCommentImage(null);
       cancelReply();
     } catch (err) {
       toast.error(apiErrorMessage(err, "Could not add comment"));
@@ -300,6 +392,12 @@ function CommentThread({ postUuid, refreshKey }: { postUuid: string; refreshKey:
             {replyingTo ? "Reply" : "Comment"}
           </Button>
         </div>
+        <ImagePicker
+          file={newCommentImage}
+          onPick={setNewCommentImage}
+          onClear={() => setNewCommentImage(null)}
+          disabled={isPosting}
+        />
       </form>
     </div>
   );
@@ -323,6 +421,9 @@ function CommentRow({
         <span className="text-xs text-muted-foreground">{new Date(comment.createdAt).toLocaleString()}</span>
       </div>
       <p className="mt-0.5 whitespace-pre-wrap">{comment.content}</p>
+      {comment.imageUrl && (
+        <img src={comment.imageUrl} alt="" className="mt-1.5 max-h-48 rounded-md object-cover" />
+      )}
       <div className="mt-1.5 flex items-center gap-3">
         <ReactionBar
           target={{ kind: "comment", uuid: comment.uuid }}

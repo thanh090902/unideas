@@ -6,4 +6,9 @@ export const categoriesApi = {
 
   create: (name: string) =>
     unwrap(axiosClient.post<ApiResponse<CategoryResponse>>("/categories", { name })),
+
+  update: (id: number, name: string) =>
+    unwrap(axiosClient.patch<ApiResponse<CategoryResponse>>(`/categories/${id}`, { name })),
+
+  remove: (id: number) => unwrap(axiosClient.delete<ApiResponse<void>>(`/categories/${id}`)),
 };

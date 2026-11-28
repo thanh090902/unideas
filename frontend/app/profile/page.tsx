@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Wallet, CheckCircle2, ExternalLink } from "lucide-react";
+import { Wallet, CheckCircle2, ExternalLink, MailWarning, Pencil } from "lucide-react";
 import { walletApi } from "@/lib/api/wallet";
+import { usersApi } from "@/lib/api/users";
 import { apiErrorMessage } from "@/lib/axiosClient";
 import { useRequireRole } from "@/hooks/useRequireRole";
 import { useAuth } from "@/components/AuthProvider";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -25,12 +27,43 @@ function getEthereumProvider(): EthereumProvider | null {
 
 export default function ProfilePage() {
   const { ready } = useRequireRole();
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
 
   const [walletAddress, setWalletAddress] = useState<string | null>(null);
   const [walletVerified, setWalletVerified] = useState(false);
   const [isLoadingStatus, setIsLoadingStatus] = useState(true);
   const [isConnecting, setIsConnecting] = useState(false);
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [editFullName, setEditFullName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+
+  function startEdit() {
+    setEditFullName(user?.fullName ?? "");
+    setEditEmail(user?.email ?? "");
+    setIsEditing(true);
+  }
+
+  async function handleSaveProfile(e: React.FormEvent) {
+    e.preventDefault();
+    setIsSavingProfile(true);
+    try {
+      const emailChanged = editEmail.trim().toLowerCase() !== user?.email.toLowerCase();
+      await usersApi.updateMe({ fullName: editFullName.trim(), email: editEmail.trim() });
+      await refreshUser();
+      setIsEditing(false);
+      if (emailChanged) {
+        toast.success("Profile updated. We sent a verification link to your new email.");
+      } else {
+        toast.success("Profile updated");
+      }
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Could not update profile"));
+    } finally {
+      setIsSavingProfile(false);
+    }
+  }
 
   useEffect(() => {
     if (!ready) return;
@@ -85,19 +118,66 @@ export default function ProfilePage() {
       <h1 className="mb-6 font-display text-xl font-bold">Profile</h1>
 
       <Card className="mb-6">
-        <CardHeader>
+        <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Account</CardTitle>
+          {!isEditing && (
+            <Button type="button" variant="ghost" size="sm" onClick={startEdit}>
+              <Pencil className="size-3.5" /> Edit
+            </Button>
+          )}
         </CardHeader>
-        <CardContent className="flex flex-col gap-1 text-sm">
-          <p>
-            <span className="text-muted-foreground">Name:</span> {user?.fullName}
-          </p>
-          <p>
-            <span className="text-muted-foreground">Email:</span> {user?.email}
-          </p>
-          <p>
-            <span className="text-muted-foreground">Role:</span> {user?.role}
-          </p>
+        <CardContent className="flex flex-col gap-3">
+          {user?.active === false && (
+            <div className="flex items-center gap-2.5 rounded-lg border border-accent-foreground/30 bg-accent/60 px-4 py-3 text-sm">
+              <MailWarning className="size-4.5 shrink-0 text-accent-foreground" />
+              <span>
+                We sent a verification link to <strong>{user.email}</strong>. Verify it before your next login.
+              </span>
+            </div>
+          )}
+
+          {isEditing ? (
+            <form onSubmit={handleSaveProfile} className="flex flex-col gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Full name</label>
+                <Input
+                  required
+                  maxLength={150}
+                  value={editFullName}
+                  onChange={(e) => setEditFullName(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-muted-foreground">Email</label>
+                <Input
+                  required
+                  type="email"
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button type="submit" size="sm" disabled={isSavingProfile}>
+                  {isSavingProfile ? "Saving..." : "Save changes"}
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => setIsEditing(false)}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <div className="flex flex-col gap-1 text-sm">
+              <p>
+                <span className="text-muted-foreground">Name:</span> {user?.fullName}
+              </p>
+              <p>
+                <span className="text-muted-foreground">Email:</span> {user?.email}
+              </p>
+              <p>
+                <span className="text-muted-foreground">Role:</span> {user?.role}
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
 
