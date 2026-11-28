@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { ThumbsUp } from "lucide-react";
 import { reactionApi } from "@/lib/api/discussion";
 import { useClickOutside } from "@/hooks/useClickOutside";
 import type { ReactionSummaryResponse, ReactionType } from "@/lib/types";
@@ -114,7 +115,9 @@ export function ReactionBar({
           summary.myReaction ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-muted"
         )}
       >
-        <span>{summary.myReaction ? emojiFor(summary.myReaction) : "👍"}</span>
+        <span>
+          {summary.myReaction ? emojiFor(summary.myReaction) : <ThumbsUp className="size-3.5" />}
+        </span>
         <span>{summary.myReaction ? REACTIONS.find((r) => r.type === summary.myReaction)?.label : "Like"}</span>
         {summary.totalCount > 0 && <span className="text-muted-foreground">· {summary.totalCount}</span>}
       </button>

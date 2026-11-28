@@ -64,7 +64,7 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
         setForm({
           title: c.title,
           description: c.description ?? "",
-          categoryId: "",
+          categoryId: cats.find((cat) => cat.name === c.categoryName)?.id.toString() ?? "",
           price: String(c.price),
         });
         setPricingType(c.isFree ? "free" : "paid");
