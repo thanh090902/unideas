@@ -45,7 +45,7 @@ export function CourseCard({ course }: { course: CourseSummaryResponse }) {
           <p className="text-sm text-muted-foreground">{course.instructorName}</p>
           <div className="mt-1 flex items-center justify-between">
             {course.isFree ? (
-              <Badge variant="success">Miễn phí</Badge>
+              <Badge variant="success">Free</Badge>
             ) : (
               <span className="font-display text-sm font-bold text-foreground">
                 {formatMoney(course.price, course.currency)}
