@@ -23,6 +23,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -291,5 +293,156 @@ class CourseServiceImplTest {
 
         assertThat(course.getThumbnailKey()).isEqualTo("courses/" + course.getUuid() + "/thumbnail");
         assertThat(response.thumbnailUrl()).isEqualTo("https://example.com/thumbnail-view");
+    }
+
+    @Test
+    void update_allowsAdmin_whenCourseBelongsToAnotherInstructor() {
+        UserEntity owner = instructor(1L);
+        UserEntity admin = new UserEntity();
+        admin.setId(99L);
+        admin.setRole(UserRole.ADMIN);
+
+        CourseEntity course = new CourseEntity();
+        course.setUuid(UUID.randomUUID());
+        course.setInstructor(owner);
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+        when(currentUserProvider.getCurrentUser()).thenReturn(admin);
+        when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(courseMapper.toSummary(any(), any())).thenAnswer(inv -> {
+            CourseEntity c = inv.getArgument(0);
+            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
+        });
+
+        CourseUpdateRequest request = new CourseUpdateRequest("Admin edited title", null, null, null, BigDecimal.ZERO, "USD", null);
+
+        CourseSummaryResponse response = courseService.update(course.getUuid(), request);
+
+        assertThat(response.title()).isEqualTo("Admin edited title");
+    }
+
+    @Test
+    void unpublish_transitionsPublishedToDraft_whenOwnerUnpublishes() {
+        UserEntity owner = instructor(1L);
+        CourseEntity course = new CourseEntity();
+        course.setUuid(UUID.randomUUID());
+        course.setInstructor(owner);
+        course.setStatus(CourseStatus.PUBLISHED);
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+        when(currentUserProvider.getCurrentUser()).thenReturn(owner);
+        when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(courseMapper.toSummary(any(), any())).thenAnswer(inv -> {
+            CourseEntity c = inv.getArgument(0);
+            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
+        });
+
+        CourseSummaryResponse response = courseService.unpublish(course.getUuid());
+
+        assertThat(response.status()).isEqualTo(CourseStatus.DRAFT);
+    }
+
+    @Test
+    void unpublish_throwsCourseNotPublished_whenCourseIsDraft() {
+        UserEntity owner = instructor(1L);
+        CourseEntity course = new CourseEntity();
+        course.setUuid(UUID.randomUUID());
+        course.setInstructor(owner);
+        course.setStatus(CourseStatus.DRAFT);
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+        when(currentUserProvider.getCurrentUser()).thenReturn(owner);
+
+        assertThatThrownBy(() -> courseService.unpublish(course.getUuid()))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.COURSE_NOT_PUBLISHED));
+    }
+
+    @Test
+    void archive_setsArchivedStatus_regardlessOfOwnership() {
+        CourseEntity course = new CourseEntity();
+        course.setUuid(UUID.randomUUID());
+        course.setInstructor(instructor(1L));
+        course.setStatus(CourseStatus.PUBLISHED);
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+        when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(courseMapper.toSummary(any(), any())).thenAnswer(inv -> {
+            CourseEntity c = inv.getArgument(0);
+            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
+        });
+
+        CourseSummaryResponse response = courseService.archive(course.getUuid());
+
+        assertThat(response.status()).isEqualTo(CourseStatus.ARCHIVED);
+        verify(currentUserProvider, never()).getCurrentUser();
+    }
+
+    @Test
+    void archive_throwsAlreadyArchived_whenCourseIsAlreadyArchived() {
+        CourseEntity course = new CourseEntity();
+        course.setUuid(UUID.randomUUID());
+        course.setInstructor(instructor(1L));
+        course.setStatus(CourseStatus.ARCHIVED);
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+
+        assertThatThrownBy(() -> courseService.archive(course.getUuid()))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.COURSE_ALREADY_ARCHIVED));
+    }
+
+    @Test
+    void unarchive_transitionsArchivedToDraft() {
+        CourseEntity course = new CourseEntity();
+        course.setUuid(UUID.randomUUID());
+        course.setInstructor(instructor(1L));
+        course.setStatus(CourseStatus.ARCHIVED);
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+        when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(courseMapper.toSummary(any(), any())).thenAnswer(inv -> {
+            CourseEntity c = inv.getArgument(0);
+            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
+        });
+
+        CourseSummaryResponse response = courseService.unarchive(course.getUuid());
+
+        assertThat(response.status()).isEqualTo(CourseStatus.DRAFT);
+    }
+
+    @Test
+    void unarchive_throwsCourseNotArchived_whenCourseIsNotArchived() {
+        CourseEntity course = new CourseEntity();
+        course.setUuid(UUID.randomUUID());
+        course.setInstructor(instructor(1L));
+        course.setStatus(CourseStatus.DRAFT);
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+
+        assertThatThrownBy(() -> courseService.unarchive(course.getUuid()))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.COURSE_NOT_ARCHIVED));
+    }
+
+    @Test
+    void adminSearch_passesFiltersThrough_andMapsResults() {
+        CourseEntity course = new CourseEntity();
+        course.setUuid(UUID.randomUUID());
+        course.setStatus(CourseStatus.DRAFT);
+        Page<CourseEntity> page = new PageImpl<>(List.of(course));
+        UUID instructorUuid = UUID.randomUUID();
+
+        when(courseRepository.adminSearch(eq(CourseStatus.DRAFT), eq("java"), eq(2L), eq(instructorUuid), any()))
+                .thenReturn(page);
+        when(courseMapper.toSummary(any(), any())).thenAnswer(inv -> {
+            CourseEntity c = inv.getArgument(0);
+            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
+        });
+
+        var result = courseService.adminSearch(CourseStatus.DRAFT, "java", 2L, instructorUuid, 0, 20);
+
+        assertThat(result.content()).hasSize(1);
+        assertThat(result.content().get(0).status()).isEqualTo(CourseStatus.DRAFT);
     }
 }

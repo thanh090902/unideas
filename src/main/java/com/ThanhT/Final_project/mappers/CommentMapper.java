@@ -10,10 +10,14 @@ import org.springframework.stereotype.Component;
 public class CommentMapper {
 
     public CommentResponse toResponse(PostCommentEntity entity) {
-        return toResponse(entity, null);
+        return toResponse(entity, null, null);
     }
 
     public CommentResponse toResponse(PostCommentEntity entity, ReactionSummaryResponse reactionSummary) {
+        return toResponse(entity, reactionSummary, null);
+    }
+
+    public CommentResponse toResponse(PostCommentEntity entity, ReactionSummaryResponse reactionSummary, String imageUrl) {
         if (entity == null) return null;
 
         boolean isInstructorAuthor = entity.getAuthor().getId()
@@ -29,7 +33,8 @@ public class CommentMapper {
                 isInstructorAuthor,
                 isAdminAuthor,
                 reactionSummary,
-                entity.getParentComment() == null ? null : entity.getParentComment().getUuid()
+                entity.getParentComment() == null ? null : entity.getParentComment().getUuid(),
+                imageUrl
         );
     }
 }

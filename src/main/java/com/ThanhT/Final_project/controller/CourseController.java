@@ -7,6 +7,7 @@ import com.ThanhT.Final_project.dto.response.CourseDetailResponse;
 import com.ThanhT.Final_project.dto.response.CourseSummaryResponse;
 import com.ThanhT.Final_project.dto.response.PageResponse;
 import com.ThanhT.Final_project.dto.response.ThumbnailPresignResponse;
+import com.ThanhT.Final_project.enums.CourseStatus;
 import com.ThanhT.Final_project.service.interfaces.CheerService;
 import com.ThanhT.Final_project.service.interfaces.CourseService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -87,9 +88,29 @@ public class CourseController {
                 .build();
     }
 
+    // ================= ADMIN SEARCH (moi course, bat ke status/chu so huu) =================
+    @GetMapping("/admin")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ApiResponse<PageResponse<CourseSummaryResponse>> adminSearch(
+            @RequestParam(required = false) CourseStatus status,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long category,
+            @RequestParam(required = false) UUID instructor,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            HttpServletRequest http
+    ) {
+        return ApiResponse.<PageResponse<CourseSummaryResponse>>builder()
+                .result(courseService.adminSearch(status, keyword, category, instructor, page, size))
+                .message("Get admin course list successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
     // ================= UPDATE =================
     @PatchMapping("/{uuid}")
-    @PreAuthorize("hasAuthority('ROLE_INSTRUCTOR')")
+    @PreAuthorize("hasAnyAuthority('ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     public ApiResponse<CourseSummaryResponse> update(
             @PathVariable UUID uuid,
             @RequestBody @Valid CourseUpdateRequest request,
@@ -105,7 +126,7 @@ public class CourseController {
 
     // ================= THUMBNAIL: PRESIGN UPLOAD =================
     @PostMapping("/{uuid}/thumbnail/presign")
-    @PreAuthorize("hasAuthority('ROLE_INSTRUCTOR')")
+    @PreAuthorize("hasAnyAuthority('ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     public ApiResponse<ThumbnailPresignResponse> presignThumbnail(
             @PathVariable UUID uuid,
             HttpServletRequest http
@@ -120,7 +141,7 @@ public class CourseController {
 
     // ================= THUMBNAIL: COMPLETE UPLOAD =================
     @PatchMapping("/{uuid}/thumbnail/complete")
-    @PreAuthorize("hasAuthority('ROLE_INSTRUCTOR')")
+    @PreAuthorize("hasAnyAuthority('ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     public ApiResponse<CourseSummaryResponse> completeThumbnail(
             @PathVariable UUID uuid,
             HttpServletRequest http
@@ -135,7 +156,7 @@ public class CourseController {
 
     // ================= PUBLISH =================
     @PatchMapping("/{uuid}/publish")
-    @PreAuthorize("hasAuthority('ROLE_INSTRUCTOR')")
+    @PreAuthorize("hasAnyAuthority('ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     public ApiResponse<CourseSummaryResponse> publish(
             @PathVariable UUID uuid,
             HttpServletRequest http
@@ -143,6 +164,51 @@ public class CourseController {
         return ApiResponse.<CourseSummaryResponse>builder()
                 .result(courseService.publish(uuid))
                 .message("Publish course successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= UNPUBLISH =================
+    @PatchMapping("/{uuid}/unpublish")
+    @PreAuthorize("hasAnyAuthority('ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
+    public ApiResponse<CourseSummaryResponse> unpublish(
+            @PathVariable UUID uuid,
+            HttpServletRequest http
+    ) {
+        return ApiResponse.<CourseSummaryResponse>builder()
+                .result(courseService.unpublish(uuid))
+                .message("Unpublish course successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= ARCHIVE (admin, "xoa mem") =================
+    @PatchMapping("/{uuid}/archive")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ApiResponse<CourseSummaryResponse> archive(
+            @PathVariable UUID uuid,
+            HttpServletRequest http
+    ) {
+        return ApiResponse.<CourseSummaryResponse>builder()
+                .result(courseService.archive(uuid))
+                .message("Archive course successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= UNARCHIVE =================
+    @PatchMapping("/{uuid}/unarchive")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ApiResponse<CourseSummaryResponse> unarchive(
+            @PathVariable UUID uuid,
+            HttpServletRequest http
+    ) {
+        return ApiResponse.<CourseSummaryResponse>builder()
+                .result(courseService.unarchive(uuid))
+                .message("Unarchive course successfully")
                 .path(http.getRequestURI())
                 .timestamp(System.currentTimeMillis())
                 .build();

@@ -14,6 +14,8 @@ public record UserResponse(
         String fullName,
         String avatarUrl,
         UserRole role,
+        Boolean suspended,
+        Boolean active,
         LocalDateTime createdAt,
         LocalDateTime lastLoginAt
 ) {

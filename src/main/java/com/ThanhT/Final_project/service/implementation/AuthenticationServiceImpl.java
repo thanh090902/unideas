@@ -132,6 +132,9 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         if (!user.getActive()) {
             throw new AppException(ErrorCode.ACCOUNT_NOT_VERIFIED);
         }
+        if (user.getSuspended()) {
+            throw new AppException(ErrorCode.ACCOUNT_SUSPENDED);
+        }
 
         user.setLastLoginAt(LocalDateTime.now());
         userRepository.save(user);
@@ -185,6 +188,15 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
         return userMapper.toResponse(user);
+    }
+
+    // ================= RESEND VERIFICATION (goi tu UserServiceImpl khi email thay doi) =================
+    @Override
+    @Transactional
+    public void sendVerificationEmail(UUID userUuid) {
+        UserEntity user = userRepository.findByUuid(userUuid)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        sendVerificationEmail(user);
     }
 
     // ================= HELPER =================

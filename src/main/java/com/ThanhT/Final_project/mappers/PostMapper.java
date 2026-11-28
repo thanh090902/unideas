@@ -10,12 +10,22 @@ import org.springframework.stereotype.Component;
 public class PostMapper {
 
     public PostResponse toResponse(CoursePostEntity entity) {
-        return toResponse(entity, null);
+        return toResponse(entity, null, null, 0L);
     }
 
-    // reactionSummary duoc tinh rieng o service (batch query cho ca danh sach, xem ReactionService) -
-    // mapper giu thuan tuy, khong tu inject repository de gom reaction (dung quy uoc mapper hien co).
     public PostResponse toResponse(CoursePostEntity entity, ReactionSummaryResponse reactionSummary) {
+        return toResponse(entity, reactionSummary, null, 0L);
+    }
+
+    // reactionSummary/imageUrl/commentCount duoc tinh rieng o service (batch query cho ca danh sach,
+    // xem ReactionService/CoursePostServiceImpl) - mapper giu thuan tuy, khong tu inject repository
+    // hay S3Presigner (dung quy uoc mapper hien co).
+    public PostResponse toResponse(
+            CoursePostEntity entity,
+            ReactionSummaryResponse reactionSummary,
+            String imageUrl,
+            long commentCount
+    ) {
         if (entity == null) return null;
 
         boolean isInstructorAuthor = entity.getAuthor().getId().equals(entity.getCourse().getInstructor().getId());
@@ -32,7 +42,9 @@ public class PostMapper {
                 entity.getCreatedAt(),
                 isInstructorAuthor,
                 isAdminAuthor,
-                reactionSummary
+                reactionSummary,
+                imageUrl,
+                commentCount
         );
     }
 }

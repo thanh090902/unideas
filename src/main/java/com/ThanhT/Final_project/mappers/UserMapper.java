@@ -17,6 +17,8 @@ public class UserMapper {
                 entity.getFullName(),
                 entity.getAvatarUrl(),
                 entity.getRole(),
+                entity.getSuspended(),
+                entity.getActive(),
                 entity.getCreatedAt(),
                 entity.getLastLoginAt()
         );

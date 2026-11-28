@@ -1,7 +1,10 @@
 package com.ThanhT.Final_project.controller;
 
+import com.ThanhT.Final_project.config.CurrentUserProvider;
 import com.ThanhT.Final_project.dto.ApiResponse;
+import com.ThanhT.Final_project.dto.request.ProfileUpdateRequest;
 import com.ThanhT.Final_project.dto.request.UserCreateRequest;
+import com.ThanhT.Final_project.dto.request.UserUpdateRequest;
 import com.ThanhT.Final_project.dto.response.PageResponse;
 import com.ThanhT.Final_project.dto.response.UserResponse;
 import com.ThanhT.Final_project.enums.UserRole;
@@ -15,6 +18,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/users")
@@ -23,6 +27,7 @@ import java.util.List;
 public class UserController {
 
     UserService userService;
+    CurrentUserProvider currentUserProvider;
 
     // ================= LIST =================
     @GetMapping
@@ -51,6 +56,61 @@ public class UserController {
         return ApiResponse.<UserResponse>builder()
                 .result(userService.create(request))
                 .message("Create user successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= UPDATE (Instructor/Admin) =================
+    @PatchMapping("/{uuid}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ApiResponse<UserResponse> update(
+            @PathVariable UUID uuid,
+            @RequestBody @Valid UserUpdateRequest request,
+            HttpServletRequest http
+    ) {
+        return ApiResponse.<UserResponse>builder()
+                .result(userService.update(uuid, request))
+                .message("Update user successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= UPDATE OWN PROFILE (student/instructor/admin tu sua chinh ho) =================
+    @PatchMapping("/me")
+    public ApiResponse<UserResponse> updateOwnProfile(
+            @RequestBody @Valid ProfileUpdateRequest request,
+            HttpServletRequest http
+    ) {
+        UUID currentUuid = currentUserProvider.getCurrentUser().getUuid();
+        return ApiResponse.<UserResponse>builder()
+                .result(userService.updateOwnProfile(currentUuid, request))
+                .message("Update profile successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= SUSPEND =================
+    @PatchMapping("/{uuid}/suspend")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ApiResponse<UserResponse> suspend(@PathVariable UUID uuid, HttpServletRequest http) {
+        return ApiResponse.<UserResponse>builder()
+                .result(userService.setSuspended(uuid, true))
+                .message("User suspended successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= UNSUSPEND =================
+    @PatchMapping("/{uuid}/unsuspend")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ApiResponse<UserResponse> unsuspend(@PathVariable UUID uuid, HttpServletRequest http) {
+        return ApiResponse.<UserResponse>builder()
+                .result(userService.setSuspended(uuid, false))
+                .message("User unsuspended successfully")
                 .path(http.getRequestURI())
                 .timestamp(System.currentTimeMillis())
                 .build();
