@@ -16,6 +16,8 @@ public record PostResponse(
         LocalDateTime createdAt,
         Boolean isInstructorAuthor,
         Boolean isAdminAuthor,
-        ReactionSummaryResponse reactionSummary
+        ReactionSummaryResponse reactionSummary,
+        String imageUrl,
+        long commentCount
 ) {
 }

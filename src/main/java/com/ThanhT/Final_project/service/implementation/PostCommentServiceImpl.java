@@ -20,9 +20,15 @@ import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.experimental.NonFinal;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -39,8 +45,17 @@ public class PostCommentServiceImpl implements PostCommentService {
     ReactionService reactionService;
     SimpMessagingTemplate messagingTemplate;
     NotificationService notificationService;
+    S3Presigner s3Presigner;
 
     private static final ReactionSummaryResponse EMPTY_REACTIONS = new ReactionSummaryResponse(0, Map.of(), null);
+
+    @Value("${app.aws.s3.bucket}")
+    @NonFinal
+    String bucket;
+
+    @Value("${app.aws.s3.presign-get-ttl-minutes}")
+    @NonFinal
+    long presignGetTtlMinutes;
 
     // ================= CREATE =================
     @Override
@@ -54,6 +69,7 @@ public class PostCommentServiceImpl implements PostCommentService {
         comment.setPost(post);
         comment.setAuthor(currentUser);
         comment.setContent(request.content());
+        comment.setImageKey(request.imageKey());
 
         if (request.parentCommentUuid() != null) {
             PostCommentEntity parent = postCommentRepository.findByUuid(request.parentCommentUuid())
@@ -78,7 +94,7 @@ public class PostCommentServiceImpl implements PostCommentService {
         notificationService.notifyNewComment(comment);
 
         // Comment moi tao chac chan chua co reaction nao - khoi can truy van.
-        return commentMapper.toResponse(comment, EMPTY_REACTIONS);
+        return commentMapper.toResponse(comment, EMPTY_REACTIONS, resolveImageUrl(comment.getImageKey()));
     }
 
     // ================= LIST =================
@@ -92,12 +108,24 @@ public class PostCommentServiceImpl implements PostCommentService {
                 comments.stream().map(PostCommentEntity::getId).toList());
 
         return comments.stream()
-                .map(comment -> commentMapper.toResponse(comment, reactionsByCommentId.get(comment.getId())))
+                .map(comment -> commentMapper.toResponse(
+                        comment, reactionsByCommentId.get(comment.getId()), resolveImageUrl(comment.getImageKey())))
                 .toList();
     }
 
     private CoursePostEntity findPost(UUID postUuid) {
         return coursePostRepository.findByUuid(postUuid)
                 .orElseThrow(() -> new AppException(ErrorCode.POST_NOT_FOUND));
+    }
+
+    private String resolveImageUrl(String imageKey) {
+        if (imageKey == null) return null;
+
+        GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
+                .signatureDuration(Duration.ofMinutes(presignGetTtlMinutes))
+                .getObjectRequest(GetObjectRequest.builder().bucket(bucket).key(imageKey).build())
+                .build();
+
+        return s3Presigner.presignGetObject(presignRequest).url().toString();
     }
 }

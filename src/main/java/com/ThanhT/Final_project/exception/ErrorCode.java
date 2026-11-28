@@ -25,6 +25,8 @@ public enum ErrorCode {
     USERNAME_ALREADY_EXISTS(2003, "Username already exists", HttpStatus.BAD_REQUEST),
     WRONG_PASSWORD(2004, "Wrong password", HttpStatus.BAD_REQUEST),
     USER_ROLE_NOT_ALLOWED(2005, "Role must be INSTRUCTOR or ADMIN - use /auth/register for STUDENT accounts", HttpStatus.BAD_REQUEST),
+    ACCOUNT_SUSPENDED(2006, "Your account has been suspended", HttpStatus.FORBIDDEN),
+    CANNOT_SUSPEND_SELF(2007, "You cannot suspend your own account", HttpStatus.BAD_REQUEST),
 
     // ===== AUTH (3000) =====
     UNAUTHENTICATED(3001, "Unauthenticated", HttpStatus.UNAUTHORIZED),
@@ -59,6 +61,10 @@ public enum ErrorCode {
     NOT_ENROLLED(5010, "You are not enrolled in this course", HttpStatus.FORBIDDEN),
     VIDEO_LOCKED(5011, "Complete the quiz for a previous lecture before watching this one", HttpStatus.FORBIDDEN),
     CHEER_NOT_ALLOWED(5012, "Only the course instructor or an admin can send a cheer", HttpStatus.FORBIDDEN),
+    CATEGORY_IN_USE(5013, "Category is used by one or more courses", HttpStatus.BAD_REQUEST),
+    COURSE_NOT_PUBLISHED(5014, "Course is not published", HttpStatus.BAD_REQUEST),
+    COURSE_ALREADY_ARCHIVED(5015, "Course is already archived", HttpStatus.BAD_REQUEST),
+    COURSE_NOT_ARCHIVED(5016, "Course is not archived", HttpStatus.BAD_REQUEST),
 
     // ===== CART (6000) =====
     CART_EMPTY(6001, "Cart is empty", HttpStatus.BAD_REQUEST),
@@ -103,6 +109,7 @@ public enum ErrorCode {
     POST_MODERATE_NOT_ALLOWED(12002, "Only the course instructor or an admin can moderate this post", HttpStatus.FORBIDDEN),
     COMMENT_NOT_FOUND(12003, "Comment not found", HttpStatus.NOT_FOUND),
     REPLY_TO_REPLY_NOT_ALLOWED(12004, "Replies can only be made to a top-level comment", HttpStatus.BAD_REQUEST),
+    INVALID_ATTACHMENT_TYPE(12005, "Only image attachments are allowed", HttpStatus.BAD_REQUEST),
 
     // ===== REACTION (13000) =====
     REACTION_NOT_FOUND(13001, "You have not reacted to this yet", HttpStatus.NOT_FOUND),

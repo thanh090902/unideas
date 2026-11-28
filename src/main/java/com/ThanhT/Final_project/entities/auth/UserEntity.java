@@ -56,6 +56,11 @@ public class UserEntity {
     @Column(nullable = false)
     private Boolean active = true;
 
+    // Rieng biet voi active (active = da xac thuc email chua) - suspended la admin khoa tai
+    // khoan (vd xu ly vi pham), de 2 ly do khong bi gop chung 1 field gay nham lan thong bao loi.
+    @Column(nullable = false)
+    private Boolean suspended = false;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

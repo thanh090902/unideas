@@ -14,6 +14,10 @@ public interface PostCommentRepository extends JpaRepository<PostCommentEntity, 
 
     List<PostCommentEntity> findByPost_IdOrderByCreatedAtAsc(Long postId);
 
+    // Dung de gom so luong comment theo tung post trong 1 lan goi (xem CoursePostServiceImpl.list(),
+    // cung cach batch voi ReactionServiceImpl.summarizeForPosts).
+    List<PostCommentEntity> findByPost_IdIn(List<Long> postIds);
+
     // Tac gia cua moi comment da co tren 1 bai - dung de tinh "nguoi da tham gia thread" khi co
     // comment moi (xem NotificationServiceImpl.notifyNewComment()).
     @Query("select distinct c.author.id from PostCommentEntity c where c.post.id = :postId")

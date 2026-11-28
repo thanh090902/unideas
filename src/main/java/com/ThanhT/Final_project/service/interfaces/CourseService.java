@@ -6,6 +6,7 @@ import com.ThanhT.Final_project.dto.response.CourseDetailResponse;
 import com.ThanhT.Final_project.dto.response.CourseSummaryResponse;
 import com.ThanhT.Final_project.dto.response.PageResponse;
 import com.ThanhT.Final_project.dto.response.ThumbnailPresignResponse;
+import com.ThanhT.Final_project.enums.CourseStatus;
 
 import java.util.List;
 import java.util.UUID;
@@ -24,7 +25,17 @@ public interface CourseService {
 
     CourseSummaryResponse publish(UUID uuid);
 
+    CourseSummaryResponse unpublish(UUID uuid);
+
+    CourseSummaryResponse archive(UUID uuid);
+
+    CourseSummaryResponse unarchive(UUID uuid);
+
     ThumbnailPresignResponse requestThumbnailUpload(UUID uuid);
 
     CourseSummaryResponse completeThumbnailUpload(UUID uuid);
+
+    // Admin: moi course bat ke status/chu so huu (xem CourseRepository.adminSearch).
+    PageResponse<CourseSummaryResponse> adminSearch(
+            CourseStatus status, String keyword, Long categoryId, UUID instructorUuid, int page, int size);
 }

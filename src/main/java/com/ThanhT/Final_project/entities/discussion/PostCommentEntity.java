@@ -50,6 +50,10 @@ public class PostCommentEntity {
     @JoinColumn(name = "parent_comment_id")
     private PostCommentEntity parentComment;
 
+    // S3 key cua anh dinh kem (null = khong co anh) - cung quy uoc voi CoursePostEntity.imageKey.
+    @Column(name = "image_key")
+    private String imageKey;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 }

@@ -2,6 +2,7 @@ package com.ThanhT.Final_project.controller;
 
 import com.ThanhT.Final_project.dto.ApiResponse;
 import com.ThanhT.Final_project.dto.request.CategoryCreateRequest;
+import com.ThanhT.Final_project.dto.request.CategoryUpdateRequest;
 import com.ThanhT.Final_project.dto.response.CategoryResponse;
 import com.ThanhT.Final_project.service.interfaces.CategoryService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -43,6 +44,34 @@ public class CategoryController {
         return ApiResponse.<CategoryResponse>builder()
                 .result(categoryService.create(request))
                 .message("Create category successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= UPDATE =================
+    @PatchMapping("/{id}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ApiResponse<CategoryResponse> update(
+            @PathVariable Long id,
+            @RequestBody @Valid CategoryUpdateRequest request,
+            HttpServletRequest http
+    ) {
+        return ApiResponse.<CategoryResponse>builder()
+                .result(categoryService.update(id, request))
+                .message("Update category successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= DELETE =================
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
+    public ApiResponse<Void> delete(@PathVariable Long id, HttpServletRequest http) {
+        categoryService.delete(id);
+        return ApiResponse.<Void>builder()
+                .message("Delete category successfully")
                 .path(http.getRequestURI())
                 .timestamp(System.currentTimeMillis())
                 .build();

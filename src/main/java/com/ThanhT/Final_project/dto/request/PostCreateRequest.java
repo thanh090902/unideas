@@ -7,6 +7,10 @@ public record PostCreateRequest(
 
         @NotBlank
         @Size(max = 5000)
-        String content
+        String content,
+
+        // Key S3 tra ve tu POST /posts/attachments/presign sau khi client da PUT xong anh - null = khong dinh kem.
+        @Size(max = 500)
+        String imageKey
 ) {
 }

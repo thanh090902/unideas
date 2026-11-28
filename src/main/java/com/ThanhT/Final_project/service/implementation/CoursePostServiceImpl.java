@@ -1,14 +1,17 @@
 package com.ThanhT.Final_project.service.implementation;
 
 import com.ThanhT.Final_project.config.CurrentUserProvider;
+import com.ThanhT.Final_project.dto.request.AttachmentPresignRequest;
 import com.ThanhT.Final_project.dto.request.PostCreateRequest;
 import com.ThanhT.Final_project.dto.request.PostModerateRequest;
+import com.ThanhT.Final_project.dto.response.AttachmentPresignResponse;
 import com.ThanhT.Final_project.dto.response.DiscussionEventMessage;
 import com.ThanhT.Final_project.dto.response.PostResponse;
 import com.ThanhT.Final_project.dto.response.ReactionSummaryResponse;
 import com.ThanhT.Final_project.entities.auth.UserEntity;
 import com.ThanhT.Final_project.entities.course.CourseEntity;
 import com.ThanhT.Final_project.entities.discussion.CoursePostEntity;
+import com.ThanhT.Final_project.entities.discussion.PostCommentEntity;
 import com.ThanhT.Final_project.entities.urgency.UrgencyEscalationEntity;
 import com.ThanhT.Final_project.enums.PostStatus;
 import com.ThanhT.Final_project.enums.UserRole;
@@ -18,6 +21,7 @@ import com.ThanhT.Final_project.mappers.PostMapper;
 import com.ThanhT.Final_project.mq.urgency.UrgencyEventProducer;
 import com.ThanhT.Final_project.repositories.course.CourseRepository;
 import com.ThanhT.Final_project.repositories.discussion.CoursePostRepository;
+import com.ThanhT.Final_project.repositories.discussion.PostCommentRepository;
 import com.ThanhT.Final_project.repositories.urgency.UrgencyEscalationRepository;
 import com.ThanhT.Final_project.service.interfaces.AiModerationService;
 import com.ThanhT.Final_project.service.interfaces.CoursePostService;
@@ -31,10 +35,17 @@ import lombok.experimental.NonFinal;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
+import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -43,6 +54,7 @@ public class CoursePostServiceImpl implements CoursePostService {
 
     CourseRepository courseRepository;
     CoursePostRepository coursePostRepository;
+    PostCommentRepository postCommentRepository;
     UrgencyEscalationRepository urgencyEscalationRepository;
     AiModerationService aiModerationService;
     UrgencyEventProducer urgencyEventProducer;
@@ -51,12 +63,25 @@ public class CoursePostServiceImpl implements CoursePostService {
     ReactionService reactionService;
     SimpMessagingTemplate messagingTemplate;
     NotificationService notificationService;
+    S3Presigner s3Presigner;
 
     private static final ReactionSummaryResponse EMPTY_REACTIONS = new ReactionSummaryResponse(0, Map.of(), null);
 
     @Value("${app.urgency.sla-minutes}")
     @NonFinal
     int slaMinutes;
+
+    @Value("${app.aws.s3.bucket}")
+    @NonFinal
+    String bucket;
+
+    @Value("${app.aws.s3.presign-put-ttl-minutes}")
+    @NonFinal
+    long presignPutTtlMinutes;
+
+    @Value("${app.aws.s3.presign-get-ttl-minutes}")
+    @NonFinal
+    long presignGetTtlMinutes;
 
     // ================= CREATE =================
     @Override
@@ -78,6 +103,7 @@ public class CoursePostServiceImpl implements CoursePostService {
         post.setContent(request.content());
         post.setStatus(moderation.approved() ? PostStatus.APPROVED : PostStatus.REJECTED);
         post.setIsUrgent(urgency.urgent());
+        post.setImageKey(request.imageKey());
         coursePostRepository.save(post);
 
         if (urgency.urgent()) {
@@ -93,8 +119,8 @@ public class CoursePostServiceImpl implements CoursePostService {
         publishDiscussionEvent(course.getUuid(), DiscussionEventMessage.POST_CREATED, post.getUuid(), null);
         notificationService.notifyNewPost(post);
 
-        // Bai moi tao chac chan chua co reaction nao - khoi can truy van, gan thang summary rong.
-        return postMapper.toResponse(post, EMPTY_REACTIONS);
+        // Bai moi tao chac chan chua co reaction/comment nao - khoi can truy van, gan thang 0/rong.
+        return postMapper.toResponse(post, EMPTY_REACTIONS, resolveImageUrl(post.getImageKey()), 0L);
     }
 
     // ================= LIST (student thay APPROVED, instructor/admin thay tat ca) =================
@@ -112,11 +138,21 @@ public class CoursePostServiceImpl implements CoursePostService {
                 ? coursePostRepository.findByCourse_IdOrderByCreatedAtDesc(course.getId())
                 : coursePostRepository.findByCourse_IdAndStatusOrderByCreatedAtDesc(course.getId(), PostStatus.APPROVED);
 
-        Map<Long, ReactionSummaryResponse> reactionsByPostId = reactionService.summarizeForPosts(
-                posts.stream().map(CoursePostEntity::getId).toList());
+        List<Long> postIds = posts.stream().map(CoursePostEntity::getId).toList();
+
+        Map<Long, ReactionSummaryResponse> reactionsByPostId = reactionService.summarizeForPosts(postIds);
+
+        // Cung cach batch voi reactionService o tren - 1 truy van cho ca danh sach roi gom theo
+        // postId trong bo nho, tranh N+1 (xem PostCommentRepository.findByPost_IdIn).
+        Map<Long, Long> commentCountByPostId = postCommentRepository.findByPost_IdIn(postIds).stream()
+                .collect(Collectors.groupingBy(c -> c.getPost().getId(), Collectors.counting()));
 
         return posts.stream()
-                .map(post -> postMapper.toResponse(post, reactionsByPostId.get(post.getId())))
+                .map(post -> postMapper.toResponse(
+                        post,
+                        reactionsByPostId.get(post.getId()),
+                        resolveImageUrl(post.getImageKey()),
+                        commentCountByPostId.getOrDefault(post.getId(), 0L)))
                 .toList();
     }
 
@@ -142,7 +178,22 @@ public class CoursePostServiceImpl implements CoursePostService {
         publishDiscussionEvent(post.getCourse().getUuid(), DiscussionEventMessage.POST_MODERATED, post.getUuid(), null);
 
         ReactionSummaryResponse reactions = reactionService.summarizeForPosts(List.of(post.getId())).get(post.getId());
-        return postMapper.toResponse(post, reactions);
+        long commentCount = postCommentRepository.findByPost_IdOrderByCreatedAtAsc(post.getId()).size();
+        return postMapper.toResponse(post, reactions, resolveImageUrl(post.getImageKey()), commentCount);
+    }
+
+    // ================= ATTACHMENT: PRESIGN UPLOAD (dung chung cho post + comment) =================
+    @Override
+    public AttachmentPresignResponse presignAttachment(AttachmentPresignRequest request) {
+
+        if (request.contentType() == null || !request.contentType().startsWith("image/")) {
+            throw new AppException(ErrorCode.INVALID_ATTACHMENT_TYPE);
+        }
+
+        UserEntity currentUser = currentUserProvider.getCurrentUser();
+        String key = "discussion/%s/%s".formatted(currentUser.getUuid(), UUID.randomUUID());
+
+        return new AttachmentPresignResponse(key, presignPut(key));
     }
 
     // ================= HELPER =================
@@ -157,5 +208,27 @@ public class CoursePostServiceImpl implements CoursePostService {
                 "/topic/course.%s.discussion".formatted(courseUuid),
                 new DiscussionEventMessage(type, postUuid, commentUuid)
         );
+    }
+
+    private String resolveImageUrl(String imageKey) {
+        return imageKey == null ? null : presignGet(imageKey);
+    }
+
+    private String presignPut(String key) {
+        PutObjectPresignRequest presignRequest = PutObjectPresignRequest.builder()
+                .signatureDuration(Duration.ofMinutes(presignPutTtlMinutes))
+                .putObjectRequest(PutObjectRequest.builder().bucket(bucket).key(key).build())
+                .build();
+
+        return s3Presigner.presignPutObject(presignRequest).url().toString();
+    }
+
+    private String presignGet(String key) {
+        GetObjectPresignRequest presignRequest = GetObjectPresignRequest.builder()
+                .signatureDuration(Duration.ofMinutes(presignGetTtlMinutes))
+                .getObjectRequest(GetObjectRequest.builder().bucket(bucket).key(key).build())
+                .build();
+
+        return s3Presigner.presignGetObject(presignRequest).url().toString();
     }
 }

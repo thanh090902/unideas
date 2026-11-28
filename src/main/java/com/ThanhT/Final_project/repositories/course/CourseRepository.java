@@ -18,6 +18,8 @@ public interface CourseRepository extends JpaRepository<CourseEntity, Long> {
 
     boolean existsBySlug(String slug);
 
+    boolean existsByCategory_Id(Long categoryId);
+
     List<CourseEntity> findByInstructorIdOrderByCreatedAtDesc(Long instructorId);
 
     // CAST(:keyword AS string) bat buoc - Postgres JDBC khong tu suy ra duoc kieu cho bind param
@@ -32,6 +34,22 @@ public interface CourseRepository extends JpaRepository<CourseEntity, Long> {
             @Param("status") CourseStatus status,
             @Param("keyword") String keyword,
             @Param("categoryId") Long categoryId,
+            Pageable pageable
+    );
+
+    // Admin: liet ke MOI course bat ke status/chu so huu, filter rieng tung tieu chi (null = bo qua).
+    @Query("""
+            SELECT c FROM CourseEntity c
+            WHERE (:status IS NULL OR c.status = :status)
+              AND (:keyword IS NULL OR LOWER(c.title) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
+              AND (:categoryId IS NULL OR c.category.id = :categoryId)
+              AND (:instructorUuid IS NULL OR c.instructor.uuid = :instructorUuid)
+            """)
+    Page<CourseEntity> adminSearch(
+            @Param("status") CourseStatus status,
+            @Param("keyword") String keyword,
+            @Param("categoryId") Long categoryId,
+            @Param("instructorUuid") UUID instructorUuid,
             Pageable pageable
     );
 }

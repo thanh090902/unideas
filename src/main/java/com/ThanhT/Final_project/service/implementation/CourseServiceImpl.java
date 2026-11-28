@@ -179,6 +179,74 @@ public class CourseServiceImpl implements CourseService {
         return courseMapper.toSummary(saved, resolveThumbnailUrl(saved));
     }
 
+    // ================= UNPUBLISH (quay ve DRAFT) =================
+    @Override
+    @Transactional
+    public CourseSummaryResponse unpublish(UUID uuid) {
+
+        CourseEntity course = requireOwnedCourse(uuid);
+
+        if (course.getStatus() != CourseStatus.PUBLISHED) {
+            throw new AppException(ErrorCode.COURSE_NOT_PUBLISHED);
+        }
+
+        course.setStatus(CourseStatus.DRAFT);
+
+        CourseEntity saved = courseRepository.save(course);
+        return courseMapper.toSummary(saved, resolveThumbnailUrl(saved));
+    }
+
+    // ================= ARCHIVE (admin, "xoa mem" - an khoi catalogue, giu nguyen du lieu) =================
+    @Override
+    @Transactional
+    public CourseSummaryResponse archive(UUID uuid) {
+
+        CourseEntity course = courseRepository.findByUuid(uuid)
+                .orElseThrow(() -> new AppException(ErrorCode.COURSE_NOT_FOUND));
+
+        if (course.getStatus() == CourseStatus.ARCHIVED) {
+            throw new AppException(ErrorCode.COURSE_ALREADY_ARCHIVED);
+        }
+
+        course.setStatus(CourseStatus.ARCHIVED);
+
+        CourseEntity saved = courseRepository.save(course);
+        return courseMapper.toSummary(saved, resolveThumbnailUrl(saved));
+    }
+
+    // ================= UNARCHIVE (admin, khoi phuc ve DRAFT) =================
+    @Override
+    @Transactional
+    public CourseSummaryResponse unarchive(UUID uuid) {
+
+        CourseEntity course = courseRepository.findByUuid(uuid)
+                .orElseThrow(() -> new AppException(ErrorCode.COURSE_NOT_FOUND));
+
+        if (course.getStatus() != CourseStatus.ARCHIVED) {
+            throw new AppException(ErrorCode.COURSE_NOT_ARCHIVED);
+        }
+
+        course.setStatus(CourseStatus.DRAFT);
+
+        CourseEntity saved = courseRepository.save(course);
+        return courseMapper.toSummary(saved, resolveThumbnailUrl(saved));
+    }
+
+    // ================= ADMIN SEARCH (moi course, bat ke status/chu so huu) =================
+    @Override
+    @Transactional
+    public PageResponse<CourseSummaryResponse> adminSearch(
+            CourseStatus status, String keyword, Long categoryId, UUID instructorUuid, int page, int size) {
+
+        var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        String normalizedKeyword = (keyword == null || keyword.isBlank()) ? null : keyword.trim();
+
+        var result = courseRepository.adminSearch(status, normalizedKeyword, categoryId, instructorUuid, pageable)
+                .map(course -> courseMapper.toSummary(course, resolveThumbnailUrl(course)));
+
+        return PageResponse.of(result);
+    }
+
     // ================= THUMBNAIL: PRESIGN UPLOAD =================
     @Override
     @Transactional

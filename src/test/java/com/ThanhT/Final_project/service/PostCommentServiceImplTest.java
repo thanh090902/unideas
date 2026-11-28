@@ -22,6 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 import java.util.List;
 import java.util.Map;
@@ -49,6 +50,8 @@ class PostCommentServiceImplTest {
     SimpMessagingTemplate messagingTemplate;
     @Mock
     NotificationService notificationService;
+    @Mock
+    S3Presigner s3Presigner;
 
     CommentMapper commentMapper = new CommentMapper();
 
@@ -64,7 +67,7 @@ class PostCommentServiceImplTest {
     void setUp() {
         postCommentService = new PostCommentServiceImpl(
                 coursePostRepository, postCommentRepository, commentMapper,
-                currentUserProvider, reactionService, messagingTemplate, notificationService
+                currentUserProvider, reactionService, messagingTemplate, notificationService, s3Presigner
         );
 
         author = new UserEntity();
@@ -95,7 +98,7 @@ class PostCommentServiceImplTest {
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
         when(currentUserProvider.getCurrentUser()).thenReturn(author);
 
-        CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("noi dung binh luan", null));
+        CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("noi dung binh luan", null, null));
 
         assertThat(response.content()).isEqualTo("noi dung binh luan");
         assertThat(response.authorName()).isEqualTo("Student A");
@@ -108,7 +111,7 @@ class PostCommentServiceImplTest {
     void create_throws_whenPostNotFound() {
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> postCommentService.create(postUuid, new CommentCreateRequest("x", null)))
+        assertThatThrownBy(() -> postCommentService.create(postUuid, new CommentCreateRequest("x", null, null)))
                 .isInstanceOf(AppException.class)
                 .extracting(e -> ((AppException) e).getErrorCode())
                 .isEqualTo(ErrorCode.POST_NOT_FOUND);
@@ -146,7 +149,7 @@ class PostCommentServiceImplTest {
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
         when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
 
-        CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("tra loi cua giang vien", null));
+        CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("tra loi cua giang vien", null, null));
 
         assertThat(response.isInstructorAuthor()).isTrue();
         assertThat(response.isAdminAuthor()).isFalse();
@@ -163,7 +166,7 @@ class PostCommentServiceImplTest {
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
         when(currentUserProvider.getCurrentUser()).thenReturn(admin);
 
-        CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("binh luan cua admin", null));
+        CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("binh luan cua admin", null, null));
 
         assertThat(response.isAdminAuthor()).isTrue();
         assertThat(response.isInstructorAuthor()).isFalse();
@@ -174,7 +177,7 @@ class PostCommentServiceImplTest {
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
         when(currentUserProvider.getCurrentUser()).thenReturn(author);
 
-        CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("binh luan cua sinh vien", null));
+        CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("binh luan cua sinh vien", null, null));
 
         assertThat(response.isInstructorAuthor()).isFalse();
         assertThat(response.isAdminAuthor()).isFalse();
@@ -191,7 +194,7 @@ class PostCommentServiceImplTest {
         when(postCommentRepository.findByUuid(parentUuid)).thenReturn(Optional.of(parent));
 
         CommentResponse response = postCommentService.create(postUuid,
-                new CommentCreateRequest("@Student A reply nhe", parentUuid));
+                new CommentCreateRequest("@Student A reply nhe", parentUuid, null));
 
         assertThat(response.parentCommentUuid()).isEqualTo(parentUuid);
         verify(postCommentRepository).save(argThat(c -> c.getParentComment() == parent));
@@ -205,7 +208,7 @@ class PostCommentServiceImplTest {
         when(postCommentRepository.findByUuid(parentUuid)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> postCommentService.create(postUuid,
-                new CommentCreateRequest("reply", parentUuid)))
+                new CommentCreateRequest("reply", parentUuid, null)))
                 .isInstanceOf(AppException.class)
                 .extracting(e -> ((AppException) e).getErrorCode())
                 .isEqualTo(ErrorCode.COMMENT_NOT_FOUND);
@@ -227,7 +230,7 @@ class PostCommentServiceImplTest {
         when(postCommentRepository.findByUuid(parentUuid)).thenReturn(Optional.of(parentOnOtherPost));
 
         assertThatThrownBy(() -> postCommentService.create(postUuid,
-                new CommentCreateRequest("reply", parentUuid)))
+                new CommentCreateRequest("reply", parentUuid, null)))
                 .isInstanceOf(AppException.class)
                 .extracting(e -> ((AppException) e).getErrorCode())
                 .isEqualTo(ErrorCode.COMMENT_NOT_FOUND);
@@ -248,7 +251,7 @@ class PostCommentServiceImplTest {
         when(postCommentRepository.findByUuid(replyUuid)).thenReturn(Optional.of(existingReply));
 
         assertThatThrownBy(() -> postCommentService.create(postUuid,
-                new CommentCreateRequest("reply vao reply", replyUuid)))
+                new CommentCreateRequest("reply vao reply", replyUuid, null)))
                 .isInstanceOf(AppException.class)
                 .extracting(e -> ((AppException) e).getErrorCode())
                 .isEqualTo(ErrorCode.REPLY_TO_REPLY_NOT_ALLOWED);
@@ -270,6 +273,35 @@ class PostCommentServiceImplTest {
         assertThat(result).hasSize(2);
         assertThat(result.get(0).parentCommentUuid()).isNull();
         assertThat(result.get(1).parentCommentUuid()).isEqualTo(topLevel.getUuid());
+    }
+
+    @Test
+    void create_resolvesImageUrl_whenImageKeyProvided() throws Exception {
+        when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
+        when(currentUserProvider.getCurrentUser()).thenReturn(author);
+
+        software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest presignedGet =
+                mock(software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest.class);
+        when(presignedGet.url()).thenReturn(new java.net.URL("https://example.com/comment-image"));
+        when(s3Presigner.presignGetObject(any(software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest.class)))
+                .thenReturn(presignedGet);
+
+        CommentResponse response = postCommentService.create(postUuid,
+                new CommentCreateRequest("binh luan co anh", null, "discussion/some-uuid/image-key"));
+
+        assertThat(response.imageUrl()).isEqualTo("https://example.com/comment-image");
+    }
+
+    @Test
+    void create_imageUrlIsNull_whenNoImageKeyProvided() {
+        when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
+        when(currentUserProvider.getCurrentUser()).thenReturn(author);
+
+        CommentResponse response = postCommentService.create(postUuid,
+                new CommentCreateRequest("binh luan khong anh", null, null));
+
+        assertThat(response.imageUrl()).isNull();
+        verifyNoInteractions(s3Presigner);
     }
 
     private PostCommentEntity comment(String content) {

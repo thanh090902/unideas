@@ -1,8 +1,10 @@
 package com.ThanhT.Final_project.controller;
 
 import com.ThanhT.Final_project.dto.ApiResponse;
+import com.ThanhT.Final_project.dto.request.AttachmentPresignRequest;
 import com.ThanhT.Final_project.dto.request.PostCreateRequest;
 import com.ThanhT.Final_project.dto.request.PostModerateRequest;
+import com.ThanhT.Final_project.dto.response.AttachmentPresignResponse;
 import com.ThanhT.Final_project.dto.response.PostResponse;
 import com.ThanhT.Final_project.service.interfaces.CoursePostService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -49,6 +51,20 @@ public class CoursePostController {
         return ApiResponse.<List<PostResponse>>builder()
                 .result(coursePostService.list(uuid))
                 .message("Get posts successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= ATTACHMENT: PRESIGN UPLOAD (dung chung cho post + comment) =================
+    @PostMapping("/posts/attachments/presign")
+    public ApiResponse<AttachmentPresignResponse> presignAttachment(
+            @RequestBody @Valid AttachmentPresignRequest request,
+            HttpServletRequest http
+    ) {
+        return ApiResponse.<AttachmentPresignResponse>builder()
+                .result(coursePostService.presignAttachment(request))
+                .message("Presign attachment upload successfully")
                 .path(http.getRequestURI())
                 .timestamp(System.currentTimeMillis())
                 .build();

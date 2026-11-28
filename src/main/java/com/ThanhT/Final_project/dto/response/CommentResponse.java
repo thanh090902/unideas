@@ -12,6 +12,7 @@ public record CommentResponse(
         Boolean isInstructorAuthor,
         Boolean isAdminAuthor,
         ReactionSummaryResponse reactionSummary,
-        UUID parentCommentUuid
+        UUID parentCommentUuid,
+        String imageUrl
 ) {
 }

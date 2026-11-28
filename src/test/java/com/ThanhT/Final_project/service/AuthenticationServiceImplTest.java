@@ -66,7 +66,7 @@ class AuthenticationServiceImplTest {
         when(passwordEncoder.encode(request.password())).thenReturn("hashed");
         when(userRepository.save(any(UserEntity.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userMapper.toResponse(any(UserEntity.class)))
-                .thenReturn(new UserResponse(null, request.email(), request.username(), request.fullName(), null, UserRole.STUDENT, null, null));
+                .thenReturn(new UserResponse(null, request.email(), request.username(), request.fullName(), null, UserRole.STUDENT, false, true, null, null));
 
         UserResponse response = authenticationService.register(request);
 
@@ -140,6 +140,25 @@ class AuthenticationServiceImplTest {
         assertThatThrownBy(() -> authenticationService.login(request))
                 .isInstanceOf(AppException.class)
                 .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.ACCOUNT_NOT_VERIFIED));
+
+        verify(refreshTokenRepository, never()).save(any());
+    }
+
+    @Test
+    void login_throwsAccountSuspended_whenUserIsSuspended() {
+        LoginRequest request = new LoginRequest("instructor1", "password123");
+
+        UserEntity user = new UserEntity();
+        user.setUsername("instructor1");
+        user.setPasswordHash("hashed");
+        user.setSuspended(true);
+
+        when(userRepository.findByUsername("instructor1")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("password123", "hashed")).thenReturn(true);
+
+        assertThatThrownBy(() -> authenticationService.login(request))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.ACCOUNT_SUSPENDED));
 
         verify(refreshTokenRepository, never()).save(any());
     }

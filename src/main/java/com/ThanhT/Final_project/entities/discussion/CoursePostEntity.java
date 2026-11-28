@@ -58,6 +58,11 @@ public class CoursePostEntity {
     @Column(name = "is_urgent", nullable = false)
     private Boolean isUrgent = false;
 
+    // S3 key cua anh dinh kem (null = khong co anh) - chi 1 anh moi bai, resolve ra presigned GET
+    // url o service layer (xem CoursePostServiceImpl), khong luu url tho (het han theo TTL).
+    @Column(name = "image_key")
+    private String imageKey;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 }
