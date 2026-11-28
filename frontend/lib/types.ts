@@ -28,6 +28,8 @@ export type UserResponse = {
   fullName: string;
   avatarUrl: string | null;
   role: UserRole;
+  suspended: boolean;
+  active: boolean;
   createdAt: string;
   lastLoginAt: string | null;
 };
@@ -322,6 +324,8 @@ export type PostResponse = {
   isInstructorAuthor: boolean;
   isAdminAuthor: boolean;
   reactionSummary: ReactionSummaryResponse;
+  imageUrl: string | null;
+  commentCount: number;
 };
 
 export type CommentResponse = {
@@ -334,6 +338,12 @@ export type CommentResponse = {
   isAdminAuthor: boolean;
   reactionSummary: ReactionSummaryResponse;
   parentCommentUuid: string | null;
+  imageUrl: string | null;
+};
+
+export type AttachmentPresignResponse = {
+  key: string;
+  uploadUrl: string;
 };
 
 export type UrgencyQueueItemResponse = {

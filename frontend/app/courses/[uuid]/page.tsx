@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/EmptyState";
 import { RatingStars } from "@/components/course/RatingStars";
+import { CourseReviewsDialog } from "@/components/course/CourseReviewsDialog";
 import { formatMoney, formatDuration } from "@/lib/utils";
 import type { CourseDetailResponse, EnrollmentResponse, RatingSummaryResponse } from "@/lib/types";
 
@@ -32,6 +33,7 @@ export default function CourseDetailPage({ params }: { params: Promise<{ uuid: s
   const [ratingSummary, setRatingSummary] = useState<RatingSummaryResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isActing, setIsActing] = useState(false);
+  const [reviewsOpen, setReviewsOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -125,12 +127,16 @@ export default function CourseDetailPage({ params }: { params: Promise<{ uuid: s
         </h1>
         <p className="mt-3 text-muted-foreground">Instructor: {course.instructorName}</p>
         {ratingSummary && ratingSummary.count > 0 && (
-          <div className="mt-2 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setReviewsOpen(true)}
+            className="mt-2 flex items-center gap-2 hover:underline"
+          >
             <RatingStars value={ratingSummary.average} />
             <span className="text-sm text-muted-foreground">
               {ratingSummary.average.toFixed(1)} ({ratingSummary.count} rating{ratingSummary.count === 1 ? "" : "s"})
             </span>
-          </div>
+          </button>
         )}
 
         <div
@@ -224,6 +230,15 @@ export default function CourseDetailPage({ params }: { params: Promise<{ uuid: s
           <li>✓ Certificate of completion at {course.completionThresholdPercent}%</li>
         </ul>
       </aside>
+
+      {ratingSummary && ratingSummary.count > 0 && (
+        <CourseReviewsDialog
+          courseUuid={uuid}
+          open={reviewsOpen}
+          onOpenChange={setReviewsOpen}
+          ratingCount={ratingSummary.count}
+        />
+      )}
     </div>
   );
 }
