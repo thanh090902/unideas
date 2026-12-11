@@ -30,7 +30,7 @@ export default function RegisterPage() {
     setIsSubmitting(true);
     try {
       await register(form);
-      toast.success("Account created — check your email to activate it before signing in", { duration: 6000 });
+      toast.success("Account created — you can sign in now", { duration: 6000 });
       router.push("/login");
     } catch (err) {
       toast.error(apiErrorMessage(err, "Registration failed"));

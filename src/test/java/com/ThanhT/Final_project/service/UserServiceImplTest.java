@@ -12,7 +12,6 @@ import com.ThanhT.Final_project.exception.ErrorCode;
 import com.ThanhT.Final_project.mappers.UserMapper;
 import com.ThanhT.Final_project.repositories.auth.UserRepository;
 import com.ThanhT.Final_project.service.implementation.UserServiceImpl;
-import com.ThanhT.Final_project.service.interfaces.AuthenticationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -43,8 +42,6 @@ class UserServiceImplTest {
     PasswordEncoder passwordEncoder;
     @Mock
     CurrentUserProvider currentUserProvider;
-    @Mock
-    AuthenticationService authenticationService;
 
     @InjectMocks
     UserServiceImpl userService;
@@ -240,7 +237,7 @@ class UserServiceImplTest {
     }
 
     @Test
-    void update_triggersReverification_whenEmailChanged() {
+    void update_allowsEmailChange_withoutReverification() {
         UUID uuid = UUID.randomUUID();
         UserEntity existing = new UserEntity();
         existing.setUuid(uuid);
@@ -254,12 +251,12 @@ class UserServiceImplTest {
         when(userRepository.existsByEmail("new@unideas.dev")).thenReturn(false);
         when(userRepository.save(any(UserEntity.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userMapper.toResponse(any())).thenReturn(
-                new UserResponse(uuid, "new@unideas.dev", "x", "Old Name", null, UserRole.INSTRUCTOR, false, false, null, null));
+                new UserResponse(uuid, "new@unideas.dev", "x", "Old Name", null, UserRole.INSTRUCTOR, false, true, null, null));
 
         userService.update(uuid, request);
 
-        assertThat(existing.getActive()).isFalse();
-        verify(authenticationService).sendVerificationEmail(uuid);
+        assertThat(existing.getEmail()).isEqualTo("new@unideas.dev");
+        assertThat(existing.getActive()).isTrue();
     }
 
     @Test
@@ -281,11 +278,10 @@ class UserServiceImplTest {
 
         assertThat(response.fullName()).isEqualTo("New Name");
         assertThat(self.getActive()).isTrue();
-        verify(authenticationService, never()).sendVerificationEmail(any());
     }
 
     @Test
-    void updateOwnProfile_triggersReverification_whenEmailChanged() {
+    void updateOwnProfile_allowsEmailChange_withoutReverification() {
         UUID uuid = UUID.randomUUID();
         UserEntity self = new UserEntity();
         self.setUuid(uuid);
@@ -298,12 +294,12 @@ class UserServiceImplTest {
         when(userRepository.existsByEmail("new@unideas.dev")).thenReturn(false);
         when(userRepository.save(any(UserEntity.class))).thenAnswer(inv -> inv.getArgument(0));
         when(userMapper.toResponse(any())).thenReturn(
-                new UserResponse(uuid, "new@unideas.dev", "x", "Name", null, UserRole.STUDENT, false, false, null, null));
+                new UserResponse(uuid, "new@unideas.dev", "x", "Name", null, UserRole.STUDENT, false, true, null, null));
 
         userService.updateOwnProfile(uuid, request);
 
-        assertThat(self.getActive()).isFalse();
-        verify(authenticationService).sendVerificationEmail(uuid);
+        assertThat(self.getEmail()).isEqualTo("new@unideas.dev");
+        assertThat(self.getActive()).isTrue();
     }
 
     @Test
@@ -322,6 +318,5 @@ class UserServiceImplTest {
                 .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.EMAIL_ALREADY_EXISTS));
 
         verify(userRepository, never()).save(any());
-        verify(authenticationService, never()).sendVerificationEmail(any());
     }
 }

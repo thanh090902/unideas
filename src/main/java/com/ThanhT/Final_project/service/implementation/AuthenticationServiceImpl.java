@@ -78,12 +78,10 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         user.setPasswordHash(passwordEncoder.encode(request.password()));
         // Dang ky cong khai luon la STUDENT - INSTRUCTOR do Admin tao qua /users
         user.setRole(UserRole.STUDENT);
-        // Khoa tai khoan cho den khi bam link xac thuc trong email (xem sendVerificationEmail) -
-        // tai khoan cu (da active=true tu truoc, chua tung bi kiem tra cho nay) khong bi anh huong.
-        user.setActive(false);
+        // Khong con gate qua email verification (xem login()) - active giu default true cua entity,
+        // khong gui verification email nua.
 
         UserEntity saved = userRepository.save(user);
-        sendVerificationEmail(saved);
 
         return userMapper.toResponse(saved);
     }
@@ -127,9 +125,6 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             throw new AppException(ErrorCode.WRONG_PASSWORD);
         }
 
-        if (!user.getActive()) {
-            throw new AppException(ErrorCode.ACCOUNT_NOT_VERIFIED);
-        }
         if (user.getSuspended()) {
             throw new AppException(ErrorCode.ACCOUNT_SUSPENDED);
         }

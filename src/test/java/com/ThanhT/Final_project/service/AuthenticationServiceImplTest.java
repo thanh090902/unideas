@@ -69,9 +69,9 @@ class AuthenticationServiceImplTest {
 
         assertThat(response.role()).isEqualTo(UserRole.STUDENT);
         verify(userRepository).save(argThat(u ->
-                u.getPasswordHash().equals("hashed") && u.getRole() == UserRole.STUDENT && !u.getActive()));
-        verify(emailVerificationTokenRepository).save(any(EmailVerificationTokenEntity.class));
-        verify(emailTemplateBuilder).send(any(), eq(request.email()), any(), any(), any(), any(), any());
+                u.getPasswordHash().equals("hashed") && u.getRole() == UserRole.STUDENT && u.getActive()));
+        verify(emailVerificationTokenRepository, never()).save(any(EmailVerificationTokenEntity.class));
+        verify(emailTemplateBuilder, never()).send(any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -123,7 +123,9 @@ class AuthenticationServiceImplTest {
     }
 
     @Test
-    void login_throwsAccountNotVerified_whenUserHasNotActivatedEmail() {
+    void login_succeeds_evenWhenUserHasNotActivatedEmail() {
+        // Dang ky khong con gate qua email verification (active khong con duoc login() kiem tra) -
+        // thay test ACCOUNT_NOT_VERIFIED cu bang test xac nhan active=false khong con chan login.
         LoginRequest request = new LoginRequest("newstudent", "password123");
 
         UserEntity user = new UserEntity();
@@ -133,12 +135,12 @@ class AuthenticationServiceImplTest {
 
         when(userRepository.findByUsername("newstudent")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("password123", "hashed")).thenReturn(true);
+        when(jwtService.generateAccessToken(user)).thenReturn("access-token");
+        when(refreshTokenRepository.save(any(RefreshTokenEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        assertThatThrownBy(() -> authenticationService.login(request))
-                .isInstanceOf(AppException.class)
-                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.ACCOUNT_NOT_VERIFIED));
+        AuthResponse response = authenticationService.login(request);
 
-        verify(refreshTokenRepository, never()).save(any());
+        assertThat(response.accessToken()).isEqualTo("access-token");
     }
 
     @Test

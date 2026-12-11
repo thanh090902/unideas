@@ -12,7 +12,6 @@ import com.ThanhT.Final_project.exception.AppException;
 import com.ThanhT.Final_project.exception.ErrorCode;
 import com.ThanhT.Final_project.mappers.UserMapper;
 import com.ThanhT.Final_project.repositories.auth.UserRepository;
-import com.ThanhT.Final_project.service.interfaces.AuthenticationService;
 import com.ThanhT.Final_project.service.interfaces.UserService;
 import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
@@ -36,7 +35,6 @@ public class UserServiceImpl implements UserService {
     UserMapper userMapper;
     PasswordEncoder passwordEncoder;
     CurrentUserProvider currentUserProvider;
-    AuthenticationService authenticationService;
 
     // ================= LIST (admin) =================
     @Override
@@ -97,16 +95,7 @@ public class UserServiceImpl implements UserService {
         user.setFullName(request.fullName());
         user.setRole(request.role());
 
-        // Admin doi email thay nguoi dung cung phai bat lai xac thuc - giu nhat quan voi
-        // updateOwnProfile(), tranh truong hop admin go nham email ma khong ai biet.
-        if (emailChanged) {
-            user.setActive(false);
-        }
-
         UserEntity saved = userRepository.save(user);
-        if (emailChanged) {
-            authenticationService.sendVerificationEmail(saved.getUuid());
-        }
 
         return userMapper.toResponse(saved);
     }
@@ -127,17 +116,7 @@ public class UserServiceImpl implements UserService {
         user.setFullName(request.fullName());
         user.setEmail(request.email());
 
-        // Doi email = coi nhu chua xac thuc dia chi moi, tai su dung dung luong email dang ky
-        // (xem AuthenticationServiceImpl.sendVerificationEmail) - khong dang xuat session hien tai,
-        // chi chan lan login tiep theo cho den khi xac thuc (giong han che da chap nhan cua suspended).
-        if (emailChanged) {
-            user.setActive(false);
-        }
-
         UserEntity saved = userRepository.save(user);
-        if (emailChanged) {
-            authenticationService.sendVerificationEmail(saved.getUuid());
-        }
 
         return userMapper.toResponse(saved);
     }
