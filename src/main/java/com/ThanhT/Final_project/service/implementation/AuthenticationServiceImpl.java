@@ -25,7 +25,6 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -46,7 +45,6 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     EmailVerificationTokenRepository emailVerificationTokenRepository;
     UserMapper userMapper;
     JwtService jwtService;
-    JavaMailSender mailSender;
     EmailTemplateBuilder emailTemplateBuilder;
 
     @Value("${app.urgency.mail-from}")
@@ -217,7 +215,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                     <p>Please confirm this is your email address by activating your account below.
                     This link will expire in %d hours.</p>"""
                     .formatted(user.getFullName(), EMAIL_VERIFICATION_TTL_HOURS);
-            emailTemplateBuilder.send(mailSender, mailFrom, user.getEmail(),
+            emailTemplateBuilder.send(mailFrom, user.getEmail(),
                     "Activate your Unideas account",
                     "Confirm your email address", body, "Activate my account", verifyUrl);
         } catch (Exception e) {

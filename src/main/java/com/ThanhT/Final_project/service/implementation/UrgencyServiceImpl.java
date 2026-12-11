@@ -18,7 +18,6 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -35,7 +34,6 @@ public class UrgencyServiceImpl implements UrgencyService {
     UrgencyEscalationRepository urgencyEscalationRepository;
     UrgencyMapper urgencyMapper;
     CurrentUserProvider currentUserProvider;
-    JavaMailSender mailSender;
     EmailTemplateBuilder emailTemplateBuilder;
 
     @Value("${app.urgency.mail-from}")
@@ -125,7 +123,7 @@ public class UrgencyServiceImpl implements UrgencyService {
                     <p>Please review and acknowledge it in the instructor dashboard as soon as possible.</p>"""
                     .formatted(escalation.getInstructor().getFullName(), escalation.getPost().getCourse().getTitle(),
                             escalation.getSlaMinutes(), escalation.getPost().getContent());
-            emailTemplateBuilder.send(mailSender, mailFrom, escalation.getInstructor().getEmail(),
+            emailTemplateBuilder.send(mailFrom, escalation.getInstructor().getEmail(),
                     "[Action needed] Urgent post still unacknowledged — %s".formatted(escalation.getPost().getCourse().getTitle()),
                     "An urgent post needs your attention", body, "Review in dashboard", dashboardUrl);
         } catch (Exception e) {

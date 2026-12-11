@@ -1,22 +1,30 @@
 package com.ThanhT.Final_project.mail;
 
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.MimeMessage;
+import jakarta.annotation.PostConstruct;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
-import org.springframework.core.io.Resource;
-import org.springframework.mail.MailPreparationException;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+import java.io.IOException;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
 
 // HTML chung cho moi email gui di (xac thuc tai khoan, cheer...) - mot noi duy nhat giu logo +
 // bo cuc, de them loai email moi khong phai copy lai HTML tu dau. Khong tach interface rieng vi
 // day la helper ha tang (giong JwtService/CurrentUserProvider), khong phai nghiep vu can mock rieng.
+//
+// Gui qua Resend HTTP API (port 443) thay vi SMTP (JavaMailSender cu) - Render free tier chan
+// toan bo outbound tren cong SMTP (da xac nhan: ca port 587 va 465 cung timeout giong nhau), khong
+// sua duoc bang config. HTTPS ra ngoai thi khong bi chan (Stripe API cung goi qua 443 binh thuong).
 @Component
 public class EmailTemplateBuilder {
 
-    private static final String LOGO_CID = "unideas-logo";
-    private static final Resource LOGO_RESOURCE = new ClassPathResource("email/unideas-logo.png");
+    private static final String RESEND_ENDPOINT = "https://api.resend.com/emails";
+    private static final String LOGO_CONTENT_ID = "unideas-logo";
 
     private static final String ACCENT = "#e0984a";
     private static final String HEADER_BG = "#181511";
@@ -24,29 +32,52 @@ public class EmailTemplateBuilder {
     private static final String MUTED = "#7a7268";
     private static final String BORDER = "#ece6dc";
 
+    @Value("${app.resend.api-key}")
+    private String resendApiKey;
+
+    private final RestClient restClient = RestClient.create();
+    private String logoBase64;
+
+    // Doc + encode logo 1 lan luc khoi dong (anh tinh, khong doi) - khong encode lai base64 moi
+    // lan gui mail.
+    @PostConstruct
+    void loadLogo() throws IOException {
+        byte[] bytes = new ClassPathResource("email/unideas-logo.png").getContentAsByteArray();
+        logoBase64 = Base64.getEncoder().encodeToString(bytes);
+    }
+
     /**
      * Sends a branded HTML email with the Unideas logo, a heading, a body (HTML allowed,
      * e.g. &lt;p&gt; paragraphs), and an optional call-to-action button.
      */
-    // Nem lai MessagingException (checked) duoi dang MailException (unchecked, da la kieu
-    // JavaMailSender.send that nem) de noi goi khong can khai bao throws rieng cho builder nay -
-    // van catch (Exception e) nhu cu de khong lam dung vong gui cho nguoi nhan con lai.
-    public void send(JavaMailSender mailSender, String from, String to, String subject,
+    public void send(String from, String to, String subject,
                       String heading, String bodyHtml, String ctaLabel, String ctaUrl) {
+        Map<String, Object> attachment = Map.of(
+                "content", logoBase64,
+                "filename", "logo.png",
+                "content_id", LOGO_CONTENT_ID
+        );
+        Map<String, Object> requestBody = Map.of(
+                "from", from,
+                "to", to,
+                "subject", subject,
+                "html", buildHtml(heading, bodyHtml, ctaLabel, ctaUrl),
+                "attachments", List.of(attachment)
+        );
         try {
-            MimeMessage mimeMessage = mailSender.createMimeMessage();
-            MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
-            helper.setFrom(from);
-            helper.setTo(to);
-            helper.setSubject(subject);
-            helper.setText(buildHtml(heading, bodyHtml, ctaLabel, ctaUrl), true);
-            helper.addInline(LOGO_CID, LOGO_RESOURCE);
-            mailSender.send(mimeMessage);
-        } catch (MessagingException e) {
-            throw new MailPreparationException(e);
+            restClient.post()
+                    .uri(RESEND_ENDPOINT)
+                    .header("Authorization", "Bearer " + resendApiKey)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(requestBody)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (RestClientException e) {
+            // Nem lai thanh RuntimeException de noi goi (AuthenticationServiceImpl/CheerEmailListener/
+            // UrgencyServiceImpl) van catch (Exception e) nhu cu, khong lam dung luong dang ky/cheer/SLA.
+            throw new IllegalStateException("Gui email qua Resend loi: " + e.getMessage(), e);
         }
     }
-
 
     private String buildHtml(String heading, String bodyHtml, String ctaLabel, String ctaUrl) {
         String cta = (ctaLabel == null || ctaUrl == null) ? "" : (
@@ -68,7 +99,7 @@ public class EmailTemplateBuilder {
                 + "style=\"max-width:600px;width:100%;background-color:#ffffff;border-radius:12px;overflow:hidden;"
                 + "font-family:-apple-system,Segoe UI,Arial,sans-serif;\">"
                 + "<tr><td align=\"center\" style=\"background-color:" + HEADER_BG + ";padding:28px 24px;\">"
-                + "<img src=\"cid:" + LOGO_CID + "\" width=\"44\" height=\"44\" alt=\"Unideas\" style=\"display:block;border-radius:50%;\">"
+                + "<img src=\"cid:" + LOGO_CONTENT_ID + "\" width=\"44\" height=\"44\" alt=\"Unideas\" style=\"display:block;border-radius:50%;\">"
                 + "<div style=\"margin-top:10px;font:700 18px/1 -apple-system,Segoe UI,Arial,sans-serif;color:#f4f1ec;letter-spacing:0.3px;\">Unideas</div>"
                 + "</td></tr>"
                 + "<tr><td style=\"padding:36px 40px 40px;\">"

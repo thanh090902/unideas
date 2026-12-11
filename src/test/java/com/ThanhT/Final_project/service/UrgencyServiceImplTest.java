@@ -18,7 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mail.javamail.JavaMailSender;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -38,8 +37,6 @@ class UrgencyServiceImplTest {
     @Mock
     CurrentUserProvider currentUserProvider;
     @Mock
-    JavaMailSender mailSender;
-    @Mock
     EmailTemplateBuilder emailTemplateBuilder;
 
     UrgencyMapper urgencyMapper = new UrgencyMapper();
@@ -54,7 +51,7 @@ class UrgencyServiceImplTest {
 
     @BeforeEach
     void setUp() {
-        urgencyService = new UrgencyServiceImpl(urgencyEscalationRepository, urgencyMapper, currentUserProvider, mailSender, emailTemplateBuilder);
+        urgencyService = new UrgencyServiceImpl(urgencyEscalationRepository, urgencyMapper, currentUserProvider, emailTemplateBuilder);
         setMailFrom(urgencyService, "no-reply@unideas.dev");
         setFrontendBaseUrl(urgencyService, "http://localhost:3000");
 
@@ -212,7 +209,7 @@ class UrgencyServiceImplTest {
 
         urgencyService.escalateOverdueAlerts();
 
-        verify(emailTemplateBuilder).send(eq(mailSender), any(), eq(instructor.getEmail()), any(), any(), any(), any(), any());
+        verify(emailTemplateBuilder).send(any(), eq(instructor.getEmail()), any(), any(), any(), any(), any());
         assertThat(escalation.getEscalatedEmailSentAt()).isNotNull();
         verify(urgencyEscalationRepository).save(escalation);
     }
@@ -227,7 +224,7 @@ class UrgencyServiceImplTest {
 
         urgencyService.escalateOverdueAlerts();
 
-        verify(emailTemplateBuilder, never()).send(any(), any(), any(), any(), any(), any(), any(), any());
+        verify(emailTemplateBuilder, never()).send(any(), any(), any(), any(), any(), any(), any());
         verify(urgencyEscalationRepository, never()).save(any());
     }
 
@@ -239,7 +236,7 @@ class UrgencyServiceImplTest {
         when(urgencyEscalationRepository.findByAcknowledgedAtIsNullAndEscalatedEmailSentAtIsNull())
                 .thenReturn(List.of(escalation));
         doThrow(new RuntimeException("SMTP chua cau hinh")).when(emailTemplateBuilder)
-                .send(any(), any(), any(), any(), any(), any(), any(), any());
+                .send(any(), any(), any(), any(), any(), any(), any());
 
         urgencyService.escalateOverdueAlerts();
 

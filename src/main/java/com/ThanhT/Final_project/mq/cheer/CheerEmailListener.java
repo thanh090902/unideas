@@ -10,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
 @Slf4j
@@ -20,7 +19,6 @@ public class CheerEmailListener {
 
     private final CourseCheerRepository courseCheerRepository;
     private final EnrollmentRepository enrollmentRepository;
-    private final JavaMailSender mailSender;
     private final EmailTemplateBuilder emailTemplateBuilder;
 
     @Value("${app.urgency.mail-from}")
@@ -55,7 +53,7 @@ public class CheerEmailListener {
                     <p>Keep up the great work &mdash; your instructor is rooting for you.</p>"""
                     .formatted(enrollment.getUser().getFullName(), cheer.getInstructor().getFullName(),
                             cheer.getCourse().getTitle(), cheer.getMessage());
-            emailTemplateBuilder.send(mailSender, mailFrom, enrollment.getUser().getEmail(),
+            emailTemplateBuilder.send(mailFrom, enrollment.getUser().getEmail(),
                     "%s sent you some encouragement".formatted(cheer.getInstructor().getFullName()),
                     "You've got a cheer!", body, "Continue learning", courseUrl);
         } catch (Exception e) {
