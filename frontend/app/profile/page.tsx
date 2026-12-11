@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { Wallet, CheckCircle2, ExternalLink, MailWarning, Pencil } from "lucide-react";
+import { Wallet, CheckCircle2, ExternalLink, Pencil } from "lucide-react";
 import { walletApi } from "@/lib/api/wallet";
 import { usersApi } from "@/lib/api/users";
 import { apiErrorMessage } from "@/lib/axiosClient";
@@ -127,15 +127,6 @@ export default function ProfilePage() {
           )}
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          {user?.active === false && (
-            <div className="flex items-center gap-2.5 rounded-lg border border-accent-foreground/30 bg-accent/60 px-4 py-3 text-sm">
-              <MailWarning className="size-4.5 shrink-0 text-accent-foreground" />
-              <span>
-                We sent a verification link to <strong>{user.email}</strong>. Verify it before your next login.
-              </span>
-            </div>
-          )}
-
           {isEditing ? (
             <form onSubmit={handleSaveProfile} className="flex flex-col gap-3">
               <div>
