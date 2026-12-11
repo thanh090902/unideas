@@ -1,0 +1,54 @@
+# Unideas — Mục lục ôn tập bảo vệ đồ án
+
+> File này chỉ là **mục lục + lịch trình**. Nội dung chi tiết từng ngày nằm ở
+> `notes/DayN_*.md` — mỗi ngày 1 file riêng (để không bị phình 1 file khổng lồ).
+> **Phần Day-1 chi tiết trước đây viết trực tiếp ở đây đã bị xoá vì sai** (nhầm
+> login tra theo email + trả 401 chung — thực tế code tra theo `username`, lỗi
+> tách riêng `USER_NOT_FOUND` 404 / `WRONG_PASSWORD` 400). Bản đúng, đã verify
+> lại với code thật, nằm ở `notes/Day1_Auth.md`.
+
+## Danh sách note theo ngày
+
+| Day | File | Trạng thái |
+|---|---|---|
+| 1 | [`notes/Day1_Auth.md`](notes/Day1_Auth.md) | ✅ Đã có, đã verify khớp code |
+| 2A | `notes/Day2A_CourseCatalog.md` | ⏳ Chưa viết — **code đã có, đang chờ bạn review** |
+| 2B | `notes/Day2B_Cart_Order_Stripe.md` | ⏳ Chưa tới |
+| 2C | `notes/Day2C_Admin_Users.md` | ⏳ Chưa tới |
+| — | Frontend (`625eca7`, `5996587`) + Postman (`3ff4086`) | ⏳ Dồn lại chép 1 lần cuối, sau khi xong hết backend |
+| 3 | `notes/Day3_Quiz_Exam.md` | ⏳ Chưa viết |
+| 4 | `notes/Day4_Certificate_Wallet.md` | ⏳ Chưa viết |
+| 5 | `notes/Day5_Discussion_AI.md` | ⏳ Chưa viết |
+| 6 | `notes/Day6_Notification_OAuth2.md` | ⏳ Chưa viết |
+| 7 | `notes/Day7_Rating_Suspend_Profile.md` | ⏳ Chưa viết |
+
+## Lịch trình (đã chia nhỏ Day 2 theo đúng commit thật trên `main`)
+
+| Day | Nội dung | Commit |
+|---|---|---|
+| **1** | Auth core: Register/Login/JWT/Refresh, SecurityConfig (401 vs 403), Argon2 | `47797b5` |
+| **2A** | Course catalog (category/course/video), S3 presigned upload, free enrollment, `/courses/mine`, fix lộ exception message | `6c8a459` `b8b6f0a` `e44dfd6` |
+| **2B** | Cart, Order checkout, Stripe webhook + fix webhook bỏ sót event | `8eaf465` `9798ad8` |
+| **2C** | Admin tạo Instructor/Admin account | `d4df4d7` |
+| *(cuối)* | Frontend Next.js đầy đủ + Postman regression suite — chép 1 lần sau khi backend xong hết | `625eca7` `5996587` `3ff4086` |
+| **3** | Module quiz/exam: lecture quiz, anti-skip video, exam engine (timed, anti-cheat) | `93f5976` `7ddc9bf` `607c517` `d32b7af` |
+| **4** | NFT certificate (ERC-721 soulbound, Hardhat) + Wallet linking/Web3 login (SIWE: nonce + ecrecover) | `82abce2` `902585b` `e67455e` |
+| **5** | Discussion: AI moderation + urgency detection + realtime alert, reactions/nested reply/badge | `3f56b8a` `2eef548` |
+| **6** | Notifications, email verification (`active` flag), **OAuth2 login** (exchange-code flow), branded email template | `d785abf` `b465fd7` |
+| **7** | Course rating + admin stats dashboard, user suspend, self-service profile edit (phụ thuộc `active` ở Day 6), discussion image + comment count | `36b375b` `5a9aa05` `10e8268` |
+
+**Lý do chia nhỏ Day 2:** bảng cũ gộp 8 commit thật (gồm cả toàn bộ frontend) vào 1 "Day 2" —
+quá nhiều so với nhịp Day 1 (chỉ 1 commit), dễ lặp lại vấn đề "quá nhiều file" đã gặp trước đó.
+`b8b6f0a`/`e44dfd6` đã kiểm tra kỹ: chỉ đụng file course-related, không giao nhau với
+`8eaf465`/`3ff4086` (cart/order/Postman) nên cherry-pick tách riêng không bị conflict.
+
+## Hạ tầng local — lưu ý quan trọng (đã sửa trong README, nhắc lại ở đây)
+
+`docker-compose.yml` của `Revise_Beginning` dùng cổng **5434** (Postgres) / **5673** (RabbitMQ)
+— đổi khỏi mặc định 5432/5672 để không đụng project chính. `application.properties` **vẫn giữ**
+default 5432/5672 (khớp production) nên **luôn phải chạy kèm env var**:
+```
+DB_PORT=5434 RABBITMQ_PORT=5673 ./mvnw test
+DB_PORT=5434 RABBITMQ_PORT=5673 ./mvnw spring-boot:run
+```
+Quên 2 biến này → app/test cố nối vào cổng 5432/5672, có thể đụng Postgres của project chính.
