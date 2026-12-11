@@ -22,7 +22,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDateTime;
@@ -50,8 +49,6 @@ class AuthenticationServiceImplTest {
     @Mock
     JwtService jwtService;
     @Mock
-    JavaMailSender mailSender;
-    @Mock
     EmailTemplateBuilder emailTemplateBuilder;
 
     @InjectMocks
@@ -74,7 +71,7 @@ class AuthenticationServiceImplTest {
         verify(userRepository).save(argThat(u ->
                 u.getPasswordHash().equals("hashed") && u.getRole() == UserRole.STUDENT && !u.getActive()));
         verify(emailVerificationTokenRepository).save(any(EmailVerificationTokenEntity.class));
-        verify(emailTemplateBuilder).send(eq(mailSender), any(), eq(request.email()), any(), any(), any(), any(), any());
+        verify(emailTemplateBuilder).send(any(), eq(request.email()), any(), any(), any(), any(), any());
     }
 
     @Test

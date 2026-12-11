@@ -87,11 +87,8 @@
 			<artifactId>spring-boot-starter-validation</artifactId>
 		</dependency>
 
-		<!-- ================= MAIL ================= -->
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-mail</artifactId>
-		</dependency>
+		<!-- MAIL: gui qua Resend HTTP API (RestClient trong spring-boot-starter-web), khong con
+		     dung JavaMailSender/SMTP - Render free tier block outbound port 465/587. -->
 
 		<!-- ================= MESSAGE QUEUE ================= -->
 		<dependency>
