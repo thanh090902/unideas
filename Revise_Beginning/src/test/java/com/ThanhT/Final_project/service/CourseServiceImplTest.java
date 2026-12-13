@@ -1,0 +1,244 @@
+package com.ThanhT.Final_project.service;
+
+import com.ThanhT.Final_project.config.CurrentUserProvider;
+import com.ThanhT.Final_project.dto.request.CourseCreateRequest;
+import com.ThanhT.Final_project.dto.request.CourseUpdateRequest;
+import com.ThanhT.Final_project.dto.response.CourseSummaryResponse;
+import com.ThanhT.Final_project.entities.auth.UserEntity;
+import com.ThanhT.Final_project.entities.course.CategoryEntity;
+import com.ThanhT.Final_project.entities.course.CourseEntity;
+import com.ThanhT.Final_project.entities.course.CourseVideoEntity;
+import com.ThanhT.Final_project.enums.CourseStatus;
+import com.ThanhT.Final_project.enums.UserRole;
+import com.ThanhT.Final_project.exception.AppException;
+import com.ThanhT.Final_project.exception.ErrorCode;
+import com.ThanhT.Final_project.mappers.CourseMapper;
+import com.ThanhT.Final_project.mappers.CourseVideoMapper;
+import com.ThanhT.Final_project.repositories.course.CategoryRepository;
+import com.ThanhT.Final_project.repositories.course.CourseRepository;
+import com.ThanhT.Final_project.repositories.course.CourseVideoRepository;
+import com.ThanhT.Final_project.service.implementation.CourseServiceImpl;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class CourseServiceImplTest {
+
+    @Mock
+    CourseRepository courseRepository;
+    @Mock
+    CategoryRepository categoryRepository;
+    @Mock
+    CourseVideoRepository courseVideoRepository;
+    @Mock
+    CourseMapper courseMapper;
+    @Mock
+    CourseVideoMapper courseVideoMapper;
+    @Mock
+    CurrentUserProvider currentUserProvider;
+
+    @InjectMocks
+    CourseServiceImpl courseService;
+
+    private UserEntity instructor(long id) {
+        UserEntity user = new UserEntity();
+        user.setId(id);
+        user.setRole(UserRole.INSTRUCTOR);
+        return user;
+    }
+
+    @Test
+    void create_savesDraftCourseAsFree_whenPriceIsZero() {
+        UserEntity instructor = instructor(1L);
+        CourseCreateRequest request = new CourseCreateRequest("Java Co Ban", "desc", null, null, BigDecimal.ZERO, "USD");
+
+        when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
+        when(courseRepository.existsBySlug(any())).thenReturn(false);
+        when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(courseMapper.toSummary(any())).thenAnswer(inv -> {
+            CourseEntity c = inv.getArgument(0);
+            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
+        });
+
+        CourseSummaryResponse response = courseService.create(request);
+
+        assertThat(response.status()).isEqualTo(CourseStatus.DRAFT);
+        assertThat(response.isFree()).isTrue();
+        assertThat(response.slug()).isEqualTo("java-co-ban");
+
+        verify(courseRepository).save(argThat(c ->
+                c.getStatus() == CourseStatus.DRAFT && c.getInstructor() == instructor));
+    }
+
+    @Test
+    void create_marksNotFree_whenPriceIsPositive() {
+        UserEntity instructor = instructor(1L);
+        CourseCreateRequest request = new CourseCreateRequest("Spring Boot", null, null, null, new BigDecimal("19.99"), "usd");
+
+        when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
+        when(courseRepository.existsBySlug(any())).thenReturn(false);
+        when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(courseMapper.toSummary(any())).thenAnswer(inv -> {
+            CourseEntity c = inv.getArgument(0);
+            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
+        });
+
+        CourseSummaryResponse response = courseService.create(request);
+
+        assertThat(response.isFree()).isFalse();
+        assertThat(response.currency()).isEqualTo("USD");
+    }
+
+    @Test
+    void create_appendsSuffix_whenSlugAlreadyExists() {
+        UserEntity instructor = instructor(1L);
+        CourseCreateRequest request = new CourseCreateRequest("Java Co Ban", null, null, null, BigDecimal.ZERO, "USD");
+
+        when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
+        when(courseRepository.existsBySlug("java-co-ban")).thenReturn(true);
+        when(courseRepository.existsBySlug("java-co-ban-2")).thenReturn(false);
+        when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(courseMapper.toSummary(any())).thenAnswer(inv -> {
+            CourseEntity c = inv.getArgument(0);
+            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
+        });
+
+        CourseSummaryResponse response = courseService.create(request);
+
+        assertThat(response.slug()).isEqualTo("java-co-ban-2");
+    }
+
+    @Test
+    void myCourses_returnsOnlyCurrentInstructorCourses_regardlessOfStatus() {
+        UserEntity instructor = instructor(1L);
+
+        CourseEntity draft = new CourseEntity();
+        draft.setStatus(CourseStatus.DRAFT);
+        CourseEntity published = new CourseEntity();
+        published.setStatus(CourseStatus.PUBLISHED);
+
+        when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
+        when(courseRepository.findByInstructorIdOrderByCreatedAtDesc(1L)).thenReturn(List.of(draft, published));
+        when(courseMapper.toSummary(draft)).thenReturn(
+                new CourseSummaryResponse(null, null, null, null, null, null, null, CourseStatus.DRAFT, null, null, false));
+        when(courseMapper.toSummary(published)).thenReturn(
+                new CourseSummaryResponse(null, null, null, null, null, null, null, CourseStatus.PUBLISHED, null, null, false));
+
+        List<CourseSummaryResponse> result = courseService.myCourses();
+
+        assertThat(result).hasSize(2);
+        assertThat(result).extracting(CourseSummaryResponse::status)
+                .containsExactly(CourseStatus.DRAFT, CourseStatus.PUBLISHED);
+    }
+
+    @Test
+    void update_throwsCourseNotOwner_whenCurrentUserIsNotInstructorOrAdmin() {
+        UserEntity owner = instructor(1L);
+        UserEntity intruder = instructor(2L);
+
+        CourseEntity course = new CourseEntity();
+        course.setUuid(UUID.randomUUID());
+        course.setInstructor(owner);
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+        when(currentUserProvider.getCurrentUser()).thenReturn(intruder);
+
+        CourseUpdateRequest request = new CourseUpdateRequest("New title", null, null, null, BigDecimal.ZERO, "USD");
+
+        assertThatThrownBy(() -> courseService.update(course.getUuid(), request))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.COURSE_NOT_OWNER));
+
+        verify(courseRepository, never()).save(any());
+    }
+
+    @Test
+    void publish_transitionsDraftToPublished_whenOwnerPublishes() {
+        UserEntity owner = instructor(1L);
+
+        CourseEntity course = new CourseEntity();
+        course.setUuid(UUID.randomUUID());
+        course.setInstructor(owner);
+        course.setStatus(CourseStatus.DRAFT);
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+        when(currentUserProvider.getCurrentUser()).thenReturn(owner);
+        when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(courseMapper.toSummary(any())).thenAnswer(inv -> {
+            CourseEntity c = inv.getArgument(0);
+            return new CourseSummaryResponse(c.getUuid(), c.getTitle(), c.getSlug(), null, null, null, null, c.getStatus(), c.getPrice(), c.getCurrency(), c.getIsFree());
+        });
+
+        CourseSummaryResponse response = courseService.publish(course.getUuid());
+
+        assertThat(response.status()).isEqualTo(CourseStatus.PUBLISHED);
+    }
+
+    @Test
+    void publish_throwsAlreadyPublished_whenCourseIsNotDraft() {
+        UserEntity owner = instructor(1L);
+
+        CourseEntity course = new CourseEntity();
+        course.setUuid(UUID.randomUUID());
+        course.setInstructor(owner);
+        course.setStatus(CourseStatus.PUBLISHED);
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+        when(currentUserProvider.getCurrentUser()).thenReturn(owner);
+
+        assertThatThrownBy(() -> courseService.publish(course.getUuid()))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.COURSE_ALREADY_PUBLISHED));
+    }
+
+    @Test
+    void getDetail_throwsCourseNotFound_whenCourseIsDraftAndCallerIsAnonymous() {
+        CourseEntity course = new CourseEntity();
+        course.setUuid(UUID.randomUUID());
+        course.setInstructor(instructor(1L));
+        course.setStatus(CourseStatus.DRAFT);
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+        when(currentUserProvider.getCurrentUserOptional()).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> courseService.getDetail(course.getUuid()))
+                .isInstanceOf(AppException.class)
+                .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.COURSE_NOT_FOUND));
+    }
+
+    @Test
+    void getDetail_returnsCourse_whenDraftButCallerIsOwner() {
+        UserEntity owner = instructor(1L);
+
+        CourseEntity course = new CourseEntity();
+        course.setUuid(UUID.randomUUID());
+        course.setInstructor(owner);
+        course.setStatus(CourseStatus.DRAFT);
+        course.setId(10L);
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+        when(currentUserProvider.getCurrentUserOptional()).thenReturn(Optional.of(owner));
+        when(courseVideoRepository.findByCourseIdOrderByOrderIndexAsc(10L)).thenReturn(java.util.List.of());
+        when(courseMapper.toDetail(any(), any())).thenReturn(
+                new com.ThanhT.Final_project.dto.response.CourseDetailResponse(
+                        course.getUuid(), course.getTitle(), course.getSlug(), null, null, null, null, null,
+                        course.getStatus(), course.getPrice(), course.getCurrency(), false, 90, java.util.List.of(), null, null));
+
+        var response = courseService.getDetail(course.getUuid());
+
+        assertThat(response.status()).isEqualTo(CourseStatus.DRAFT);
+    }
+}

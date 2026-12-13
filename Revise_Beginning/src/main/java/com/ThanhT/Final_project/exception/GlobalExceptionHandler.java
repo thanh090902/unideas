@@ -2,6 +2,7 @@ package com.ThanhT.Final_project.exception;
 
 import com.ThanhT.Final_project.dto.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -9,6 +10,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -72,11 +74,15 @@ public class GlobalExceptionHandler {
     ) {
         ErrorCode error = ErrorCode.UNCATEGORIZED;
 
+        // Khong bao gio tra ex.getMessage() cho client - co the lo chi tiet ha tang noi bo
+        // (vd chuoi loi AWS credential chain). Log day du o server, client chi thay thong diep chung.
+        log.error("Unhandled exception at {}", request.getRequestURI(), ex);
+
         return ResponseEntity.status(error.getStatus())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(ApiResponse.builder()
                         .code(error.getCode())
-                        .message(ex.getMessage())
+                        .message(error.getMessage())
                         .path(request.getRequestURI())
                         .timestamp(System.currentTimeMillis())
                         .build());

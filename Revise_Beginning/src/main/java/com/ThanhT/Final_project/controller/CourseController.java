@@ -1,0 +1,117 @@
+package com.ThanhT.Final_project.controller;
+
+import com.ThanhT.Final_project.dto.ApiResponse;
+import com.ThanhT.Final_project.dto.request.CourseCreateRequest;
+import com.ThanhT.Final_project.dto.request.CourseUpdateRequest;
+import com.ThanhT.Final_project.dto.response.CourseDetailResponse;
+import com.ThanhT.Final_project.dto.response.CourseSummaryResponse;
+import com.ThanhT.Final_project.dto.response.PageResponse;
+import com.ThanhT.Final_project.service.interfaces.CourseService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/courses")
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class CourseController {
+
+    CourseService courseService;
+
+    // ================= SEARCH =================
+    @GetMapping
+    public ApiResponse<PageResponse<CourseSummaryResponse>> search(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long category,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            HttpServletRequest http
+    ) {
+        return ApiResponse.<PageResponse<CourseSummaryResponse>>builder()
+                .result(courseService.search(keyword, category, page, size))
+                .message("Search courses successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= MY COURSES (instructor) =================
+    @GetMapping("/mine")
+    @PreAuthorize("hasAuthority('ROLE_INSTRUCTOR')")
+    public ApiResponse<List<CourseSummaryResponse>> mine(HttpServletRequest http) {
+        return ApiResponse.<List<CourseSummaryResponse>>builder()
+                .result(courseService.myCourses())
+                .message("Get my courses successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= DETAIL =================
+    @GetMapping("/{uuid}")
+    public ApiResponse<CourseDetailResponse> detail(
+            @PathVariable UUID uuid,
+            HttpServletRequest http
+    ) {
+        return ApiResponse.<CourseDetailResponse>builder()
+                .result(courseService.getDetail(uuid))
+                .message("Get course detail successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= CREATE =================
+    @PostMapping
+    @PreAuthorize("hasAuthority('ROLE_INSTRUCTOR')")
+    public ApiResponse<CourseSummaryResponse> create(
+            @RequestBody @Valid CourseCreateRequest request,
+            HttpServletRequest http
+    ) {
+        return ApiResponse.<CourseSummaryResponse>builder()
+                .result(courseService.create(request))
+                .message("Create course successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= UPDATE =================
+    @PatchMapping("/{uuid}")
+    @PreAuthorize("hasAuthority('ROLE_INSTRUCTOR')")
+    public ApiResponse<CourseSummaryResponse> update(
+            @PathVariable UUID uuid,
+            @RequestBody @Valid CourseUpdateRequest request,
+            HttpServletRequest http
+    ) {
+        return ApiResponse.<CourseSummaryResponse>builder()
+                .result(courseService.update(uuid, request))
+                .message("Update course successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= PUBLISH =================
+    @PatchMapping("/{uuid}/publish")
+    @PreAuthorize("hasAuthority('ROLE_INSTRUCTOR')")
+    public ApiResponse<CourseSummaryResponse> publish(
+            @PathVariable UUID uuid,
+            HttpServletRequest http
+    ) {
+        return ApiResponse.<CourseSummaryResponse>builder()
+                .result(courseService.publish(uuid))
+                .message("Publish course successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+}

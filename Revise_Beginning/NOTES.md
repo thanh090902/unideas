@@ -12,7 +12,7 @@
 | Day | File | Trạng thái |
 |---|---|---|
 | 1 | [`notes/Day1_Auth.md`](notes/Day1_Auth.md) | ✅ Đã có, đã verify khớp code |
-| 2A | `notes/Day2A_CourseCatalog.md` | ⏳ Chưa viết — **code đã có, đang chờ bạn review** |
+| 2A | [`notes/Day2A_CourseCatalog.md`](notes/Day2A_CourseCatalog.md) | ✅ Đã có (đang viết thêm dần khi giải thích) — **code chưa commit, chờ bạn review** |
 | 2B | `notes/Day2B_Cart_Order_Stripe.md` | ⏳ Chưa tới |
 | 2C | `notes/Day2C_Admin_Users.md` | ⏳ Chưa tới |
 | — | Frontend (`625eca7`, `5996587`) + Postman (`3ff4086`) | ⏳ Dồn lại chép 1 lần cuối, sau khi xong hết backend |
