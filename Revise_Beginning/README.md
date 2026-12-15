@@ -13,14 +13,14 @@ Java 21 · Spring Boot 4.1 · Spring Security (JWT, Argon2) · Spring Data JPA +
    ```
    docker compose up -d
    ```
-3. Chạy app — **bắt buộc** set `DB_PORT=5434` và `RABBITMQ_PORT=5673` (cổng đã đổi trong `docker-compose.yml` của riêng project này để không đụng Postgres/RabbitMQ 5432/5672 mặc định của project chính; `application.properties` vẫn giữ default 5432/5672 để khớp production):
+3. Chạy app — bắt buộc set `DB_PORT=5434` và `RABBITMQ_PORT=5673` (tránh đụng port với Postgres/RabbitMQ của project chính, Flyway tự migrate schema khi start):
    ```
    DB_PORT=5434 RABBITMQ_PORT=5673 ./mvnw spring-boot:run
    ```
 4. API base URL: `http://localhost:8080/api/v1`
    Swagger UI: `http://localhost:8080/api/v1/swagger-ui.html`
 
-Khi deploy thật, **bắt buộc** override tối thiểu: `APP_JWT_SECRET`, `DB_*`, `RABBITMQ_*` qua biến môi trường / AWS Secrets Manager — không commit secret thật vào repo.
+Không cần set biến môi trường nào để chạy local — `application.properties` đã có default khớp với `docker-compose.yml`. Khi deploy thật, **bắt buộc** override tối thiểu: `APP_JWT_SECRET`, `DB_*`, `RABBITMQ_*` qua biến môi trường / AWS Secrets Manager — không commit secret thật vào repo.
 
 ## Test
 
@@ -56,10 +56,14 @@ Flyway, versioned tại `src/main/resources/db/migration/`. Không dùng `ddl-au
 |---|---|
 | V1 | `users`, `refresh_tokens` |
 | V2 | `categories`, `courses`, `course_videos`, `enrollments`, `video_progress` |
+| V3 | `carts`, `cart_items`, `orders`, `order_items`, `payments` (+ FK `enrollments.order_item_id`) |
 
 ## Tiến độ
 
-Đang ở **Tuần 1 / Ngày 5-6** của roadmap: auth JWT xong, thêm course catalog (CRUD/publish), upload video qua S3 presigned URL, ghi danh khoá free. Còn lại của Tuần 1: Cart/Order/Payment (Stripe) + RabbitMQ listener (Ngày 7-8). Xem tài liệu đặc tả để biết toàn bộ entity/API/roadmap còn lại.
+**Tuần 1 xong** (Ngày 1-8): auth JWT/RBAC, course catalog (CRUD/publish/search), upload video qua S3 presigned URL, ghi danh khoá free, giỏ hàng, checkout Stripe (Checkout Session + webhook), RabbitMQ `OrderPaidListener` tự ghi danh khi thanh toán thành công. Còn lại: Tuần 2 (Web3/NFT), Tuần 3 (thảo luận + AI + urgency), Tuần 4 (test/CI-CD/buffer). Xem tài liệu đặc tả để biết toàn bộ entity/API/roadmap còn lại.
 
-Endpoint mới cần biến môi trường AWS để hoạt động thật (app vẫn start bình thường không có chúng, chỉ presign S3 sẽ lỗi lúc gọi):
-`AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (2 biến sau là chuẩn AWS SDK, không khai trong `application.properties`).
+Endpoint mới cần biến môi trường ngoài để hoạt động thật (app vẫn start bình thường không có chúng, chỉ endpoint liên quan sẽ lỗi lúc gọi):
+- S3: `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (2 biến sau là chuẩn AWS SDK, không khai trong `application.properties`)
+- Stripe: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_SUCCESS_URL`, `STRIPE_CANCEL_URL`
+
+Biết trước (chưa làm, không phải bug): `OrderFailedListener` mới log, chưa gửi email thật (chờ dựng template email — stretch); giỏ hàng/đơn hàng giả định 1 loại tiền tệ (USD) cho MVP.

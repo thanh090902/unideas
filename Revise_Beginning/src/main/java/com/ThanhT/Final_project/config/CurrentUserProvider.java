@@ -17,7 +17,7 @@ public class CurrentUserProvider {
 
     private final UserRepository userRepository;
 
-    // Khong tin field nao trong token ngoai username - luon query lai UserRepository
+    // Khong tin field nao trong token ngoai username - luon query lai UserRepository (xem CLAUDE.md muc 4).
     public UserEntity getCurrentUser() {
 
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

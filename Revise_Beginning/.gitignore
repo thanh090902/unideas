@@ -34,3 +34,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Secret cuc bo (AWS, Stripe, Web3 relayer key...) khi chay backend local - KHONG BAO GIO commit.
+.env.local

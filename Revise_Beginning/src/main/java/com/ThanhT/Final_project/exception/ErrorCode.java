@@ -46,6 +46,21 @@ public enum ErrorCode {
     COURSE_NOT_FREE(5008, "Course is not free, checkout via cart is required", HttpStatus.BAD_REQUEST),
     ALREADY_ENROLLED(5009, "Already enrolled in this course", HttpStatus.BAD_REQUEST),
     NOT_ENROLLED(5010, "You are not enrolled in this course", HttpStatus.FORBIDDEN),
+
+    // ===== CART (6000) =====
+    CART_EMPTY(6001, "Cart is empty", HttpStatus.BAD_REQUEST),
+    COURSE_ALREADY_IN_CART(6002, "Course is already in cart", HttpStatus.BAD_REQUEST),
+    COURSE_ALREADY_OWNED(6003, "You already own this course", HttpStatus.BAD_REQUEST),
+    CANNOT_ADD_FREE_COURSE_TO_CART(6004, "Free course cannot be added to cart, enroll directly instead", HttpStatus.BAD_REQUEST),
+    CART_ITEM_NOT_FOUND(6005, "Cart item not found", HttpStatus.NOT_FOUND),
+
+    // ===== ORDER (7000) =====
+    ORDER_NOT_FOUND(7001, "Order not found", HttpStatus.NOT_FOUND),
+    ORDER_NOT_OWNER(7002, "You do not own this order", HttpStatus.FORBIDDEN),
+
+    // ===== PAYMENT (8000) =====
+    PAYMENT_PROVIDER_ERROR(8001, "Payment provider error", HttpStatus.BAD_GATEWAY),
+    INVALID_WEBHOOK_SIGNATURE(8002, "Invalid webhook signature", HttpStatus.BAD_REQUEST),
     ;
 
     private final int code;

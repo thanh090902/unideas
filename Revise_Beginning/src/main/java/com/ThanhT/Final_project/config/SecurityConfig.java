@@ -34,6 +34,7 @@ public class SecurityConfig {
             "/auth/register",
             "/auth/login",
             "/auth/refresh",
+            "/payments/webhook/stripe",
             "/swagger-ui/**",
             "/v3/api-docs/**"
     };
