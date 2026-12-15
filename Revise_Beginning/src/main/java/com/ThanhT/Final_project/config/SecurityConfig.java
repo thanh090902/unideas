@@ -43,7 +43,8 @@ public class SecurityConfig {
     private static final String[] PUBLIC_GET = {
             "/courses",
             "/courses/*",
-            "/categories"
+            "/categories",
+            "/users/instructors"
     };
 
     /**

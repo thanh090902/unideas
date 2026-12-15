@@ -14,7 +14,7 @@
 | 1 | [`notes/Day1_Auth.md`](notes/Day1_Auth.md) | ✅ Đã có, đã verify khớp code |
 | 2A | [`notes/Day2A_CourseCatalog.md`](notes/Day2A_CourseCatalog.md) | ✅ Đã commit (`f077cf2`), đã test local S3 với bucket mới |
 | 2B | [`notes/Day2B_Cart_Order_Stripe.md`](notes/Day2B_Cart_Order_Stripe.md) (tóm tắt) + [`notes/Day2B_Review.md`](notes/Day2B_Review.md) (ôn chi tiết) | ✅ Đã commit, đã test (V3 migration áp dụng, DB có đủ 5 bảng mới) |
-| 2C | `notes/Day2C_Admin_Users.md` | ⏳ Chưa tới |
+| 2C | [`notes/Day2C_Admin_Users.md`](notes/Day2C_Admin_Users.md) (tóm tắt) + [`notes/Day2C_Review.md`](notes/Day2C_Review.md) (ôn chi tiết) | ✅ Đã commit |
 | — | Frontend (`625eca7`, `5996587`) + Postman (`3ff4086`) | ⏳ Dồn lại chép 1 lần cuối, sau khi xong hết backend |
 | 3 | `notes/Day3_Quiz_Exam.md` | ⏳ Chưa viết |
 | 4 | `notes/Day4_Certificate_Wallet.md` | ⏳ Chưa viết |

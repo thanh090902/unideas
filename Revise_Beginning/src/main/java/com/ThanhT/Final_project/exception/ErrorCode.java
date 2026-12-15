@@ -24,6 +24,7 @@ public enum ErrorCode {
     EMAIL_ALREADY_EXISTS(2002, "Email already exists", HttpStatus.BAD_REQUEST),
     USERNAME_ALREADY_EXISTS(2003, "Username already exists", HttpStatus.BAD_REQUEST),
     WRONG_PASSWORD(2004, "Wrong password", HttpStatus.BAD_REQUEST),
+    USER_ROLE_NOT_ALLOWED(2005, "Role must be INSTRUCTOR or ADMIN - use /auth/register for STUDENT accounts", HttpStatus.BAD_REQUEST),
 
     // ===== AUTH (3000) =====
     UNAUTHENTICATED(3001, "Unauthenticated", HttpStatus.UNAUTHORIZED),
