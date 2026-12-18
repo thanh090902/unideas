@@ -22,6 +22,9 @@ public record CourseCreateRequest(
         BigDecimal price,
 
         @Size(min = 3, max = 3)
-        String currency
+        String currency,
+
+        // null = mac dinh true (nghiem ngat) - xem CourseEntity.strictProgressEnabled.
+        Boolean strictProgressEnabled
 ) {
 }

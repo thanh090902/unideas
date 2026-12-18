@@ -16,7 +16,8 @@
 | 2B | [`notes/Day2B_Cart_Order_Stripe.md`](notes/Day2B_Cart_Order_Stripe.md) (tóm tắt) + [`notes/Day2B_Review.md`](notes/Day2B_Review.md) (ôn chi tiết) | ✅ Đã commit, đã test (V3 migration áp dụng, DB có đủ 5 bảng mới) |
 | 2C | [`notes/Day2C_Admin_Users.md`](notes/Day2C_Admin_Users.md) (tóm tắt) + [`notes/Day2C_Review.md`](notes/Day2C_Review.md) (ôn chi tiết) | ✅ Đã commit |
 | — | Frontend (`625eca7`, `5996587`) + Postman (`3ff4086`) | ⏳ Dồn lại chép 1 lần cuối, sau khi xong hết backend |
-| 3 | `notes/Day3_Quiz_Exam.md` | ⏳ Chưa viết |
+| 3A | [`notes/Day3A_Quiz_AntiSkip.md`](notes/Day3A_Quiz_AntiSkip.md) | ✅ Đã implement + test (V4-V7), **đang staged chờ bạn review** |
+| 3B | `notes/Day3B_Exam.md` | ⏳ Chưa tới |
 | 4 | `notes/Day4_Certificate_Wallet.md` | ⏳ Chưa viết |
 | 5 | `notes/Day5_Discussion_AI.md` | ⏳ Chưa viết |
 | 6 | `notes/Day6_Notification_OAuth2.md` | ⏳ Chưa viết |
@@ -31,7 +32,8 @@
 | **2B** | Cart, Order checkout, Stripe webhook + fix webhook bỏ sót event | `8eaf465` `9798ad8` |
 | **2C** | Admin tạo Instructor/Admin account | `d4df4d7` |
 | *(cuối)* | Frontend Next.js đầy đủ + Postman regression suite — chép 1 lần sau khi backend xong hết | `625eca7` `5996587` `3ff4086` |
-| **3** | Module quiz/exam: lecture quiz, anti-skip video, exam engine (timed, anti-cheat) | `93f5976` `7ddc9bf` `607c517` `d32b7af` |
+| **3A** | Lecture quiz, chống tua video (anti-skip), sửa/xoá video, thumbnail S3 | `93f5976` |
+| **3B** | Exam engine (timed, anti-cheat) + fix nạp ngân hàng câu hỏi + bump CI | `7ddc9bf` `607c517` `d32b7af` |
 | **4** | NFT certificate (ERC-721 soulbound, Hardhat) + Wallet linking/Web3 login (SIWE: nonce + ecrecover) | `82abce2` `902585b` `e67455e` |
 | **5** | Discussion: AI moderation + urgency detection + realtime alert, reactions/nested reply/badge | `3f56b8a` `2eef548` |
 | **6** | Notifications, email verification (`active` flag), **OAuth2 login** (exchange-code flow), branded email template | `d785abf` `b465fd7` |

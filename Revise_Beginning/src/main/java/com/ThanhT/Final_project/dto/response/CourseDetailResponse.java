@@ -23,6 +23,7 @@ public record CourseDetailResponse(
         String currency,
         boolean isFree,
         Integer completionThresholdPercent,
+        boolean strictProgressEnabled,
         List<CourseVideoResponse> videos,
         LocalDateTime createdAt,
         LocalDateTime updatedAt

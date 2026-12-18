@@ -7,7 +7,7 @@ import org.springframework.http.HttpStatus;
 /**
  * Ma loi danh theo domain (xem muc "Quy uoc code" trong tai lieu dac ta):
  * 1000=validation, 2000=user, 3000=auth, 4000=token,
- * 5000=course, 6000=cart, 7000=order, 8000=payment, 9000=certificate, 10000=urgency.
+ * 5000=course, 6000=cart, 7000=order, 8000=payment, 9000=certificate, 10000=urgency, 11000=quiz/exam.
  */
 @Getter
 @AllArgsConstructor
@@ -47,6 +47,7 @@ public enum ErrorCode {
     COURSE_NOT_FREE(5008, "Course is not free, checkout via cart is required", HttpStatus.BAD_REQUEST),
     ALREADY_ENROLLED(5009, "Already enrolled in this course", HttpStatus.BAD_REQUEST),
     NOT_ENROLLED(5010, "You are not enrolled in this course", HttpStatus.FORBIDDEN),
+    VIDEO_LOCKED(5011, "Complete the quiz for a previous lecture before watching this one", HttpStatus.FORBIDDEN),
 
     // ===== CART (6000) =====
     CART_EMPTY(6001, "Cart is empty", HttpStatus.BAD_REQUEST),
@@ -62,6 +63,11 @@ public enum ErrorCode {
     // ===== PAYMENT (8000) =====
     PAYMENT_PROVIDER_ERROR(8001, "Payment provider error", HttpStatus.BAD_GATEWAY),
     INVALID_WEBHOOK_SIGNATURE(8002, "Invalid webhook signature", HttpStatus.BAD_REQUEST),
+
+    // ===== ASSESSMENT: QUIZ / EXAM (11000) =====
+    QUIZ_NOT_FOUND(11001, "This video does not have a quiz yet", HttpStatus.NOT_FOUND),
+    QUIZ_ANSWER_MISMATCH(11002, "Answers must cover exactly the quiz questions", HttpStatus.BAD_REQUEST),
+    QUIZ_VIDEO_NOT_WATCHED(11003, "Finish watching this lecture before submitting its quiz", HttpStatus.FORBIDDEN),
     ;
 
     private final int code;

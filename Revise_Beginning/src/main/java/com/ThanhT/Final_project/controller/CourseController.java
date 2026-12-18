@@ -6,6 +6,7 @@ import com.ThanhT.Final_project.dto.request.CourseUpdateRequest;
 import com.ThanhT.Final_project.dto.response.CourseDetailResponse;
 import com.ThanhT.Final_project.dto.response.CourseSummaryResponse;
 import com.ThanhT.Final_project.dto.response.PageResponse;
+import com.ThanhT.Final_project.dto.response.ThumbnailPresignResponse;
 import com.ThanhT.Final_project.service.interfaces.CourseService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -95,6 +96,36 @@ public class CourseController {
         return ApiResponse.<CourseSummaryResponse>builder()
                 .result(courseService.update(uuid, request))
                 .message("Update course successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= THUMBNAIL: PRESIGN UPLOAD =================
+    @PostMapping("/{uuid}/thumbnail/presign")
+    @PreAuthorize("hasAuthority('ROLE_INSTRUCTOR')")
+    public ApiResponse<ThumbnailPresignResponse> presignThumbnail(
+            @PathVariable UUID uuid,
+            HttpServletRequest http
+    ) {
+        return ApiResponse.<ThumbnailPresignResponse>builder()
+                .result(courseService.requestThumbnailUpload(uuid))
+                .message("Presign thumbnail upload successfully")
+                .path(http.getRequestURI())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ================= THUMBNAIL: COMPLETE UPLOAD =================
+    @PatchMapping("/{uuid}/thumbnail/complete")
+    @PreAuthorize("hasAuthority('ROLE_INSTRUCTOR')")
+    public ApiResponse<CourseSummaryResponse> completeThumbnail(
+            @PathVariable UUID uuid,
+            HttpServletRequest http
+    ) {
+        return ApiResponse.<CourseSummaryResponse>builder()
+                .result(courseService.completeThumbnailUpload(uuid))
+                .message("Complete thumbnail upload successfully")
                 .path(http.getRequestURI())
                 .timestamp(System.currentTimeMillis())
                 .build();

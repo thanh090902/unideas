@@ -15,13 +15,19 @@ import java.util.List;
 public class CourseMapper {
 
     public CourseSummaryResponse toSummary(CourseEntity entity) {
+        return toSummary(entity, entity == null ? null : entity.getThumbnailUrl());
+    }
+
+    // thumbnailUrl duoc truyen vao tu Service (da presign GET tu thumbnailKey neu co - xem
+    // CourseServiceImpl.resolveThumbnailUrl) thay vi doc thang tu entity.getThumbnailUrl().
+    public CourseSummaryResponse toSummary(CourseEntity entity, String thumbnailUrl) {
         if (entity == null) return null;
 
         return new CourseSummaryResponse(
                 entity.getUuid(),
                 entity.getTitle(),
                 entity.getSlug(),
-                entity.getThumbnailUrl(),
+                thumbnailUrl,
                 categoryName(entity),
                 entity.getInstructor().getUuid(),
                 entity.getInstructor().getFullName(),
@@ -33,6 +39,10 @@ public class CourseMapper {
     }
 
     public CourseDetailResponse toDetail(CourseEntity entity, List<CourseVideoResponse> videos) {
+        return toDetail(entity, videos, entity == null ? null : entity.getThumbnailUrl());
+    }
+
+    public CourseDetailResponse toDetail(CourseEntity entity, List<CourseVideoResponse> videos, String thumbnailUrl) {
         if (entity == null) return null;
 
         return new CourseDetailResponse(
@@ -40,7 +50,7 @@ public class CourseMapper {
                 entity.getTitle(),
                 entity.getSlug(),
                 entity.getDescription(),
-                entity.getThumbnailUrl(),
+                thumbnailUrl,
                 categoryName(entity),
                 entity.getInstructor().getUuid(),
                 entity.getInstructor().getFullName(),
@@ -49,6 +59,7 @@ public class CourseMapper {
                 entity.getCurrency(),
                 entity.getIsFree(),
                 entity.getCompletionThresholdPercent(),
+                entity.getStrictProgressEnabled(),
                 videos,
                 entity.getCreatedAt(),
                 entity.getUpdatedAt()
