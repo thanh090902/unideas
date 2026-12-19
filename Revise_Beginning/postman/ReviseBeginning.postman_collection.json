@@ -380,6 +380,158 @@
         },
         "url": { "raw": "{{baseUrl}}/auth/web3/verify", "host": ["{{baseUrl}}"], "path": ["auth", "web3", "verify"] }
       }
+    },
+    {
+      "name": "16 - Discussion: Create Post (normal content, expect APPROVED)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('status is APPROVED', () => pm.expect(body.result.status).to.eql('APPROVED'));",
+              "pm.environment.set('postUuid', body.result.uuid);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"content\": \"Could the instructor please add more example exercises for chapter 3?\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/courses/{{courseUuid}}/posts", "host": ["{{baseUrl}}"], "path": ["courses", "{{courseUuid}}", "posts"] }
+      }
+    },
+    {
+      "name": "17 - Discussion: Create Post (toxic content, expect REJECTED)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('status is REJECTED', () => pm.expect(body.result.status).to.eql('REJECTED'));",
+              "pm.environment.set('toxicPostUuid', body.result.uuid);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"content\": \"All the instructors here are worthless idiots and should be fired immediately.\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/courses/{{courseUuid}}/posts", "host": ["{{baseUrl}}"], "path": ["courses", "{{courseUuid}}", "posts"] }
+      }
+    },
+    {
+      "name": "18 - Discussion: List Posts (student view, only APPROVED)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('every post is APPROVED', () => {",
+              "  body.result.forEach(p => pm.expect(p.status).to.eql('APPROVED'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": { "raw": "{{baseUrl}}/courses/{{courseUuid}}/posts", "host": ["{{baseUrl}}"], "path": ["courses", "{{courseUuid}}", "posts"] }
+      }
+    },
+    {
+      "name": "19 - Discussion: Moderate Post (instructor overrides AI, needs instructorAccessToken)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('status is now APPROVED', () => pm.expect(body.result.status).to.eql('APPROVED'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{instructorAccessToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"decision\": \"APPROVE\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/posts/{{toxicPostUuid}}/moderate", "host": ["{{baseUrl}}"], "path": ["posts", "{{toxicPostUuid}}", "moderate"] }
+      }
+    },
+    {
+      "name": "20 - Discussion: Create Comment",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('content matches', () => pm.expect(body.result.content).to.eql('I agree, more exercises would really help!'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"content\": \"I agree, more exercises would really help!\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/posts/{{postUuid}}/comments", "host": ["{{baseUrl}}"], "path": ["posts", "{{postUuid}}", "comments"] }
+      }
+    },
+    {
+      "name": "21 - Discussion: List Comments",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status is 200', () => pm.response.to.have.status(200));",
+              "const body = pm.response.json();",
+              "pm.test('at least one comment', () => pm.expect(body.result.length).to.be.above(0));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }],
+        "url": { "raw": "{{baseUrl}}/posts/{{postUuid}}/comments", "host": ["{{baseUrl}}"], "path": ["posts", "{{postUuid}}", "comments"] }
+      }
     }
   ]
 }
