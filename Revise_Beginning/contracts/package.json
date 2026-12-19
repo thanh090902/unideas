@@ -1,0 +1,21 @@
+{
+  "name": "unideas-contracts-revise",
+  "version": "1.0.0",
+  "description": "Unideas certificate smart contract (ERC-721 soulbound) - Hardhat project - ban lam lai de hoc (Revise_Beginning)",
+  "private": true,
+  "scripts": {
+    "test": "hardhat test",
+    "coverage": "hardhat coverage",
+    "compile": "hardhat compile",
+    "deploy:amoy": "hardhat run scripts/deploy.js --network amoy"
+  },
+  "license": "ISC",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "5.0.0",
+    "dotenv": "^18.0.10",
+    "hardhat": "2.29.1"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "5.1.0"
+  }
+}

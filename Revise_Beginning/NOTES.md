@@ -18,7 +18,9 @@
 | — | Frontend (`625eca7`, `5996587`) + Postman (`3ff4086`) | ⏳ Dồn lại chép 1 lần cuối, sau khi xong hết backend |
 | 3A | [`notes/Day3A_Quiz_AntiSkip.md`](notes/Day3A_Quiz_AntiSkip.md) (tóm tắt) + [`notes/Day3A_Review.md`](notes/Day3A_Review.md) (ôn chi tiết) | ✅ Đã commit |
 | 3B | [`notes/Day3B_Exam.md`](notes/Day3B_Exam.md) (tóm tắt) + [`notes/Day3B_Review.md`](notes/Day3B_Review.md) (ôn chi tiết) | ✅ Đã commit |
-| 4 | `notes/Day4_Certificate_Wallet.md` | ⏳ Chưa viết |
+| 4A | [`notes/Day4A_Contract.md`](notes/Day4A_Contract.md) | ✅ Đã implement + test + deploy Amoy, **chờ bạn duyệt để commit** |
+| 4B | `notes/Day4B_WalletLink.md` | ⏳ Chưa viết |
+| 4C | `notes/Day4C_CertificateMint.md` | ⏳ Chưa viết |
 | 5 | `notes/Day5_Discussion_AI.md` | ⏳ Chưa viết |
 | 6 | `notes/Day6_Notification_OAuth2.md` | ⏳ Chưa viết |
 | 7 | `notes/Day7_Rating_Suspend_Profile.md` | ⏳ Chưa viết |
@@ -34,7 +36,9 @@
 | *(cuối)* | Frontend Next.js đầy đủ + Postman regression suite — chép 1 lần sau khi backend xong hết | `625eca7` `5996587` `3ff4086` |
 | **3A** | Lecture quiz, chống tua video (anti-skip), sửa/xoá video, thumbnail S3 | `93f5976` |
 | **3B** | Exam engine (timed, anti-cheat) + fix nạp ngân hàng câu hỏi + bump CI | `7ddc9bf` `607c517` `d32b7af` |
-| **4** | NFT certificate (ERC-721 soulbound, Hardhat) + Wallet linking/Web3 login (SIWE: nonce + ecrecover) | `82abce2` `902585b` `e67455e` |
+| **4A** | NFT certificate smart contract (ERC-721 soulbound, Hardhat + test, deploy Amoy testnet) | `82abce2` |
+| **4B** | Wallet linking + Web3 login (SIWE: nonce + ecrecover) | `902585b` |
+| **4C** | Certificate minting tự động khi hoàn thành khoá học (backend gọi mint qua contract Day 4A) | `e67455e` |
 | **5** | Discussion: AI moderation + urgency detection + realtime alert, reactions/nested reply/badge | `3f56b8a` `2eef548` |
 | **6** | Notifications, email verification (`active` flag), **OAuth2 login** (exchange-code flow), branded email template | `d785abf` `b465fd7` |
 | **7** | Course rating + admin stats dashboard, user suspend, self-service profile edit (phụ thuộc `active` ở Day 6), discussion image + comment count | `36b375b` `5a9aa05` `10e8268` |
