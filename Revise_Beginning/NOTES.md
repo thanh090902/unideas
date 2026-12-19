@@ -16,8 +16,8 @@
 | 2B | [`notes/Day2B_Cart_Order_Stripe.md`](notes/Day2B_Cart_Order_Stripe.md) (tóm tắt) + [`notes/Day2B_Review.md`](notes/Day2B_Review.md) (ôn chi tiết) | ✅ Đã commit, đã test (V3 migration áp dụng, DB có đủ 5 bảng mới) |
 | 2C | [`notes/Day2C_Admin_Users.md`](notes/Day2C_Admin_Users.md) (tóm tắt) + [`notes/Day2C_Review.md`](notes/Day2C_Review.md) (ôn chi tiết) | ✅ Đã commit |
 | — | Frontend (`625eca7`, `5996587`) + Postman (`3ff4086`) | ⏳ Dồn lại chép 1 lần cuối, sau khi xong hết backend |
-| 3A | [`notes/Day3A_Quiz_AntiSkip.md`](notes/Day3A_Quiz_AntiSkip.md) | ✅ Đã implement + test (V4-V7), **đang staged chờ bạn review** |
-| 3B | `notes/Day3B_Exam.md` | ⏳ Chưa tới |
+| 3A | [`notes/Day3A_Quiz_AntiSkip.md`](notes/Day3A_Quiz_AntiSkip.md) (tóm tắt) + [`notes/Day3A_Review.md`](notes/Day3A_Review.md) (ôn chi tiết) | ✅ Đã commit |
+| 3B | [`notes/Day3B_Exam.md`](notes/Day3B_Exam.md) (tóm tắt) + [`notes/Day3B_Review.md`](notes/Day3B_Review.md) (ôn chi tiết) | ✅ Đã commit |
 | 4 | `notes/Day4_Certificate_Wallet.md` | ⏳ Chưa viết |
 | 5 | `notes/Day5_Discussion_AI.md` | ⏳ Chưa viết |
 | 6 | `notes/Day6_Notification_OAuth2.md` | ⏳ Chưa viết |
