@@ -29,6 +29,11 @@ public enum ErrorCode {
     // ===== AUTH (3000) =====
     UNAUTHENTICATED(3001, "Unauthenticated", HttpStatus.UNAUTHORIZED),
     FORBIDDEN(3002, "Access denied", HttpStatus.FORBIDDEN),
+    WALLET_ALREADY_LINKED(3003, "This wallet address is already linked to another account", HttpStatus.BAD_REQUEST),
+    WALLET_NONCE_NOT_FOUND(3004, "Request a nonce before verifying", HttpStatus.BAD_REQUEST),
+    WALLET_NONCE_EXPIRED(3005, "Nonce expired, request a new one", HttpStatus.BAD_REQUEST),
+    WALLET_INVALID_SIGNATURE(3006, "Signature does not match the wallet address", HttpStatus.BAD_REQUEST),
+    WALLET_NOT_FOUND(3007, "No verified account is linked to this wallet", HttpStatus.NOT_FOUND),
 
     // ===== TOKEN (4000) =====
     INVALID_REFRESH_TOKEN(4001, "Invalid refresh token", HttpStatus.UNAUTHORIZED),

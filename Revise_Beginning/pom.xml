@@ -112,6 +112,13 @@
 			<artifactId>s3</artifactId>
 		</dependency>
 
+		<!-- ================= WEB3 (verify chu ky vi + goi smart contract mint chung chi) ================= -->
+		<dependency>
+			<groupId>org.web3j</groupId>
+			<artifactId>core</artifactId>
+			<version>4.14.0</version>
+		</dependency>
+
 		<!-- ================= API DOCS ================= -->
 		<dependency>
 			<groupId>org.springdoc</groupId>

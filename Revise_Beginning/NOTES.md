@@ -18,8 +18,8 @@
 | — | Frontend (`625eca7`, `5996587`) + Postman (`3ff4086`) | ⏳ Dồn lại chép 1 lần cuối, sau khi xong hết backend |
 | 3A | [`notes/Day3A_Quiz_AntiSkip.md`](notes/Day3A_Quiz_AntiSkip.md) (tóm tắt) + [`notes/Day3A_Review.md`](notes/Day3A_Review.md) (ôn chi tiết) | ✅ Đã commit |
 | 3B | [`notes/Day3B_Exam.md`](notes/Day3B_Exam.md) (tóm tắt) + [`notes/Day3B_Review.md`](notes/Day3B_Review.md) (ôn chi tiết) | ✅ Đã commit |
-| 4A | [`notes/Day4A_Contract.md`](notes/Day4A_Contract.md) | ✅ Đã implement + test + deploy Amoy, **chờ bạn duyệt để commit** |
-| 4B | `notes/Day4B_WalletLink.md` | ⏳ Chưa viết |
+| 4A | [`notes/Day4A_Contract.md`](notes/Day4A_Contract.md) (tóm tắt) + [`notes/Day4A_Review.md`](notes/Day4A_Review.md) (ôn chi tiết) + [`notes/Web3_Basics.md`](notes/Web3_Basics.md) (nền tảng Web3) | ✅ Đã commit |
+| 4B | [`notes/Day4B_Wallet.md`](notes/Day4B_Wallet.md) | ✅ Đã implement + test + thử thật end-to-end (Postman + MetaMask), **đang staged chờ bạn review** |
 | 4C | `notes/Day4C_CertificateMint.md` | ⏳ Chưa viết |
 | 5 | `notes/Day5_Discussion_AI.md` | ⏳ Chưa viết |
 | 6 | `notes/Day6_Notification_OAuth2.md` | ⏳ Chưa viết |
