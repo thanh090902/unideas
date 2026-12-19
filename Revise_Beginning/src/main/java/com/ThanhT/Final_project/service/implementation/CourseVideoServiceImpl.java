@@ -26,6 +26,7 @@ import com.ThanhT.Final_project.repositories.course.CourseRepository;
 import com.ThanhT.Final_project.repositories.course.CourseVideoRepository;
 import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
 import com.ThanhT.Final_project.repositories.enrollment.VideoProgressRepository;
+import com.ThanhT.Final_project.service.interfaces.CertificateService;
 import com.ThanhT.Final_project.service.interfaces.CourseVideoService;
 import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
@@ -61,6 +62,7 @@ public class CourseVideoServiceImpl implements CourseVideoService {
     EnrollmentMapper enrollmentMapper;
     CurrentUserProvider currentUserProvider;
     S3Presigner s3Presigner;
+    CertificateService certificateService;
 
     // Chong gia mao tien do bang cach tua video (seek) thay vi xem that:
     // - Lan bao cao DAU TIEN cho 1 video chi duoc chap nhan toi da ngan nay giay (frontend bao
@@ -306,9 +308,9 @@ public class CourseVideoServiceImpl implements CourseVideoService {
         int progressPercent = totalVideos == 0 ? 0 : (int) Math.round(completedVideos * 100.0 / totalVideos);
         enrollment.setProgressPercent(progressPercent);
 
-        // Cap chung chi (Module 04, tuan 2) se duoc trigger tu day khi CertificateService ton tai.
         if (enrollment.getCompletedAt() == null && progressPercent >= course.getCompletionThresholdPercent()) {
             enrollment.setCompletedAt(LocalDateTime.now());
+            certificateService.onCourseCompleted(enrollment.getUser().getId(), course.getId());
         }
 
         enrollmentRepository.save(enrollment);
