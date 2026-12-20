@@ -22,7 +22,9 @@
 | 4B | [`notes/Day4B_Wallet.md`](notes/Day4B_Wallet.md) | ✅ Đã implement + test + thử thật end-to-end (Postman + MetaMask), **đang staged chờ bạn review** |
 | 4C | [`notes/Day4C_CertificateMint.md`](notes/Day4C_CertificateMint.md) | ✅ Đã commit |
 | 5A | [`notes/Day5A_Discussion_AI.md`](notes/Day5A_Discussion_AI.md) | ✅ Đã commit (`81ea7bc`) |
-| 5B | [`notes/Day5B_Urgency_Realtime.md`](notes/Day5B_Urgency_Realtime.md) | ✅ Đã implement + test + thử thật end-to-end (RabbitMQ + WebSocket/STOMP thật), **đang staged chờ bạn review** |
+| 5B | [`notes/Day5B_Urgency_Realtime.md`](notes/Day5B_Urgency_Realtime.md) | ✅ Đã commit (`5cd0276`) |
+| 5C | [`notes/Day5C_5D.md`](notes/Day5C_5D.md) (mục 1) | ✅ Đã implement + test (134→166), **đang staged chờ bạn review** |
+| 5D | [`notes/Day5C_5D.md`](notes/Day5C_5D.md) (mục 2) | ✅ Đã implement + test, backend only (chưa có frontend), **đang staged chờ bạn review** |
 | 6 | `notes/Day6_Notification_OAuth2.md` | ⏳ Chưa viết |
 | 7 | `notes/Day7_Rating_Suspend_Profile.md` | ⏳ Chưa viết |
 
@@ -42,7 +44,8 @@
 | **4C** | Certificate minting tự động khi hoàn thành khoá học (backend gọi mint qua contract Day 4A) | `e67455e` |
 | **5A** | Thảo luận khoá học (post/comment) + AI kiểm duyệt nội dung (FastAPI + Groq, fail-open) | `3f56b8a` (một phần) + fix `2801cb2` `06b73e8` |
 | **5B** | Phát hiện khẩn cấp (UrgencyEscalation) + realtime WebSocket/STOMP + SLA job + email | `3f56b8a` (phần còn lại), pull-forward 1 dòng `@Transactional` từ `b465fd7` (xem note) |
-| *(sau)* | Reactions, nested reply, instructor/admin badge cho discussion | `2eef548` |
+| **5C** | Fix exam attempt hết hạn ngay do lệch múi giờ server/browser (`LocalDateTime` → `Instant`) | `df1ced7` |
+| **5D** | Reactions 6 emoji, reply 1 cấp, badge giảng viên/admin, realtime `/topic/course.{uuid}.discussion`, enrollment check cho discussion — backend only | `2eef548` (phần backend) |
 | **6** | Notifications, email verification (`active` flag), **OAuth2 login** (exchange-code flow), branded email template | `d785abf` `b465fd7` |
 | **7** | Course rating + admin stats dashboard, user suspend, self-service profile edit (phụ thuộc `active` ở Day 6), discussion image + comment count | `36b375b` `5a9aa05` `10e8268` |
 

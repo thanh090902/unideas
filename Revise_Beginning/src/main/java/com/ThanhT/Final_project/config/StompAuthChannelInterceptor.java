@@ -1,8 +1,11 @@
 package com.ThanhT.Final_project.config;
 
 import com.ThanhT.Final_project.entities.auth.UserEntity;
+import com.ThanhT.Final_project.entities.course.CourseEntity;
 import com.ThanhT.Final_project.enums.UserRole;
 import com.ThanhT.Final_project.repositories.auth.UserRepository;
+import com.ThanhT.Final_project.repositories.course.CourseRepository;
+import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
 import io.jsonwebtoken.Claims;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.Message;
@@ -17,22 +20,25 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 // WebSocket dung JWT rieng (khong dung chung filter chain HTTP thuong - STOMP CONNECT/SUBSCRIBE
 // khong di qua JwtAuthFilter). CONNECT: xac thuc token tu header "Authorization" giong het HTTP,
-// gan Authentication lam Principal cho session. SUBSCRIBE toi topic canh bao khan cap: chi cho
-// phep dung giang vien so huu (theo UUID trong topic) hoac ADMIN - tranh giang vien A nghe len
-// canh bao cua giang vien B chi bang cach doan UUID.
+// gan Authentication lam Principal cho session. SUBSCRIBE toi topic canh bao khan cap hoac topic
+// thao luan cua 1 khoa hoc: chi cho phep dung nguoi lien quan (xem tung ham handle*TopicSubscribe).
 @Component
 @RequiredArgsConstructor
 public class StompAuthChannelInterceptor implements ChannelInterceptor {
 
     private static final Pattern URGENT_TOPIC_PATTERN = Pattern.compile("^/topic/instructor\\.([0-9a-fA-F-]{36})\\.urgent$");
+    private static final Pattern COURSE_DISCUSSION_TOPIC_PATTERN = Pattern.compile("^/topic/course\\.([0-9a-fA-F-]{36})\\.discussion$");
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
+    private final CourseRepository courseRepository;
+    private final EnrollmentRepository enrollmentRepository;
 
     @Override
     public Message<?> preSend(Message<?> message, MessageChannel channel) {
@@ -75,23 +81,56 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
         String destination = accessor.getDestination();
         if (destination == null) return;
 
-        Matcher matcher = URGENT_TOPIC_PATTERN.matcher(destination);
-        if (!matcher.matches()) return; // topic khac - khong ap dung rule nay
+        Matcher urgentMatcher = URGENT_TOPIC_PATTERN.matcher(destination);
+        if (urgentMatcher.matches()) {
+            handleUrgentTopicSubscribe(accessor, urgentMatcher.group(1));
+            return;
+        }
 
-        String instructorUuid = matcher.group(1);
+        Matcher discussionMatcher = COURSE_DISCUSSION_TOPIC_PATTERN.matcher(destination);
+        if (discussionMatcher.matches()) {
+            handleDiscussionTopicSubscribe(accessor, discussionMatcher.group(1));
+            return;
+        }
 
+        // topic khac - khong ap dung rule nao o day
+    }
+
+    private void handleUrgentTopicSubscribe(StompHeaderAccessor accessor, String instructorUuid) {
+        UserEntity currentUser = requireAuthenticatedUser(accessor);
+
+        boolean allowed = currentUser.getRole() == UserRole.ADMIN
+                || currentUser.getUuid().toString().equals(instructorUuid);
+
+        if (!allowed) {
+            throw new org.springframework.messaging.MessagingException("Not allowed to subscribe to this topic");
+        }
+    }
+
+    // Dieu kien giong het assertCanAccessDiscussion() o CoursePostServiceImpl/PostCommentServiceImpl -
+    // khong lech luat giua REST va WebSocket cho cung 1 khoa hoc.
+    private void handleDiscussionTopicSubscribe(StompHeaderAccessor accessor, String courseUuid) {
+        UserEntity currentUser = requireAuthenticatedUser(accessor);
+        CourseEntity course = courseRepository.findByUuid(UUID.fromString(courseUuid)).orElse(null);
+
+        boolean allowed = course != null && (
+                currentUser.getRole() == UserRole.ADMIN
+                        || course.getInstructor().getId().equals(currentUser.getId())
+                        || enrollmentRepository.existsByUserIdAndCourseId(currentUser.getId(), course.getId())
+        );
+
+        if (!allowed) {
+            throw new org.springframework.messaging.MessagingException("Not allowed to subscribe to this topic");
+        }
+    }
+
+    private UserEntity requireAuthenticatedUser(StompHeaderAccessor accessor) {
         if (accessor.getUser() == null) {
             throw new org.springframework.messaging.MessagingException("Unauthenticated subscribe");
         }
 
         String username = accessor.getUser().getName();
-        UserEntity currentUser = userRepository.findByUsername(username).orElse(null);
-
-        boolean allowed = currentUser != null
-                && (currentUser.getRole() == UserRole.ADMIN || currentUser.getUuid().toString().equals(instructorUuid));
-
-        if (!allowed) {
-            throw new org.springframework.messaging.MessagingException("Not allowed to subscribe to this topic");
-        }
+        return userRepository.findByUsername(username)
+                .orElseThrow(() -> new org.springframework.messaging.MessagingException("Unauthenticated subscribe"));
     }
 }

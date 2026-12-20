@@ -13,6 +13,9 @@ public record PostResponse(
         String content,
         PostStatus status,
         Boolean isUrgent,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        Boolean isInstructorAuthor,
+        Boolean isAdminAuthor,
+        ReactionSummaryResponse reactionSummary
 ) {
 }
