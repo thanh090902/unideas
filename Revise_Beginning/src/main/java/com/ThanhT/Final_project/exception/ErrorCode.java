@@ -90,6 +90,11 @@ public enum ErrorCode {
     // ===== DISCUSSION (12000) =====
     POST_NOT_FOUND(12001, "Post not found", HttpStatus.NOT_FOUND),
     POST_MODERATE_NOT_ALLOWED(12002, "Only the course instructor or an admin can moderate this post", HttpStatus.FORBIDDEN),
+
+    // ===== URGENCY (10000) =====
+    URGENCY_ESCALATION_NOT_FOUND(10001, "Urgency escalation not found", HttpStatus.NOT_FOUND),
+    URGENCY_NOT_OWNER(10002, "You are not the instructor for this alert", HttpStatus.FORBIDDEN),
+    URGENCY_ALREADY_ACKNOWLEDGED(10003, "This alert has already been acknowledged", HttpStatus.BAD_REQUEST),
     ;
 
     private final int code;

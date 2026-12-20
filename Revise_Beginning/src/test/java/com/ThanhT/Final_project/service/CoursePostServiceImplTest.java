@@ -12,8 +12,10 @@ import com.ThanhT.Final_project.enums.UserRole;
 import com.ThanhT.Final_project.exception.AppException;
 import com.ThanhT.Final_project.exception.ErrorCode;
 import com.ThanhT.Final_project.mappers.PostMapper;
+import com.ThanhT.Final_project.mq.urgency.UrgencyEventProducer;
 import com.ThanhT.Final_project.repositories.course.CourseRepository;
 import com.ThanhT.Final_project.repositories.discussion.CoursePostRepository;
+import com.ThanhT.Final_project.repositories.urgency.UrgencyEscalationRepository;
 import com.ThanhT.Final_project.service.implementation.CoursePostServiceImpl;
 import com.ThanhT.Final_project.service.interfaces.AiModerationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,7 +41,11 @@ class CoursePostServiceImplTest {
     @Mock
     CoursePostRepository coursePostRepository;
     @Mock
+    UrgencyEscalationRepository urgencyEscalationRepository;
+    @Mock
     AiModerationService aiModerationService;
+    @Mock
+    UrgencyEventProducer urgencyEventProducer;
     @Mock
     CurrentUserProvider currentUserProvider;
 
@@ -55,8 +61,11 @@ class CoursePostServiceImplTest {
     @BeforeEach
     void setUp() {
         coursePostService = new CoursePostServiceImpl(
-                courseRepository, coursePostRepository, aiModerationService, postMapper, currentUserProvider
+                courseRepository, coursePostRepository, urgencyEscalationRepository,
+                aiModerationService, urgencyEventProducer, postMapper, currentUserProvider
         );
+        // sla-minutes doc qua @Value, khong co Spring context trong unit test nen set truc tiep bang reflection
+        setSlaMinutes(coursePostService, 120);
 
         instructor = new UserEntity();
         instructor.setId(1L);
@@ -77,6 +86,16 @@ class CoursePostServiceImplTest {
         course.setTitle("Java co ban");
     }
 
+    private void setSlaMinutes(CoursePostServiceImpl target, int value) {
+        try {
+            var field = CoursePostServiceImpl.class.getDeclaredField("slaMinutes");
+            field.setAccessible(true);
+            field.set(target, value);
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     @Test
     void create_savesApprovedPost_whenAiApprovesAndNotUrgent() {
         when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
@@ -91,6 +110,8 @@ class CoursePostServiceImplTest {
         assertThat(response.status()).isEqualTo(PostStatus.APPROVED);
         assertThat(response.isUrgent()).isFalse();
         verify(coursePostRepository).save(any(CoursePostEntity.class));
+        verify(urgencyEscalationRepository, never()).save(any());
+        verify(urgencyEventProducer, never()).publishUrgentDetected(any());
     }
 
     @Test
@@ -107,10 +128,8 @@ class CoursePostServiceImplTest {
         assertThat(response.status()).isEqualTo(PostStatus.REJECTED);
     }
 
-    // Day 5A chi luu lai co/khong co ket qua urgent tren chinh bai viet - viec tao escalation +
-    // bao giang vien real-time la cua Day 5B (xem TODO trong CoursePostServiceImpl.create()).
     @Test
-    void create_setsIsUrgentTrue_whenAiDetectsUrgent() {
+    void create_createsEscalationAndPublishesEvent_whenAiDetectsUrgent() {
         when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
         when(currentUserProvider.getCurrentUser()).thenReturn(student);
         when(aiModerationService.moderate("can giup khan cap"))
@@ -122,6 +141,9 @@ class CoursePostServiceImplTest {
 
         assertThat(response.isUrgent()).isTrue();
         verify(coursePostRepository).save(argThat(CoursePostEntity::getIsUrgent));
+        verify(urgencyEscalationRepository).save(argThat(escalation ->
+                escalation.getInstructor().equals(instructor) && escalation.getSlaMinutes() == 120));
+        verify(urgencyEventProducer).publishUrgentDetected(any());
     }
 
     @Test

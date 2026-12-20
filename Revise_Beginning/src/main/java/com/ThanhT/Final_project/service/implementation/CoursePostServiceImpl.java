@@ -7,19 +7,24 @@ import com.ThanhT.Final_project.dto.response.PostResponse;
 import com.ThanhT.Final_project.entities.auth.UserEntity;
 import com.ThanhT.Final_project.entities.course.CourseEntity;
 import com.ThanhT.Final_project.entities.discussion.CoursePostEntity;
+import com.ThanhT.Final_project.entities.urgency.UrgencyEscalationEntity;
 import com.ThanhT.Final_project.enums.PostStatus;
 import com.ThanhT.Final_project.enums.UserRole;
 import com.ThanhT.Final_project.exception.AppException;
 import com.ThanhT.Final_project.exception.ErrorCode;
 import com.ThanhT.Final_project.mappers.PostMapper;
+import com.ThanhT.Final_project.mq.urgency.UrgencyEventProducer;
 import com.ThanhT.Final_project.repositories.course.CourseRepository;
 import com.ThanhT.Final_project.repositories.discussion.CoursePostRepository;
+import com.ThanhT.Final_project.repositories.urgency.UrgencyEscalationRepository;
 import com.ThanhT.Final_project.service.interfaces.AiModerationService;
 import com.ThanhT.Final_project.service.interfaces.CoursePostService;
 import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.experimental.NonFinal;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -32,9 +37,15 @@ public class CoursePostServiceImpl implements CoursePostService {
 
     CourseRepository courseRepository;
     CoursePostRepository coursePostRepository;
+    UrgencyEscalationRepository urgencyEscalationRepository;
     AiModerationService aiModerationService;
+    UrgencyEventProducer urgencyEventProducer;
     PostMapper postMapper;
     CurrentUserProvider currentUserProvider;
+
+    @Value("${app.urgency.sla-minutes}")
+    @NonFinal
+    int slaMinutes;
 
     // ================= CREATE =================
     @Override
@@ -57,10 +68,18 @@ public class CoursePostServiceImpl implements CoursePostService {
         post.setIsUrgent(urgency.urgent());
         coursePostRepository.save(post);
 
-        // TODO (Day 5B): neu urgency.urgent() == true, tao UrgencyEscalationEntity + publish event
-        // qua RabbitMQ de bao giang vien real-time (WebSocket/STOMP) + SLA job escalate qua email -
-        // chua co UrgencyService/UrgencyEventProducer nao ton tai, tranh tao ha tang goi mot service
-        // chua duoc xay (giong cach TODO cua WalletAuthServiceImpl.verifyLink truoc khi co Day 4C).
+        // Day 5B: bai urgent tao escalation + bao giang vien qua RabbitMQ -> WebSocket/STOMP
+        // (xem UrgentNotificationListener) + dong ho SLA email neu khong ai acknowledge kip
+        // (xem UrgencyServiceImpl.escalateOverdueAlerts).
+        if (urgency.urgent()) {
+            UrgencyEscalationEntity escalation = new UrgencyEscalationEntity();
+            escalation.setPost(post);
+            escalation.setInstructor(course.getInstructor());
+            escalation.setSlaMinutes(slaMinutes);
+            urgencyEscalationRepository.save(escalation);
+
+            urgencyEventProducer.publishUrgentDetected(escalation.getId());
+        }
 
         return postMapper.toResponse(post);
     }
