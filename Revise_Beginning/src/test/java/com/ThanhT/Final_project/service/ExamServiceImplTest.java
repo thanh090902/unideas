@@ -34,7 +34,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -325,7 +327,7 @@ class ExamServiceImplTest {
         attempt.setUser(student);
         attempt.setStatus(ExamAttemptStatus.IN_PROGRESS);
         attempt.setStartedAt(LocalDateTime.now());
-        attempt.setExpiresAt(LocalDateTime.now().plusMinutes(30));
+        attempt.setExpiresAt(Instant.now().plus(30, ChronoUnit.MINUTES));
 
         ExamAttemptQuestionEntity aq = new ExamAttemptQuestionEntity();
         aq.setId(400L);
@@ -371,7 +373,7 @@ class ExamServiceImplTest {
         CourseEntity course = course(student);
         CourseExamEntity exam = exam(course, 2, 70);
         ExamAttemptEntity attempt = attemptWithOneQuestion(student, exam, List.of("3", "4", "5"), 1);
-        attempt.setExpiresAt(LocalDateTime.now().minusMinutes(1));
+        attempt.setExpiresAt(Instant.now().minus(1, ChronoUnit.MINUTES));
 
         when(examAttemptRepository.findByUuid(attempt.getUuid())).thenReturn(Optional.of(attempt));
         when(currentUserProvider.getCurrentUser()).thenReturn(student);

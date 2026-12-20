@@ -4,7 +4,7 @@ import com.ThanhT.Final_project.entities.assessment.ExamAttemptEntity;
 import com.ThanhT.Final_project.enums.ExamAttemptStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,5 +22,5 @@ public interface ExamAttemptRepository extends JpaRepository<ExamAttemptEntity, 
     long countByExam_IdAndUser_IdAndStatusIn(Long examId, Long userId, List<ExamAttemptStatus> statuses);
 
     // Dung cho @Scheduled job tu dong nop bai khi het gio - xem ExamServiceImpl.autoSubmitExpiredAttempts.
-    List<ExamAttemptEntity> findByStatusAndExpiresAtBefore(ExamAttemptStatus status, LocalDateTime cutoff);
+    List<ExamAttemptEntity> findByStatusAndExpiresAtBefore(ExamAttemptStatus status, Instant cutoff);
 }

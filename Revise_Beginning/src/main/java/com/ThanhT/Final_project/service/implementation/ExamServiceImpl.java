@@ -34,7 +34,9 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -180,9 +182,9 @@ public class ExamServiceImpl implements ExamService {
         attempt.setExam(exam);
         attempt.setUser(currentUser);
         attempt.setStatus(ExamAttemptStatus.IN_PROGRESS);
-        LocalDateTime now = LocalDateTime.now();
-        attempt.setStartedAt(now);
-        attempt.setExpiresAt(now.plusMinutes(exam.getTimeLimitMinutes()));
+        attempt.setStartedAt(LocalDateTime.now());
+        // Instant (moc UTC tuyet doi) - KHONG dung LocalDateTime, xem giai thich o ExamAttemptEntity.expiresAt.
+        attempt.setExpiresAt(Instant.now().plus(exam.getTimeLimitMinutes(), ChronoUnit.MINUTES));
 
         int orderIndex = 0;
         for (ExamQuestionEntity question : selected) {
@@ -215,7 +217,7 @@ public class ExamServiceImpl implements ExamService {
         if (attempt.getStatus() != ExamAttemptStatus.IN_PROGRESS) {
             throw new AppException(ErrorCode.EXAM_ATTEMPT_NOT_IN_PROGRESS);
         }
-        if (LocalDateTime.now().isAfter(attempt.getExpiresAt())) {
+        if (Instant.now().isAfter(attempt.getExpiresAt())) {
             throw new AppException(ErrorCode.EXAM_ATTEMPT_EXPIRED);
         }
 
@@ -311,7 +313,7 @@ public class ExamServiceImpl implements ExamService {
     @Transactional
     public void autoSubmitExpiredAttempts() {
         List<ExamAttemptEntity> expired = examAttemptRepository
-                .findByStatusAndExpiresAtBefore(ExamAttemptStatus.IN_PROGRESS, LocalDateTime.now());
+                .findByStatusAndExpiresAtBefore(ExamAttemptStatus.IN_PROGRESS, Instant.now());
 
         if (expired.isEmpty()) return;
 
