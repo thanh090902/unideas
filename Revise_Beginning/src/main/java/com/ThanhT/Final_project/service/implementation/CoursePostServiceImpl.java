@@ -22,6 +22,7 @@ import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
 import com.ThanhT.Final_project.repositories.urgency.UrgencyEscalationRepository;
 import com.ThanhT.Final_project.service.interfaces.AiModerationService;
 import com.ThanhT.Final_project.service.interfaces.CoursePostService;
+import com.ThanhT.Final_project.service.interfaces.NotificationService;
 import com.ThanhT.Final_project.service.interfaces.ReactionService;
 import jakarta.transaction.Transactional;
 import lombok.AccessLevel;
@@ -51,6 +52,7 @@ public class CoursePostServiceImpl implements CoursePostService {
     CurrentUserProvider currentUserProvider;
     ReactionService reactionService;
     SimpMessagingTemplate messagingTemplate;
+    NotificationService notificationService;
 
     private static final ReactionSummaryResponse EMPTY_REACTIONS = new ReactionSummaryResponse(0, Map.of(), null);
 
@@ -93,6 +95,7 @@ public class CoursePostServiceImpl implements CoursePostService {
         }
 
         publishDiscussionEvent(course.getUuid(), DiscussionEventMessage.POST_CREATED, post.getUuid(), null);
+        notificationService.notifyNewPost(post);
 
         // Bai moi tao chac chan chua co reaction nao - khoi can truy van, gan thang summary rong.
         return postMapper.toResponse(post, EMPTY_REACTIONS);

@@ -19,6 +19,7 @@ import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
 import com.ThanhT.Final_project.repositories.urgency.UrgencyEscalationRepository;
 import com.ThanhT.Final_project.service.implementation.CoursePostServiceImpl;
 import com.ThanhT.Final_project.service.interfaces.AiModerationService;
+import com.ThanhT.Final_project.service.interfaces.NotificationService;
 import com.ThanhT.Final_project.service.interfaces.ReactionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,6 +60,8 @@ class CoursePostServiceImplTest {
     EnrollmentRepository enrollmentRepository;
     @Mock
     SimpMessagingTemplate messagingTemplate;
+    @Mock
+    NotificationService notificationService;
 
     PostMapper postMapper = new PostMapper();
 
@@ -73,7 +76,8 @@ class CoursePostServiceImplTest {
     void setUp() {
         coursePostService = new CoursePostServiceImpl(
                 courseRepository, coursePostRepository, urgencyEscalationRepository, enrollmentRepository,
-                aiModerationService, urgencyEventProducer, postMapper, currentUserProvider, reactionService, messagingTemplate
+                aiModerationService, urgencyEventProducer, postMapper, currentUserProvider, reactionService,
+                messagingTemplate, notificationService
         );
         // sla-minutes doc qua @Value, khong co Spring context trong unit test nen set truc tiep bang reflection
         setSlaMinutes(coursePostService, 120);
@@ -125,6 +129,7 @@ class CoursePostServiceImplTest {
         verify(urgencyEscalationRepository, never()).save(any());
         verify(urgencyEventProducer, never()).publishUrgentDetected(any());
         verify(messagingTemplate).convertAndSend(eq("/topic/course.%s.discussion".formatted(courseUuid)), any(Object.class));
+        verify(notificationService).notifyNewPost(any(CoursePostEntity.class));
     }
 
     @Test

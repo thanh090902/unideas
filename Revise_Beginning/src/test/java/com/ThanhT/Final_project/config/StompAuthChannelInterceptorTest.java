@@ -162,6 +162,31 @@ class StompAuthChannelInterceptorTest {
                 .isInstanceOf(MessagingException.class);
     }
 
+    // ================= USER NOTIFICATIONS TOPIC =================
+
+    @Test
+    void subscribeToNotificationsTopic_allowed_whenUserIsOwner() {
+        when(userRepository.findByUsername("student1")).thenReturn(Optional.of(student));
+
+        interceptor.preSend(subscribeMessage("/topic/user." + student.getUuid() + ".notifications", student.getUsername()), channel);
+    }
+
+    @Test
+    void subscribeToNotificationsTopic_allowed_whenUserIsAdmin() {
+        when(userRepository.findByUsername("admin1")).thenReturn(Optional.of(admin));
+
+        interceptor.preSend(subscribeMessage("/topic/user." + student.getUuid() + ".notifications", admin.getUsername()), channel);
+    }
+
+    @Test
+    void subscribeToNotificationsTopic_denied_whenUserIsSomeoneElse() {
+        when(userRepository.findByUsername("student2")).thenReturn(Optional.of(unrelatedStudent));
+
+        assertThatThrownBy(() -> interceptor.preSend(
+                subscribeMessage("/topic/user." + student.getUuid() + ".notifications", unrelatedStudent.getUsername()), channel))
+                .isInstanceOf(MessagingException.class);
+    }
+
     // ================= UNRELATED TOPIC =================
 
     @Test

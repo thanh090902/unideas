@@ -34,6 +34,7 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
 
     private static final Pattern URGENT_TOPIC_PATTERN = Pattern.compile("^/topic/instructor\\.([0-9a-fA-F-]{36})\\.urgent$");
     private static final Pattern COURSE_DISCUSSION_TOPIC_PATTERN = Pattern.compile("^/topic/course\\.([0-9a-fA-F-]{36})\\.discussion$");
+    private static final Pattern USER_NOTIFICATIONS_TOPIC_PATTERN = Pattern.compile("^/topic/user\\.([0-9a-fA-F-]{36})\\.notifications$");
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
@@ -93,6 +94,12 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
             return;
         }
 
+        Matcher notificationsMatcher = USER_NOTIFICATIONS_TOPIC_PATTERN.matcher(destination);
+        if (notificationsMatcher.matches()) {
+            handleUserNotificationsTopicSubscribe(accessor, notificationsMatcher.group(1));
+            return;
+        }
+
         // topic khac - khong ap dung rule nao o day
     }
 
@@ -118,6 +125,19 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
                         || course.getInstructor().getId().equals(currentUser.getId())
                         || enrollmentRepository.existsByUserIdAndCourseId(currentUser.getId(), course.getId())
         );
+
+        if (!allowed) {
+            throw new org.springframework.messaging.MessagingException("Not allowed to subscribe to this topic");
+        }
+    }
+
+    // Thong bao ca nhan - chi chinh chu (theo UUID trong topic) hoac ADMIN duoc nghe, tranh user A
+    // doan UUID cua user B de nghe len thong bao cua nguoi khac.
+    private void handleUserNotificationsTopicSubscribe(StompHeaderAccessor accessor, String userUuid) {
+        UserEntity currentUser = requireAuthenticatedUser(accessor);
+
+        boolean allowed = currentUser.getRole() == UserRole.ADMIN
+                || currentUser.getUuid().toString().equals(userUuid);
 
         if (!allowed) {
             throw new org.springframework.messaging.MessagingException("Not allowed to subscribe to this topic");

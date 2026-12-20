@@ -15,6 +15,7 @@ import com.ThanhT.Final_project.repositories.discussion.CoursePostRepository;
 import com.ThanhT.Final_project.repositories.discussion.PostCommentRepository;
 import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
 import com.ThanhT.Final_project.service.implementation.PostCommentServiceImpl;
+import com.ThanhT.Final_project.service.interfaces.NotificationService;
 import com.ThanhT.Final_project.service.interfaces.ReactionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,6 +50,8 @@ class PostCommentServiceImplTest {
     EnrollmentRepository enrollmentRepository;
     @Mock
     SimpMessagingTemplate messagingTemplate;
+    @Mock
+    NotificationService notificationService;
 
     CommentMapper commentMapper = new CommentMapper();
 
@@ -64,7 +67,7 @@ class PostCommentServiceImplTest {
     void setUp() {
         postCommentService = new PostCommentServiceImpl(
                 coursePostRepository, postCommentRepository, enrollmentRepository, commentMapper,
-                currentUserProvider, reactionService, messagingTemplate
+                currentUserProvider, reactionService, messagingTemplate, notificationService
         );
 
         author = new UserEntity();
@@ -102,6 +105,7 @@ class PostCommentServiceImplTest {
         assertThat(response.authorName()).isEqualTo("Student A");
         verify(postCommentRepository).save(any(PostCommentEntity.class));
         verify(messagingTemplate).convertAndSend(eq("/topic/course.%s.discussion".formatted(course.getUuid())), any(Object.class));
+        verify(notificationService).notifyNewComment(any(PostCommentEntity.class));
     }
 
     @Test

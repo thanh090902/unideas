@@ -16,6 +16,7 @@ import com.ThanhT.Final_project.mappers.CommentMapper;
 import com.ThanhT.Final_project.repositories.discussion.CoursePostRepository;
 import com.ThanhT.Final_project.repositories.discussion.PostCommentRepository;
 import com.ThanhT.Final_project.repositories.enrollment.EnrollmentRepository;
+import com.ThanhT.Final_project.service.interfaces.NotificationService;
 import com.ThanhT.Final_project.service.interfaces.PostCommentService;
 import com.ThanhT.Final_project.service.interfaces.ReactionService;
 import jakarta.transaction.Transactional;
@@ -41,6 +42,7 @@ public class PostCommentServiceImpl implements PostCommentService {
     CurrentUserProvider currentUserProvider;
     ReactionService reactionService;
     SimpMessagingTemplate messagingTemplate;
+    NotificationService notificationService;
 
     private static final ReactionSummaryResponse EMPTY_REACTIONS = new ReactionSummaryResponse(0, Map.of(), null);
 
@@ -78,6 +80,7 @@ public class PostCommentServiceImpl implements PostCommentService {
                 "/topic/course.%s.discussion".formatted(post.getCourse().getUuid()),
                 new DiscussionEventMessage(DiscussionEventMessage.COMMENT_CREATED, post.getUuid(), comment.getUuid())
         );
+        notificationService.notifyNewComment(comment);
 
         // Comment moi tao chac chan chua co reaction nao - khoi can truy van.
         return commentMapper.toResponse(comment, EMPTY_REACTIONS);

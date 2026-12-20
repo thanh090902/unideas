@@ -53,6 +53,7 @@ public enum ErrorCode {
     ALREADY_ENROLLED(5009, "Already enrolled in this course", HttpStatus.BAD_REQUEST),
     NOT_ENROLLED(5010, "You are not enrolled in this course", HttpStatus.FORBIDDEN),
     VIDEO_LOCKED(5011, "Complete the quiz for a previous lecture before watching this one", HttpStatus.FORBIDDEN),
+    CHEER_NOT_ALLOWED(5012, "Only the course instructor or an admin can send a cheer", HttpStatus.FORBIDDEN),
 
     // ===== CART (6000) =====
     CART_EMPTY(6001, "Cart is empty", HttpStatus.BAD_REQUEST),
@@ -101,6 +102,9 @@ public enum ErrorCode {
 
     // ===== REACTION (13000) =====
     REACTION_NOT_FOUND(13001, "You have not reacted to this yet", HttpStatus.NOT_FOUND),
+
+    // ===== NOTIFICATION (14000) =====
+    NOTIFICATION_NOT_FOUND(14001, "Notification not found", HttpStatus.NOT_FOUND),
     ;
 
     private final int code;
