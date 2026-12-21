@@ -12,7 +12,9 @@ class Settings(BaseSettings):
     # ho tro JSON object mode, da ngon ngu - phu hop prompt tieng Anh/noi dung tieng Viet cua du an.
     groq_model: str = "openai/gpt-oss-20b"
 
-    model_config = SettingsConfigDict(env_prefix="")
+    # env_file: tien ich cho dev local (doc GROQ_API_KEY tu ai-service/.env, da gitignore) - production
+    # (Render) van inject bien moi truong truc tiep; bien moi truong that luon uu tien hon file .env.
+    model_config = SettingsConfigDict(env_prefix="", env_file=".env")
 
 
 settings = Settings()

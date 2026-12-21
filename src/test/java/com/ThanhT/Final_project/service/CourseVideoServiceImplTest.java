@@ -246,10 +246,127 @@ class CourseVideoServiceImplTest {
 
         courseVideoService.recordProgress(course.getUuid(), 10L, request);
 
-        // Toi da duoc chap nhan: 10 (cu) + 2*2 (he so x2) + 10 (grace) = 24s - con xa 90% cua 100s.
+        // Toi da duoc chap nhan: 10 (cu) + 2*2 (he so x2) + min(10,2) (grace gioi han theo elapsed) = 16s
+        // - con xa 90% cua 100s. Nguong assert van la 24 (long hon muc that su) de khong phu thuoc chi tiet
+        // cong thuc, chi can dam bao van bi gioi han hop ly.
         assertThat(existingProgress.getWatchedSeconds()).isLessThanOrEqualTo(24);
         assertThat(existingProgress.getCompleted()).isFalse();
         assertThat(enrollment.getCompletedAt()).isNull();
+    }
+
+    @Test
+    void recordProgress_spamReports_cannotStackGraceSeconds() {
+        CourseEntity course = course(90);
+        UserEntity student = new UserEntity();
+        student.setId(5L);
+
+        CourseVideoEntity video = readyVideo(10L, 754);
+
+        EnrollmentEntity enrollment = new EnrollmentEntity();
+        enrollment.setId(100L);
+
+        // Da xem 15s (vua clamp lan bao cao dau), lan bao cao truoc la ngay "bay gio" - mo phong
+        // client spam POST progress lien tiep voi elapsed ~ 0s moi lan.
+        VideoProgressEntity existingProgress = new VideoProgressEntity();
+        existingProgress.setWatchedSeconds(15);
+        existingProgress.setCompleted(false);
+        existingProgress.setLastReportedAt(LocalDateTime.now());
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+        when(currentUserProvider.getCurrentUser()).thenReturn(student);
+        when(enrollmentRepository.findByUserIdAndCourseId(5L, 1L)).thenReturn(Optional.of(enrollment));
+        when(courseVideoRepository.findByIdAndCourseId(10L, 1L)).thenReturn(Optional.of(video));
+        when(videoProgressRepository.findByEnrollmentIdAndVideoId(100L, 10L)).thenReturn(Optional.of(existingProgress));
+        when(videoProgressRepository.save(any(VideoProgressEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(courseVideoRepository.countByCourseId(1L)).thenReturn(1);
+        when(videoProgressRepository.findByEnrollmentId(100L)).thenReturn(List.of(existingProgress));
+        when(enrollmentRepository.save(any(EnrollmentEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(enrollmentMapper.toResponse(enrollment)).thenReturn(
+                new EnrollmentResponse(course.getUuid(), "title", null, 0, null));
+
+        VideoProgressRequest request = new VideoProgressRequest(754); // luon bao "da xem het"
+
+        for (int i = 0; i < 80; i++) {
+            courseVideoService.recordProgress(course.getUuid(), 10L, request);
+        }
+
+        // Khong con cong don grace moi request nua - du 80 request lien tiep, watchedSeconds van
+        // phai gan voi muc ban dau (nguong long de khong phu thuoc do tre thuc te cua may chay test).
+        assertThat(existingProgress.getWatchedSeconds()).isLessThanOrEqualTo(20);
+        assertThat(existingProgress.getCompleted()).isFalse();
+    }
+
+    @Test
+    void recordProgress_normalCadence_acceptsFullProgress_at1x() {
+        CourseEntity course = course(90);
+        UserEntity student = new UserEntity();
+        student.setId(5L);
+
+        CourseVideoEntity video = readyVideo(10L, 1000);
+
+        EnrollmentEntity enrollment = new EnrollmentEntity();
+        enrollment.setId(100L);
+
+        // Xem that o toc do 1x: 8s video trong dung 8s thuc - phai duoc chap nhan day du, khong bi cat.
+        VideoProgressEntity existingProgress = new VideoProgressEntity();
+        existingProgress.setWatchedSeconds(16);
+        existingProgress.setCompleted(false);
+        existingProgress.setLastReportedAt(LocalDateTime.now().minusSeconds(8));
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+        when(currentUserProvider.getCurrentUser()).thenReturn(student);
+        when(enrollmentRepository.findByUserIdAndCourseId(5L, 1L)).thenReturn(Optional.of(enrollment));
+        when(courseVideoRepository.findByIdAndCourseId(10L, 1L)).thenReturn(Optional.of(video));
+        when(videoProgressRepository.findByEnrollmentIdAndVideoId(100L, 10L)).thenReturn(Optional.of(existingProgress));
+        when(videoProgressRepository.save(any(VideoProgressEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(courseVideoRepository.countByCourseId(1L)).thenReturn(1);
+        when(videoProgressRepository.findByEnrollmentId(100L)).thenReturn(List.of(existingProgress));
+        when(enrollmentRepository.save(any(EnrollmentEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(enrollmentMapper.toResponse(enrollment)).thenReturn(
+                new EnrollmentResponse(course.getUuid(), "title", null, 0, null));
+
+        VideoProgressRequest request = new VideoProgressRequest(24);
+
+        courseVideoService.recordProgress(course.getUuid(), 10L, request);
+
+        assertThat(existingProgress.getWatchedSeconds()).isEqualTo(24);
+    }
+
+    @Test
+    void recordProgress_normalCadence_acceptsFullProgress_at2x() {
+        CourseEntity course = course(90);
+        UserEntity student = new UserEntity();
+        student.setId(5L);
+
+        CourseVideoEntity video = readyVideo(10L, 1000);
+
+        EnrollmentEntity enrollment = new EnrollmentEntity();
+        enrollment.setId(100L);
+
+        // Xem that o toc do 2x: 8s noi dung video trong 4s thuc - van phai duoc chap nhan day du
+        // nho PLAYBACK_ALLOWANCE_MULTIPLIER, khong bi cat chi vi gioi han grace theo elapsed.
+        VideoProgressEntity existingProgress = new VideoProgressEntity();
+        existingProgress.setWatchedSeconds(16);
+        existingProgress.setCompleted(false);
+        existingProgress.setLastReportedAt(LocalDateTime.now().minusSeconds(4));
+
+        when(courseRepository.findByUuid(course.getUuid())).thenReturn(Optional.of(course));
+        when(currentUserProvider.getCurrentUser()).thenReturn(student);
+        when(enrollmentRepository.findByUserIdAndCourseId(5L, 1L)).thenReturn(Optional.of(enrollment));
+        when(courseVideoRepository.findByIdAndCourseId(10L, 1L)).thenReturn(Optional.of(video));
+        when(videoProgressRepository.findByEnrollmentIdAndVideoId(100L, 10L)).thenReturn(Optional.of(existingProgress));
+        when(videoProgressRepository.save(any(VideoProgressEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(courseVideoRepository.countByCourseId(1L)).thenReturn(1);
+        when(videoProgressRepository.findByEnrollmentId(100L)).thenReturn(List.of(existingProgress));
+        when(enrollmentRepository.save(any(EnrollmentEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(enrollmentMapper.toResponse(enrollment)).thenReturn(
+                new EnrollmentResponse(course.getUuid(), "title", null, 0, null));
+
+        VideoProgressRequest request = new VideoProgressRequest(24);
+
+        courseVideoService.recordProgress(course.getUuid(), 10L, request);
+
+        assertThat(existingProgress.getWatchedSeconds()).isEqualTo(24);
     }
 
     @Test

@@ -268,6 +268,15 @@ public class CourseVideoServiceImpl implements CourseVideoService {
 
     // Tra ve watchedSeconds da duoc gioi han hop ly - khong cho lui tien do, va khong cho tien
     // vuot qua muc co the dat duoc bang xem thuc te (xem giai thich o khai bao 3 hang so tren).
+    //
+    // QUAN TRONG: REPORT_GRACE_SECONDS phai duoc gioi han boi min(REPORT_GRACE_SECONDS, elapsedSeconds),
+    // KHONG duoc cong thang vao allowedMax nhu truoc - neu cong thang, moi request (ke ca elapsed~0s)
+    // deu duoc +10s "mien phi", nen client co the spam vai chuc request POST progress lien tiep trong
+    // 1-2s that su de don tich grace nay thanh hang tram giay, pha vo toan bo co che chong tua o strict
+    // mode. Gioi han theo elapsed lam tong muc duoc cong them toi da ~ (1 + PLAYBACK_ALLOWANCE_MULTIPLIER)
+    // lan thoi gian that da troi, bat ke gui bao nhieu request. Vi frontend bao cao currentTime TUYET DOI
+    // moi 8s (khong phai delta), phan bi "mat" do gioi han nay o 1 lan bao cao se duoc bu lai dung o lan
+    // bao cao ke tiep - xem that binh thuong (ke ca toc do 2x) khong bi anh huong, chi chan duoc spam.
     private int boundWatchedSeconds(VideoProgressEntity progress, int reportedSeconds) {
 
         int previous = progress.getWatchedSeconds();
@@ -276,8 +285,10 @@ public class CourseVideoServiceImpl implements CourseVideoService {
             return Math.max(previous, Math.min(reportedSeconds, FIRST_REPORT_MAX_SECONDS));
         }
 
-        long elapsedSeconds = Duration.between(progress.getLastReportedAt(), LocalDateTime.now()).getSeconds();
-        long allowedMax = previous + Math.round(Math.max(elapsedSeconds, 0) * PLAYBACK_ALLOWANCE_MULTIPLIER) + REPORT_GRACE_SECONDS;
+        long elapsedSeconds = Math.max(Duration.between(progress.getLastReportedAt(), LocalDateTime.now()).getSeconds(), 0);
+        long allowedMax = previous
+                + Math.round(elapsedSeconds * PLAYBACK_ALLOWANCE_MULTIPLIER)
+                + Math.min(REPORT_GRACE_SECONDS, elapsedSeconds);
 
         return (int) Math.max(previous, Math.min(reportedSeconds, allowedMax));
     }

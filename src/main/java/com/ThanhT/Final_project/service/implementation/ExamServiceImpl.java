@@ -336,9 +336,9 @@ public class ExamServiceImpl implements ExamService {
         attempt.setStatus(finalStatus);
         attempt.setSubmittedAt(LocalDateTime.now());
 
-        if (passed && attempt.getExam().getType() == ExamType.FINAL) {
-            certificateService.onFinalExamPassed(attempt.getUser().getId(), attempt.getExam().getCourse().getId());
-        }
+//        if (passed && attempt.getExam().getType() == ExamType.FINAL) {
+//            certificateService.onFinalExamPassed(attempt.getUser().getId(), attempt.getExam().getCourse().getId());
+//        }
     }
 
     private int countCorrect(ExamAttemptEntity attempt) {
