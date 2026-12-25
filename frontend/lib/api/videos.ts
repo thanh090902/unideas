@@ -40,7 +40,7 @@ export const videosApi = {
   uploadToPresignedUrl: async (presignedUrl: string, file: File) => {
     const res = await fetch(presignedUrl, { method: "PUT", body: file });
     if (!res.ok) {
-      throw new Error(`Upload S3 thất bại (HTTP ${res.status})`);
+      throw new Error(`S3 upload failed (HTTP ${res.status})`);
     }
   },
 };

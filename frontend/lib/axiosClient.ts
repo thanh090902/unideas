@@ -91,11 +91,11 @@ export async function unwrap<T>(promise: Promise<{ data: ApiResponse<T> }>): Pro
   return res.data.result;
 }
 
-export function apiErrorMessage(error: unknown, fallback = "Đã có lỗi xảy ra, thử lại sau."): string {
+export function apiErrorMessage(error: unknown, fallback = "Something went wrong, please try again."): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as ApiError | undefined;
     if (data?.message) return data.message;
-    if (error.code === "ERR_NETWORK") return "Không kết nối được tới server. Kiểm tra backend đã chạy chưa.";
+    if (error.code === "ERR_NETWORK") return "Could not connect to the server. Check that the backend is running.";
   }
   return fallback;
 }

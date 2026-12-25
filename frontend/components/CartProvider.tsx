@@ -15,7 +15,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function useCart() {
   const ctx = useContext(CartContext);
-  if (!ctx) throw new Error("useCart phải được dùng bên trong CartProvider");
+  if (!ctx) throw new Error("useCart must be used inside a CartProvider");
   return ctx;
 }
 
