@@ -9,6 +9,19 @@ course certificates, and a Next.js frontend, deployed to production.
 > Render's free tier puts the backend/AI service to sleep after 15 minutes idle — the first
 > request after that takes ~20-40s to wake up. Not a bug, just the trade-off of a $0/month deploy.
 
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src=".github/screenshots/home-catalog.jpg" alt="Course catalog"><br>Course catalog — search, category, and free-only filters</td>
+<td width="50%"><img src=".github/screenshots/login.jpg" alt="Login page"><br>JWT login, with OAuth2 (Google/GitHub) as alternatives</td>
+</tr>
+<tr>
+<td width="50%"><img src=".github/screenshots/instructor-course-builder.jpg" alt="Instructor course builder"><br>Instructor course builder — video lectures, per-video quizzes, midterm/final exams</td>
+<td width="50%"><img src=".github/screenshots/admin-statistics.jpg" alt="Admin statistics dashboard"><br>Admin statistics dashboard with PDF export</td>
+</tr>
+</table>
+
 ## What this project demonstrates
 
 - **REST API design & backend architecture** — a layered Spring Boot backend (controller →
