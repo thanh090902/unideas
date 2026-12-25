@@ -1,5 +1,0 @@
-# Spring Boot 4.x da bo Flyway autoconfiguration khoi core - dang ky thu cong o day
-# de listener duoc ap dung cho MOI cach khoi tao SpringApplication (main() lan @SpringBootTest),
-# khong chi rieng main().
-org.springframework.context.ApplicationListener=\
-com.ThanhT.Final_project.config.FlywayMigrationListener
