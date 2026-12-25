@@ -52,8 +52,6 @@ public class OrderController {
                 .build();
     }
 
-    // hello word. Testing cicd deployment
-
     // ================= DETAIL (chu don hoac admin) =================
     @GetMapping("/{id}")
     public ApiResponse<OrderDetailResponse> detail(
