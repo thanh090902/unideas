@@ -1,69 +1,142 @@
-# Unideas — Backend
+# Unideas
 
-Nền tảng khoá học trực tuyến kiểu Udemy (đồ án tốt nghiệp). Spec đầy đủ (entity, API, roadmap) nằm trong tài liệu "Unideas Distinction Roadmap" — không nhân bản lại nội dung đó ở đây, README này chỉ nói cách chạy và cấu trúc code.
+A Udemy-style online learning platform — built end to end as a graduation project: Spring Boot
+backend, a FastAPI micro-service for AI content moderation, a Solidity smart contract for NFT
+course certificates, and a Next.js frontend, deployed to production.
 
-## Tech stack
+**Live**: [unideas.vercel.app](https://unideas.vercel.app) · Backend API: `https://unideas-backend.onrender.com/api/v1` · [Swagger UI](https://unideas-backend.onrender.com/api/v1/swagger-ui.html)
 
-Java 21 · Spring Boot 4.1 · Spring Security (JWT, Argon2) · Spring Data JPA + Flyway · PostgreSQL 16 · RabbitMQ · Stripe · springdoc-openapi.
+> Render's free tier puts the backend/AI service to sleep after 15 minutes idle — the first
+> request after that takes ~20-40s to wake up. Not a bug, just the trade-off of a $0/month deploy.
 
-## Chạy local
+## What this project demonstrates
 
-1. Cần Docker (cho Postgres + RabbitMQ) và JDK 21.
-2. Khởi động hạ tầng:
-   ```
-   docker compose up -d
-   ```
-3. Chạy app (Flyway tự migrate schema khi start):
-   ```
-   ./mvnw spring-boot:run
-   ```
-4. API base URL: `http://localhost:8080/api/v1`
-   Swagger UI: `http://localhost:8080/api/v1/swagger-ui.html`
+- **REST API design & backend architecture** — a layered Spring Boot backend (controller →
+  service interface/implementation → repository) with a consistent response envelope, a
+  centralized error-code system, and stateless JWT authentication.
+- **Database design** — PostgreSQL schema evolved through 21 versioned Flyway migrations, no
+  `ddl-auto`, FK constraints modeling real cascade/no-action rules across courses, orders,
+  payments, quizzes, exams, and discussions.
+- **Third-party integrations done properly** — Stripe Checkout + webhook-driven order
+  fulfillment (with a documented fix for a real API-version deserialization bug), AWS S3
+  presigned uploads for video/images, a Groq-backed AI service for content moderation and
+  urgency detection, OAuth2 (Google/GitHub) alongside classic JWT auth, and a Solidity contract
+  + relayer wallet for gasless NFT certificate minting on Polygon Amoy.
+- **Testing discipline** — 134 backend unit/integration tests, 8 Python tests for the AI
+  service, 4 Hardhat tests for the smart contract, all enforced by CI on every push/PR. See
+  [`TESTING.md`](TESTING.md) for the full manual regression checklist and a written history of
+  real bugs found and fixed (timezone handling, gas estimation, Stripe SDK version mismatch, an
+  LLM "reasoning model" silently eating its own output token budget).
+- **Realtime features** — WebSocket/STOMP for live instructor alerts, RabbitMQ for async
+  order-paid enrollment, certificate minting, and SLA-escalation email jobs.
+- **Shipping to production, not just localhost** — deployed across Vercel, Render, Neon, and
+  CloudAMQP for $0/month, with CI running the full test suite against real Postgres + RabbitMQ
+  before every merge.
 
-Không cần set biến môi trường nào để chạy local — `application.properties` đã có default khớp với `docker-compose.yml`. Khi deploy thật, **bắt buộc** override tối thiểu: `APP_JWT_SECRET`, `DB_*`, `RABBITMQ_*` qua biến môi trường / AWS Secrets Manager — không commit secret thật vào repo.
+## Features
 
-## Test
+- **Courses**: catalog with search/category/price filters, instructor authoring (videos,
+  thumbnails via S3 presigned upload, free/paid pricing), publish workflow, ownership checks.
+- **Learning**: per-video progress tracking with anti-skip protection (forward-seeking is
+  blocked in strict-progress courses until a video is watched through once), end-of-lecture
+  quizzes, and midterm/final exams with a locked question order, a countdown timer, auto-submit
+  on timeout, and tab-switch/fullscreen-exit proctoring signals.
+- **Commerce**: cart, Stripe Checkout, webhook-driven order fulfillment, automatic enrollment on
+  payment success via RabbitMQ.
+- **Certificates**: on course completion, an NFT certificate is minted on Polygon Amoy through a
+  relayer wallet (no gas cost to the student) and is publicly verifiable by wallet address, with
+  a generated QR code — no login required to verify.
+- **Discussion**: per-course Q&A with image attachments, threaded replies, reactions, and
+  AI-based moderation (approve/reject) plus urgency detection that raises a realtime alert to the
+  owning instructor and escalates by email if left unacknowledged past an SLA.
+- **Accounts**: JWT + OAuth2 (Google/GitHub) login, email verification (re-triggered on email
+  change), self-service profile editing, wallet linking/login via MetaMask signature, admin
+  user/category/order management.
+
+## Architecture
 
 ```
-./mvnw test
+├── src/              Spring Boot backend (Java 21)
+├── ai-service/        FastAPI micro-service — content moderation & urgency detection (Groq LLM)
+├── contracts/         Solidity NFT certificate contract + Hardhat tests (Polygon Amoy)
+└── frontend/           Next.js App Router frontend (TypeScript)
 ```
 
-CI (`.github/workflows/ci.yml`) tự dựng Postgres + RabbitMQ làm service container và chạy lại y hệt lệnh trên cho mọi push/PR vào `main`.
+| Layer | Stack |
+|---|---|
+| Backend | Java 21 · Spring Boot 4.1 · Spring Security (stateless JWT, Argon2) · Spring Data JPA + Flyway · PostgreSQL 16 · RabbitMQ · Spring WebSocket/STOMP · Stripe · AWS S3 (SDK v2) · web3j · springdoc-openapi |
+| AI service | Python · FastAPI · Groq API (`openai/gpt-oss-20b`) |
+| Smart contract | Solidity · Hardhat · deployed on Polygon Amoy testnet |
+| Frontend | Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · Radix UI primitives · axios · recharts |
+| Infra (production) | Vercel (frontend) · Render (backend + AI service) · Neon (Postgres) · CloudAMQP (RabbitMQ) · AWS S3 |
 
-## Cấu trúc package
+## Getting started locally
 
-Tổ chức theo domain, không theo layer thuần — chi tiết quy ước xem mục "Quy ước code" trong tài liệu đặc tả:
+Requires Docker, JDK 21, Node 20+, and Python 3.11+.
+
+```bash
+# 1. Infrastructure
+docker compose up -d                 # Postgres + RabbitMQ
+
+# 2. Backend (Flyway migrates the schema automatically on startup)
+./mvnw spring-boot:run
+
+# 3. Frontend
+cd frontend && npm install && npm run dev
+
+# 4. AI service (only needed for discussion moderation / urgency detection)
+cd ai-service
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+uvicorn app.main:app --reload --port 8000
+```
+
+- Backend: `http://localhost:8080/api/v1` · Swagger UI: `http://localhost:8080/api/v1/swagger-ui.html`
+- Frontend: `http://localhost:3000`
+
+No environment variables are required to run the app locally — every integration (S3, Stripe,
+Web3, the AI service's Groq key) has a safe default that fails in a controlled, clearly-logged
+way rather than crashing the app when unset. See [`TESTING.md`](TESTING.md#03-environment-variables-needed-per-feature-group)
+for exactly which variable unlocks which feature, and how to configure them for full local
+testing. Never commit a real secret — production secrets are injected as environment variables
+on Render/Vercel.
+
+## Package structure (backend)
 
 ```
-config/          Security, JWT, OpenAPI
-controller/      REST controller — chỉ gọi service interface
-dto/request/     Request DTO (record + validation annotation)
-dto/response/    Response DTO (record)
+config/          Security, JWT, OpenAPI, WebSocket, RabbitMQ, S3, Web3
+controller/      REST controllers — call service interfaces only, no business logic
+dto/request/     Request DTOs — records + validation annotations
+dto/response/    Response DTOs — records
 entities/<domain>/
 enums/
 exception/       ErrorCode, AppException, GlobalExceptionHandler
-mappers/         Entity <-> DTO, @Component riêng
+mappers/         Entity <-> DTO, hand-written (no MapStruct)
+mq/<domain>/     RabbitMQ producers/listeners per domain (order, certificate, cheer, urgency)
 repositories/<domain>/
-service/interfaces/       Controller phụ thuộc interface, không phụ thuộc Impl
+service/interfaces/       what controllers/other classes depend on
 service/implementation/
 ```
 
-## Migration
+Full coding conventions (response format, error-code ranges, Lombok/security conventions,
+frontend conventions) are documented in [`CLAUDE.md`](CLAUDE.md).
 
-Flyway, versioned tại `src/main/resources/db/migration/`. Không dùng `ddl-auto=update` — mọi thay đổi schema phải đi qua file `V{n}__description.sql` mới.
+## Database
 
-| Version | Nội dung |
-|---|---|
-| V1 | `users`, `refresh_tokens` |
-| V2 | `categories`, `courses`, `course_videos`, `enrollments`, `video_progress` |
-| V3 | `carts`, `cart_items`, `orders`, `order_items`, `payments` (+ FK `enrollments.order_item_id`) |
+PostgreSQL schema, versioned entirely through Flyway (`src/main/resources/db/migration/`, V1-V21,
+never `ddl-auto`) — covering auth, course catalog, cart/order/payment, video progress integrity,
+lecture quizzes, course exams with question-bank snapshots, wallet linking, NFT certificates,
+discussion + urgency escalation, notifications, OAuth2, course ratings, and user suspension.
 
-## Tiến độ
+## Testing
 
-**Tuần 1 xong** (Ngày 1-8): auth JWT/RBAC, course catalog (CRUD/publish/search), upload video qua S3 presigned URL, ghi danh khoá free, giỏ hàng, checkout Stripe (Checkout Session + webhook), RabbitMQ `OrderPaidListener` tự ghi danh khi thanh toán thành công. Còn lại: Tuần 2 (Web3/NFT), Tuần 3 (thảo luận + AI + urgency), Tuần 4 (test/CI-CD/buffer). Xem tài liệu đặc tả để biết toàn bộ entity/API/roadmap còn lại.
+```bash
+./mvnw test                                              # backend: 134 tests
+cd ai-service && pytest tests/ -v                        # AI service: 8 tests
+cd contracts && npx hardhat test                          # smart contract: 4 tests
+cd frontend && npx tsc --noEmit && npx next build         # frontend type-check + build
+```
 
-Endpoint mới cần biến môi trường ngoài để hoạt động thật (app vẫn start bình thường không có chúng, chỉ endpoint liên quan sẽ lỗi lúc gọi):
-- S3: `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` (2 biến sau là chuẩn AWS SDK, không khai trong `application.properties`)
-- Stripe: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_SUCCESS_URL`, `STRIPE_CANCEL_URL`
-
-Biết trước (chưa làm, không phải bug): `OrderFailedListener` mới log, chưa gửi email thật (chờ dựng template email — stretch); giỏ hàng/đơn hàng giả định 1 loại tiền tệ (USD) cho MVP.
+CI (`.github/workflows/ci.yml`) runs all of the above against real Postgres + RabbitMQ
+containers on every push/PR to `main`. See [`TESTING.md`](TESTING.md) for the full manual
+regression checklist used to verify every feature end to end through the UI, plus a written
+history of real bugs found and how they were fixed.
