@@ -242,7 +242,7 @@ public class CertificateServiceImpl implements CertificateService {
             if (relayerPrivateKey == null || relayerPrivateKey.isBlank()
                     || contractAddress == null || contractAddress.isBlank()) {
                 throw new IllegalStateException(
-                        "WEB3_RELAYER_PRIVATE_KEY / WEB3_CONTRACT_ADDRESS chua duoc cau hinh o backend");
+                        "WEB3_RELAYER_PRIVATE_KEY / WEB3_CONTRACT_ADDRESS is not configured on the backend");
             }
 
             UserEntity user = certificate.getUser();
@@ -307,7 +307,7 @@ public class CertificateServiceImpl implements CertificateService {
             certificateRepository.save(certificate);
 
         } catch (Exception e) {
-            log.error("Mint chung chi that bai (certificate={}): {}", certificate.getUuid(), e.getMessage(), e);
+            log.error("Certificate mint failed (certificate={}): {}", certificate.getUuid(), e.getMessage(), e);
             certificate.setStatus(CertificateStatus.FAILED);
             certificateRepository.save(certificate);
         }
@@ -319,7 +319,7 @@ public class CertificateServiceImpl implements CertificateService {
                 .filter(l -> !l.getTopics().isEmpty() && l.getTopics().get(0).equals(transferSignature))
                 .findFirst()
                 .map(l -> Numeric.toBigInt(l.getTopics().get(3)))
-                .orElseThrow(() -> new IllegalStateException("Khong tim thay Transfer event trong receipt mint"));
+                .orElseThrow(() -> new IllegalStateException("Transfer event not found in the mint receipt"));
     }
 
     private String buildMetadataJson(UserEntity user, CourseEntity course) {

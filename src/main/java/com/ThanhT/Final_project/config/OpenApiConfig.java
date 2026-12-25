@@ -18,7 +18,7 @@ public class OpenApiConfig {
         return new OpenAPI()
                 .info(new Info()
                         .title("Unideas API")
-                        .description("Nen tang khoa hoc truc tuyen - do an tot nghiep")
+                        .description("Online course platform - graduation project")
                         .version("v1"))
                 .addSecurityItem(new SecurityRequirement().addList(BEARER_SCHEME))
                 .components(new Components()

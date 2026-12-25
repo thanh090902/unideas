@@ -68,7 +68,7 @@ class CourseServiceImplTest {
     @Test
     void create_savesDraftCourseAsFree_whenPriceIsZero() {
         UserEntity instructor = instructor(1L);
-        CourseCreateRequest request = new CourseCreateRequest("Java Co Ban", "desc", null, null, BigDecimal.ZERO, "USD", null);
+        CourseCreateRequest request = new CourseCreateRequest("Basic Java", "desc", null, null, BigDecimal.ZERO, "USD", null);
 
         when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
         when(courseRepository.existsBySlug(any())).thenReturn(false);
@@ -82,7 +82,7 @@ class CourseServiceImplTest {
 
         assertThat(response.status()).isEqualTo(CourseStatus.DRAFT);
         assertThat(response.isFree()).isTrue();
-        assertThat(response.slug()).isEqualTo("java-co-ban");
+        assertThat(response.slug()).isEqualTo("basic-java");
 
         verify(courseRepository).save(argThat(c ->
                 c.getStatus() == CourseStatus.DRAFT && c.getInstructor() == instructor));
@@ -110,11 +110,11 @@ class CourseServiceImplTest {
     @Test
     void create_appendsSuffix_whenSlugAlreadyExists() {
         UserEntity instructor = instructor(1L);
-        CourseCreateRequest request = new CourseCreateRequest("Java Co Ban", null, null, null, BigDecimal.ZERO, "USD", null);
+        CourseCreateRequest request = new CourseCreateRequest("Basic Java", null, null, null, BigDecimal.ZERO, "USD", null);
 
         when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
-        when(courseRepository.existsBySlug("java-co-ban")).thenReturn(true);
-        when(courseRepository.existsBySlug("java-co-ban-2")).thenReturn(false);
+        when(courseRepository.existsBySlug("basic-java")).thenReturn(true);
+        when(courseRepository.existsBySlug("basic-java-2")).thenReturn(false);
         when(courseRepository.save(any(CourseEntity.class))).thenAnswer(inv -> inv.getArgument(0));
         when(courseMapper.toSummary(any(), any())).thenAnswer(inv -> {
             CourseEntity c = inv.getArgument(0);
@@ -123,7 +123,7 @@ class CourseServiceImplTest {
 
         CourseSummaryResponse response = courseService.create(request);
 
-        assertThat(response.slug()).isEqualTo("java-co-ban-2");
+        assertThat(response.slug()).isEqualTo("basic-java-2");
     }
 
     @Test

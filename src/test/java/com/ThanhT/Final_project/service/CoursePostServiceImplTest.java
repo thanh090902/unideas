@@ -102,7 +102,7 @@ class CoursePostServiceImplTest {
         course.setId(10L);
         course.setUuid(courseUuid);
         course.setInstructor(instructor);
-        course.setTitle("Java co ban");
+        course.setTitle("Basic Java");
     }
 
     private void setSlaMinutes(CoursePostServiceImpl target, int value) {
@@ -119,12 +119,12 @@ class CoursePostServiceImplTest {
     void create_savesApprovedPost_whenAiApprovesAndNotUrgent() {
         when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
         when(currentUserProvider.getCurrentUser()).thenReturn(student);
-        when(aiModerationService.moderate("noi dung binh thuong"))
+        when(aiModerationService.moderate("ordinary content"))
                 .thenReturn(new AiModerationService.ModerationResult(true));
-        when(aiModerationService.detectUrgency("noi dung binh thuong"))
+        when(aiModerationService.detectUrgency("ordinary content"))
                 .thenReturn(new AiModerationService.UrgencyResult(false, null));
 
-        PostResponse response = coursePostService.create(courseUuid, new PostCreateRequest("noi dung binh thuong", null));
+        PostResponse response = coursePostService.create(courseUuid, new PostCreateRequest("ordinary content", null));
 
         assertThat(response.status()).isEqualTo(PostStatus.APPROVED);
         assertThat(response.isUrgent()).isFalse();
@@ -153,12 +153,12 @@ class CoursePostServiceImplTest {
     void create_createsEscalationAndPublishesEvent_whenAiDetectsUrgent() {
         when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
         when(currentUserProvider.getCurrentUser()).thenReturn(student);
-        when(aiModerationService.moderate("can giup khan cap"))
+        when(aiModerationService.moderate("need urgent help"))
                 .thenReturn(new AiModerationService.ModerationResult(true));
-        when(aiModerationService.detectUrgency("can giup khan cap"))
-                .thenReturn(new AiModerationService.UrgencyResult(true, "khan cap"));
+        when(aiModerationService.detectUrgency("need urgent help"))
+                .thenReturn(new AiModerationService.UrgencyResult(true, "urgent"));
 
-        PostResponse response = coursePostService.create(courseUuid, new PostCreateRequest("can giup khan cap", null));
+        PostResponse response = coursePostService.create(courseUuid, new PostCreateRequest("need urgent help", null));
 
         assertThat(response.isUrgent()).isTrue();
         verify(urgencyEscalationRepository).save(argThat(escalation ->
@@ -180,12 +180,12 @@ class CoursePostServiceImplTest {
     void create_marksInstructorAuthor_whenCurrentUserIsCourseInstructor() {
         when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
         when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
-        when(aiModerationService.moderate("bai cua giang vien"))
+        when(aiModerationService.moderate("instructor's post"))
                 .thenReturn(new AiModerationService.ModerationResult(true));
-        when(aiModerationService.detectUrgency("bai cua giang vien"))
+        when(aiModerationService.detectUrgency("instructor's post"))
                 .thenReturn(new AiModerationService.UrgencyResult(false, null));
 
-        PostResponse response = coursePostService.create(courseUuid, new PostCreateRequest("bai cua giang vien", null));
+        PostResponse response = coursePostService.create(courseUuid, new PostCreateRequest("instructor's post", null));
 
         assertThat(response.isInstructorAuthor()).isTrue();
         assertThat(response.isAdminAuthor()).isFalse();
@@ -201,12 +201,12 @@ class CoursePostServiceImplTest {
 
         when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
         when(currentUserProvider.getCurrentUser()).thenReturn(admin);
-        when(aiModerationService.moderate("bai cua admin"))
+        when(aiModerationService.moderate("admin's post"))
                 .thenReturn(new AiModerationService.ModerationResult(true));
-        when(aiModerationService.detectUrgency("bai cua admin"))
+        when(aiModerationService.detectUrgency("admin's post"))
                 .thenReturn(new AiModerationService.UrgencyResult(false, null));
 
-        PostResponse response = coursePostService.create(courseUuid, new PostCreateRequest("bai cua admin", null));
+        PostResponse response = coursePostService.create(courseUuid, new PostCreateRequest("admin's post", null));
 
         assertThat(response.isAdminAuthor()).isTrue();
         assertThat(response.isInstructorAuthor()).isFalse();
@@ -216,12 +216,12 @@ class CoursePostServiceImplTest {
     void create_noBadges_whenCurrentUserIsPlainStudent() {
         when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
         when(currentUserProvider.getCurrentUser()).thenReturn(student);
-        when(aiModerationService.moderate("bai cua sinh vien"))
+        when(aiModerationService.moderate("student's post"))
                 .thenReturn(new AiModerationService.ModerationResult(true));
-        when(aiModerationService.detectUrgency("bai cua sinh vien"))
+        when(aiModerationService.detectUrgency("student's post"))
                 .thenReturn(new AiModerationService.UrgencyResult(false, null));
 
-        PostResponse response = coursePostService.create(courseUuid, new PostCreateRequest("bai cua sinh vien", null));
+        PostResponse response = coursePostService.create(courseUuid, new PostCreateRequest("student's post", null));
 
         assertThat(response.isInstructorAuthor()).isFalse();
         assertThat(response.isAdminAuthor()).isFalse();
@@ -349,12 +349,12 @@ class CoursePostServiceImplTest {
     void create_imageUrlIsNull_whenNoImageKeyProvided() {
         when(courseRepository.findByUuid(courseUuid)).thenReturn(Optional.of(course));
         when(currentUserProvider.getCurrentUser()).thenReturn(student);
-        when(aiModerationService.moderate("khong anh"))
+        when(aiModerationService.moderate("no image"))
                 .thenReturn(new AiModerationService.ModerationResult(true));
-        when(aiModerationService.detectUrgency("khong anh"))
+        when(aiModerationService.detectUrgency("no image"))
                 .thenReturn(new AiModerationService.UrgencyResult(false, null));
 
-        PostResponse response = coursePostService.create(courseUuid, new PostCreateRequest("khong anh", null));
+        PostResponse response = coursePostService.create(courseUuid, new PostCreateRequest("no image", null));
 
         assertThat(response.imageUrl()).isNull();
         verifyNoInteractions(s3Presigner);
@@ -395,7 +395,7 @@ class CoursePostServiceImplTest {
         post.setUuid(UUID.randomUUID());
         post.setCourse(course);
         post.setAuthor(student);
-        post.setContent("noi dung");
+        post.setContent("content");
         post.setStatus(PostStatus.APPROVED);
         post.setIsUrgent(false);
         return post;

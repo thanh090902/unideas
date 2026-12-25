@@ -77,7 +77,7 @@ class NotificationServiceImplTest {
         course = new CourseEntity();
         course.setId(10L);
         course.setUuid(UUID.randomUUID());
-        course.setTitle("Java co ban");
+        course.setTitle("Basic Java");
         course.setInstructor(instructor);
 
         post = new CoursePostEntity();
@@ -85,7 +85,7 @@ class NotificationServiceImplTest {
         post.setUuid(UUID.randomUUID());
         post.setCourse(course);
         post.setAuthor(postAuthor);
-        post.setContent("noi dung bai");
+        post.setContent("post content");
         post.setIsUrgent(false);
     }
 
@@ -146,7 +146,7 @@ class NotificationServiceImplTest {
         newComment.setUuid(UUID.randomUUID());
         newComment.setPost(post);
         newComment.setAuthor(priorCommenter);
-        newComment.setContent("binh luan moi");
+        newComment.setContent("new comment");
 
         when(postCommentRepository.findDistinctAuthorIdsByPost_Id(100L))
                 .thenReturn(List.of(priorCommenter.getId(), postAuthor.getId()));
@@ -174,7 +174,7 @@ class NotificationServiceImplTest {
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).uuid()).isEqualTo(n.getUuid());
-        assertThat(result.get(0).courseTitle()).isEqualTo("Java co ban");
+        assertThat(result.get(0).courseTitle()).isEqualTo("Basic Java");
     }
 
     @Test

@@ -78,7 +78,7 @@ public class EmailTemplateBuilder {
             // Rethrown as a RuntimeException so callers (AuthenticationServiceImpl/CheerEmailListener/
             // UrgencyServiceImpl) can still catch (Exception e) as before, without breaking the
             // registration/cheer/SLA flow.
-            throw new IllegalStateException("Gui email qua Resend loi: " + e.getMessage(), e);
+            throw new IllegalStateException("Failed to send email via Resend: " + e.getMessage(), e);
         }
     }
 

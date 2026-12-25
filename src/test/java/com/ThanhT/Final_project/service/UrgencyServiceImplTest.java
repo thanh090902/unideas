@@ -78,14 +78,14 @@ class UrgencyServiceImplTest {
         course.setId(10L);
         course.setUuid(UUID.randomUUID());
         course.setInstructor(instructor);
-        course.setTitle("Java co ban");
+        course.setTitle("Basic Java");
 
         post = new CoursePostEntity();
         post.setId(100L);
         post.setUuid(UUID.randomUUID());
         post.setCourse(course);
         post.setAuthor(instructor);
-        post.setContent("bai viet khan cap");
+        post.setContent("urgent post");
     }
 
     private void setMailFrom(UrgencyServiceImpl target, String value) {
@@ -235,7 +235,7 @@ class UrgencyServiceImplTest {
         escalation.setSlaMinutes(120);
         when(urgencyEscalationRepository.findByAcknowledgedAtIsNullAndEscalatedEmailSentAtIsNull())
                 .thenReturn(List.of(escalation));
-        doThrow(new RuntimeException("SMTP chua cau hinh")).when(emailTemplateBuilder)
+        doThrow(new RuntimeException("SMTP not configured")).when(emailTemplateBuilder)
                 .send(any(), any(), any(), any(), any(), any(), any());
 
         urgencyService.escalateOverdueAlerts();

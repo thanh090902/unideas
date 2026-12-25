@@ -98,9 +98,9 @@ class PostCommentServiceImplTest {
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
         when(currentUserProvider.getCurrentUser()).thenReturn(author);
 
-        CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("noi dung binh luan", null, null));
+        CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("comment content", null, null));
 
-        assertThat(response.content()).isEqualTo("noi dung binh luan");
+        assertThat(response.content()).isEqualTo("comment content");
         assertThat(response.authorName()).isEqualTo("Student A");
         verify(postCommentRepository).save(any(PostCommentEntity.class));
         verify(messagingTemplate).convertAndSend(eq("/topic/course.%s.discussion".formatted(course.getUuid())), any(Object.class));
@@ -149,7 +149,7 @@ class PostCommentServiceImplTest {
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
         when(currentUserProvider.getCurrentUser()).thenReturn(instructor);
 
-        CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("tra loi cua giang vien", null, null));
+        CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("instructor's reply", null, null));
 
         assertThat(response.isInstructorAuthor()).isTrue();
         assertThat(response.isAdminAuthor()).isFalse();
@@ -166,7 +166,7 @@ class PostCommentServiceImplTest {
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
         when(currentUserProvider.getCurrentUser()).thenReturn(admin);
 
-        CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("binh luan cua admin", null, null));
+        CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("admin's comment", null, null));
 
         assertThat(response.isAdminAuthor()).isTrue();
         assertThat(response.isInstructorAuthor()).isFalse();
@@ -177,7 +177,7 @@ class PostCommentServiceImplTest {
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
         when(currentUserProvider.getCurrentUser()).thenReturn(author);
 
-        CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("binh luan cua sinh vien", null, null));
+        CommentResponse response = postCommentService.create(postUuid, new CommentCreateRequest("student's comment", null, null));
 
         assertThat(response.isInstructorAuthor()).isFalse();
         assertThat(response.isAdminAuthor()).isFalse();
@@ -221,7 +221,7 @@ class PostCommentServiceImplTest {
         UUID parentUuid = UUID.randomUUID();
         CoursePostEntity otherPost = new CoursePostEntity();
         otherPost.setId(999L);
-        PostCommentEntity parentOnOtherPost = comment("comment o bai khac");
+        PostCommentEntity parentOnOtherPost = comment("comment on a different post");
         parentOnOtherPost.setUuid(parentUuid);
         parentOnOtherPost.setPost(otherPost);
 
@@ -240,9 +240,9 @@ class PostCommentServiceImplTest {
     void create_throwsReplyToReplyNotAllowed_whenParentAlreadyHasParent() {
         UUID topLevelUuid = UUID.randomUUID();
         UUID replyUuid = UUID.randomUUID();
-        PostCommentEntity topLevel = comment("comment goc");
+        PostCommentEntity topLevel = comment("root comment");
         topLevel.setUuid(topLevelUuid);
-        PostCommentEntity existingReply = comment("reply da co");
+        PostCommentEntity existingReply = comment("existing reply");
         existingReply.setUuid(replyUuid);
         existingReply.setParentComment(topLevel);
 
@@ -251,7 +251,7 @@ class PostCommentServiceImplTest {
         when(postCommentRepository.findByUuid(replyUuid)).thenReturn(Optional.of(existingReply));
 
         assertThatThrownBy(() -> postCommentService.create(postUuid,
-                new CommentCreateRequest("reply vao reply", replyUuid, null)))
+                new CommentCreateRequest("reply to a reply", replyUuid, null)))
                 .isInstanceOf(AppException.class)
                 .extracting(e -> ((AppException) e).getErrorCode())
                 .isEqualTo(ErrorCode.REPLY_TO_REPLY_NOT_ALLOWED);
@@ -262,7 +262,7 @@ class PostCommentServiceImplTest {
     @Test
     void list_staysFlatAndAscending_regardlessOfReplies() {
         when(coursePostRepository.findByUuid(postUuid)).thenReturn(Optional.of(post));
-        PostCommentEntity topLevel = comment("comment goc");
+        PostCommentEntity topLevel = comment("root comment");
         PostCommentEntity reply = comment("reply");
         reply.setParentComment(topLevel);
         when(postCommentRepository.findByPost_IdOrderByCreatedAtAsc(50L)).thenReturn(List.of(topLevel, reply));
@@ -287,7 +287,7 @@ class PostCommentServiceImplTest {
                 .thenReturn(presignedGet);
 
         CommentResponse response = postCommentService.create(postUuid,
-                new CommentCreateRequest("binh luan co anh", null, "discussion/some-uuid/image-key"));
+                new CommentCreateRequest("comment with image", null, "discussion/some-uuid/image-key"));
 
         assertThat(response.imageUrl()).isEqualTo("https://example.com/comment-image");
     }
@@ -298,7 +298,7 @@ class PostCommentServiceImplTest {
         when(currentUserProvider.getCurrentUser()).thenReturn(author);
 
         CommentResponse response = postCommentService.create(postUuid,
-                new CommentCreateRequest("binh luan khong anh", null, null));
+                new CommentCreateRequest("comment without image", null, null));
 
         assertThat(response.imageUrl()).isNull();
         verifyNoInteractions(s3Presigner);
