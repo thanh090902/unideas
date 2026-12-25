@@ -4,8 +4,11 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
-# Du an CRM1640 cu - chi de tham khao style code, khong thuoc repo Unideas
+# Old CRM1640 project - kept only as a code-style reference, not part of the Unideas repo
 /Sample/
+
+# Local-only ops scripts / raw DB dumps - never meant for the public repo
+/docs/
 
 ### STS ###
 .apt_generated
@@ -35,8 +38,11 @@ build/
 ### VS Code ###
 .vscode/
 
-# Secret cuc bo (AWS, Stripe, Web3 relayer key...) khi chay backend local - KHONG BAO GIO commit.
+# Local secrets (AWS, Stripe, Web3 relayer key...) for running the backend locally - NEVER commit.
 .env.local
 
-# Bien moi truong deploy that (Neon/CloudAMQP/Render/Vercel) - xem Deploy Runbook artifact.
+# Real deploy environment variables (Neon/CloudAMQP/Render/Vercel) - see the Deploy Runbook.
 .env.production
+
+# macOS Finder metadata
+.DS_Store
