@@ -35,7 +35,7 @@ course certificates, and a Next.js frontend, deployed to production.
   presigned uploads for video/images, a Groq-backed AI service for content moderation and
   urgency detection, OAuth2 (Google/GitHub) alongside classic JWT auth, and a Solidity contract
   + relayer wallet for gasless NFT certificate minting on Polygon Amoy.
-- **Testing discipline** — 134 backend unit/integration tests, 8 Python tests for the AI
+- **Testing discipline** — 239 backend unit/integration tests, 9 Python tests for the AI
   service, 4 Hardhat tests for the smart contract, all enforced by CI on every push/PR. See
   [`TESTING.md`](TESTING.md) for the full manual regression checklist and a written history of
   real bugs found and fixed (timezone handling, gas estimation, Stripe SDK version mismatch, an
@@ -143,8 +143,8 @@ discussion + urgency escalation, notifications, OAuth2, course ratings, and user
 ## Testing
 
 ```bash
-./mvnw test                                              # backend: 134 tests
-cd ai-service && pytest tests/ -v                        # AI service: 8 tests
+./mvnw test                                              # backend: 239 tests
+cd ai-service && pytest tests/ -v                        # AI service: 9 tests
 cd contracts && npx hardhat test                          # smart contract: 4 tests
 cd frontend && npx tsc --noEmit && npx next build         # frontend type-check + build
 ```
