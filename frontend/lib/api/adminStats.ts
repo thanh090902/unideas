@@ -6,8 +6,8 @@ export const adminStatsApi = {
 
   courses: () => unwrap(axiosClient.get<ApiResponse<CourseStatsResponse[]>>("/admin/stats/courses")),
 
-  // Tai PDF ve may nguoi dung - response dang blob (khong phai JSON nhu cac API khac) nen khong
-  // qua unwrap(). Dung link <a> an + click() de trigger download, roi don dep ngay sau do.
+  // Download the PDF to the user's machine - the response is a blob (not JSON like the other APIs), so it
+  // doesn't go through unwrap(). Uses a hidden <a> link + click() to trigger the download, then cleans up right after.
   async downloadReportPdf(): Promise<void> {
     const res = await axiosClient.get<Blob>("/admin/stats/report.pdf", { responseType: "blob" });
     const url = URL.createObjectURL(res.data);

@@ -52,7 +52,7 @@ public class OrderController {
                 .build();
     }
 
-    // ================= DETAIL (chu don hoac admin) =================
+    // ================= DETAIL (order owner or admin) =================
     @GetMapping("/{id}")
     public ApiResponse<OrderDetailResponse> detail(
             @PathVariable UUID id,

@@ -71,8 +71,8 @@ class AdminStatsServiceImplTest {
         quietCourse.setInstructor(instructor);
 
         when(courseRepository.findAll()).thenReturn(List.of(popularCourse, quietCourse));
-        // Chi getOverview()/generateReportPdf() dung cac so tong nay, khong phai getCourseStats() -
-        // danh dau lenient de khoi UnnecessaryStubbingException o cac test chi goi getCourseStats().
+        // Only getOverview()/generateReportPdf() use these aggregate counts, not getCourseStats() -
+        // mark them lenient to avoid UnnecessaryStubbingException in tests that only call getCourseStats().
         lenient().when(courseRepository.count()).thenReturn(2L);
         lenient().when(userRepository.countByRole(UserRole.STUDENT)).thenReturn(40L);
         lenient().when(userRepository.countByRole(UserRole.INSTRUCTOR)).thenReturn(3L);
@@ -122,8 +122,8 @@ class AdminStatsServiceImplTest {
         assertThat(overview.topByMembers()).hasSize(2);
         assertThat(overview.topByMembers().get(0).title()).isEqualTo("Popular Course");
 
-        // quietCourse co 0 rating (< MIN_RATINGS_FOR_RANKING) nen khong duoc xep hang "duoc yeu thich nhat";
-        // popularCourse co 4 rating nen duoc xep hang.
+        // quietCourse has 0 ratings (< MIN_RATINGS_FOR_RANKING), so it must not be ranked as "most loved";
+        // popularCourse has 4 ratings, so it gets ranked.
         assertThat(overview.topRated()).hasSize(1);
         assertThat(overview.topRated().get(0).title()).isEqualTo("Popular Course");
     }

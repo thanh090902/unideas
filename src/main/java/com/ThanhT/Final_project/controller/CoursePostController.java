@@ -18,8 +18,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
-// Khong dung 1 @RequestMapping chung: tao/xem bai viet nam duoi /courses/{uuid}/posts, con
-// moderate nam o /posts/{id}/moderate (giong pattern QuizController/ExamController).
+// Not using a single shared @RequestMapping: creating/viewing posts lives under
+// /courses/{uuid}/posts, while moderation lives at /posts/{id}/moderate (same pattern as
+// QuizController/ExamController).
 @RestController
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -56,7 +57,7 @@ public class CoursePostController {
                 .build();
     }
 
-    // ================= ATTACHMENT: PRESIGN UPLOAD (dung chung cho post + comment) =================
+    // ================= ATTACHMENT: PRESIGN UPLOAD (shared by post + comment) =================
     @PostMapping("/posts/attachments/presign")
     public ApiResponse<AttachmentPresignResponse> presignAttachment(
             @RequestBody @Valid AttachmentPresignRequest request,
@@ -70,7 +71,7 @@ public class CoursePostController {
                 .build();
     }
 
-    // ================= MODERATE (override quyet dinh AI) =================
+    // ================= MODERATE (override the AI's decision) =================
     @PatchMapping("/posts/{id}/moderate")
     @PreAuthorize("hasAnyAuthority('ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     public ApiResponse<PostResponse> moderate(

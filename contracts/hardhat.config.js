@@ -1,8 +1,9 @@
 require("@nomicfoundation/hardhat-toolbox");
 
-// Khong bao gio commit private key/API key that vao day - doc qua bien moi truong, giong quy uoc
-// secret cua backend (xem CLAUDE.md muc 4). Chua co gia tri that thi deploy len Amoy se that bai
-// co kiem soat (bao ro thieu bien), khong anh huong gi den test local (mang "hardhat" mac dinh).
+// Never commit a real private key/API key here - read from environment variables, following the
+// same secret convention as the backend (see CLAUDE.md section 4). Without real values, deploying
+// to Amoy fails in a controlled way (a clear missing-variable error), with no effect on local
+// tests (the default "hardhat" network).
 const AMOY_RPC_URL = process.env.AMOY_RPC_URL || "";
 const RELAYER_PRIVATE_KEY = process.env.RELAYER_PRIVATE_KEY || "";
 

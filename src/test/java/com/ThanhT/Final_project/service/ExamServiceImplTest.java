@@ -191,8 +191,8 @@ class ExamServiceImplTest {
         when(courseExamRepository.findByCourse_IdAndType(1L, ExamType.FINAL)).thenReturn(Optional.of(existing));
         when(courseExamRepository.save(any(CourseExamEntity.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        // Da co 1 luot lam (SUBMITTED) truoc do - vi exam_attempt_questions gio chup han noi dung
-        // rieng (khong con FK toi ngan hang), sua/thay toan bo ngan hang o day KHONG duoc phep chan.
+        // There is already an existing attempt (SUBMITTED) - because exam_attempt_questions now snapshots
+        // its own content (no longer FK'd to the bank), editing/replacing the whole bank here must NOT be blocked.
         ExamCreateRequest request = new ExamCreateRequest(
                 ExamType.FINAL, "Final v2", 30, 70, 2, 1, List.of(question("New Q1?", 1))
         );
@@ -298,7 +298,7 @@ class ExamServiceImplTest {
         when(enrollmentRepository.existsByUserIdAndCourseId(5L, 1L)).thenReturn(true);
         when(examAttemptRepository.existsByExam_IdAndUser_IdAndStatus(50L, 5L, ExamAttemptStatus.IN_PROGRESS)).thenReturn(false);
         when(examAttemptRepository.countByExam_IdAndUser_IdAndStatusIn(eq(50L), eq(5L), any())).thenReturn(0L);
-        // Mo phong @PrePersist (chi thuc su chay qua Hibernate that, khong chay khi save() bi mock).
+        // Simulate @PrePersist (it only actually runs through real Hibernate, not when save() is mocked).
         when(examAttemptRepository.save(any(ExamAttemptEntity.class))).thenAnswer(inv -> {
             ExamAttemptEntity saved = inv.getArgument(0);
             saved.setUuid(UUID.randomUUID());
@@ -317,8 +317,8 @@ class ExamServiceImplTest {
 
     // ================= ANSWER =================
 
-    // options/correctOptionIndex o day da la BAN CHUP theo thu tu HIEN THI cho luot lam nay (dung nhu
-    // ExamServiceImpl.start() luu) - khong con can mo phong FK toi ngan hang hay bang xao tron rieng.
+    // options/correctOptionIndex here are already a SNAPSHOT in DISPLAY order for this attempt (same
+    // as ExamServiceImpl.start() saves them) - no longer need to simulate an FK to the bank or a separate shuffle table.
     private ExamAttemptEntity attemptWithOneQuestion(UserEntity student, CourseExamEntity exam, List<String> options, int correctOptionIndex) {
         ExamAttemptEntity attempt = new ExamAttemptEntity();
         attempt.setId(300L);
@@ -416,7 +416,7 @@ class ExamServiceImplTest {
         student.setId(5L);
         CourseEntity course = course(student);
         CourseExamEntity exam = exam(course, 2, 70);
-        // Ban chup da xao tron: dap an dung "4" nam o vi tri hien thi 2 - chon dung khi selectedOptionIndex=2.
+        // Shuffled snapshot: the correct answer "4" sits at display position 2 - correct when selectedOptionIndex=2.
         ExamAttemptEntity attempt = attemptWithOneQuestion(student, exam, List.of("5", "3", "4"), 2);
         attempt.getQuestions().get(0).setSelectedOptionIndex(2);
 
@@ -441,7 +441,7 @@ class ExamServiceImplTest {
         CourseEntity course = course(student);
         CourseExamEntity exam = exam(course, 2, 70);
         ExamAttemptEntity attempt = attemptWithOneQuestion(student, exam, List.of("3", "4", "5"), 1);
-        attempt.getQuestions().get(0).setSelectedOptionIndex(0); // sai (dung la 1)
+        attempt.getQuestions().get(0).setSelectedOptionIndex(0); // wrong (correct is 1)
 
         when(examAttemptRepository.findByUuid(attempt.getUuid())).thenReturn(Optional.of(attempt));
         when(currentUserProvider.getCurrentUser()).thenReturn(student);

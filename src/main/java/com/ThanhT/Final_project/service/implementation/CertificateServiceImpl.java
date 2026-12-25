@@ -70,8 +70,8 @@ import java.util.UUID;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class CertificateServiceImpl implements CertificateService {
 
-    // Transfer(address indexed from, address indexed to, uint256 indexed tokenId) - ca 3 tham so deu
-    // indexed nen tokenId doc truc tiep tu topics[3], khong nam trong "data" cua log.
+    // Transfer(address indexed from, address indexed to, uint256 indexed tokenId) - all 3 params are
+    // indexed, so tokenId is read directly from topics[3], not from the log's "data".
     private static final Event TRANSFER_EVENT = new Event("Transfer", Arrays.asList(
             new TypeReference<Address>(true) {}, new TypeReference<Address>(true) {}, new TypeReference<Uint256>(true) {}
     ));
@@ -125,9 +125,9 @@ public class CertificateServiceImpl implements CertificateService {
         tryRequestMint(userId, courseId);
     }
 
-    // Dieu kien cap chung chi (Module 08): da xem het video (enrollment.completedAt != null) VA,
-    // NEU khoa hoc co bai FINAL exam, phai co it nhat 1 luot lam pass=true. Khoa hoc khong tao FINAL
-    // exam thi khong bi rang buoc them - giu nguyen thiet ke goc (chi can xem het video).
+    // Certificate issuance condition (Module 08): must have finished watching all videos (enrollment.completedAt != null) AND,
+    // IF the course has a FINAL exam, must have at least one attempt with pass=true. A course with no FINAL
+    // exam has no additional constraint - keep the original design (just finishing the videos is enough).
     private void tryRequestMint(Long userId, Long courseId) {
 
         EnrollmentEntity enrollment = enrollmentRepository.findByUserIdAndCourseId(userId, courseId).orElse(null);
@@ -140,7 +140,7 @@ public class CertificateServiceImpl implements CertificateService {
             if (!passedFinal) return;
         }
 
-        // Idempotent: da co ban ghi certificate cho cap (user, course) nay roi thi khong tao lai.
+        // Idempotent: if a certificate record already exists for this (user, course) pair, don't create it again.
         if (certificateRepository.findByUserIdAndCourseId(userId, courseId).isPresent()) return;
 
         UserEntity user = userRepository.findById(userId).orElse(null);
@@ -156,7 +156,7 @@ public class CertificateServiceImpl implements CertificateService {
         certificateEventProducer.publishMintRequested(userId, courseId);
     }
 
-    // ================= HANDLE MINT REQUEST (goi tu CertificateMintListener) =================
+    // ================= HANDLE MINT REQUEST (called from CertificateMintListener) =================
     @Override
     @Transactional
     public void handleMintRequested(Long userId, Long courseId) {
@@ -171,13 +171,13 @@ public class CertificateServiceImpl implements CertificateService {
         if (wallet == null) {
             certificate.setStatus(CertificateStatus.PENDING_WALLET);
             certificateRepository.save(certificate);
-            return; // WalletAuthServiceImpl.verifyLink se kich hoat lai khi vi duoc lien ket sau nay
+            return; // WalletAuthServiceImpl.verifyLink will trigger this again once the wallet gets linked later
         }
 
         mintOnChain(certificate, wallet.getAddress());
     }
 
-    // ================= RETRY PENDING WALLET (goi tu WalletAuthServiceImpl khi vi vua lien ket) =================
+    // ================= RETRY PENDING WALLET (called from WalletAuthServiceImpl when a wallet just got linked) =================
     @Override
     @Transactional
     public void retryPendingWalletCertificates(Long userId) {
@@ -235,8 +235,8 @@ public class CertificateServiceImpl implements CertificateService {
     }
 
     // ================= MINT ON CHAIN =================
-    // Bat het loi ve FAILED thay vi nem ra ngoai - day la @RabbitListener, nem exception se khien
-    // message bi requeue lien tuc (khong co dead-letter/retry policy rieng), de vong lap CPU vo ich.
+    // Catch all errors into FAILED instead of throwing - this is a @RabbitListener, and throwing an exception
+    // would cause the message to be requeued continuously (there's no separate dead-letter/retry policy here), leading to a wasteful CPU loop.
     private void mintOnChain(CertificateEntity certificate, String walletAddress) {
         try {
             if (relayerPrivateKey == null || relayerPrivateKey.isBlank()
@@ -266,10 +266,10 @@ public class CertificateServiceImpl implements CertificateService {
             Credentials relayer = Credentials.create(relayerPrivateKey);
             RawTransactionManager txManager = new RawTransactionManager(web3j, relayer, chainId);
 
-            // Khong dung gia/han muc gas co dinh (DefaultGasProvider.GAS_LIMIT ~4.3 trieu la muc tran
-            // du phong cho truong hop xau nhat, qua cao cho 1 lenh mint don gian - tung do that te chi
-            // ~136k gas). Hoi truc tiep mang de khop dung thoi diem hien tai, tranh vua tra thieu phi
-            // (moi mang co muc toi thieu rieng, hay doi) vua tra thua qua nhieu (rut can vi relayer).
+            // Don't use a fixed gas price/limit (DefaultGasProvider.GAS_LIMIT ~4.3 million is a worst-case
+            // safety ceiling, way too high for a simple mint call - actually measured at only
+            // ~136k gas). Query the network directly to match the current moment, avoiding both underpaying
+            // (every network has its own minimum, and it changes often) and overpaying by too much (draining the relayer wallet).
             BigInteger networkGasPrice = web3j.ethGasPrice().send().getGasPrice();
             BigInteger gasPrice = networkGasPrice.multiply(BigInteger.TWO);
 

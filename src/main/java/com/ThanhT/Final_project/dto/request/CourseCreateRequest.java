@@ -24,7 +24,7 @@ public record CourseCreateRequest(
         @Size(min = 3, max = 3)
         String currency,
 
-        // null = mac dinh true (nghiem ngat) - xem CourseEntity.strictProgressEnabled.
+        // null = defaults to true (strict) - see CourseEntity.strictProgressEnabled.
         Boolean strictProgressEnabled
 ) {
 }

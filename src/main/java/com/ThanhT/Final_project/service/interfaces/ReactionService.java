@@ -17,8 +17,8 @@ public interface ReactionService {
 
     void unreactToComment(UUID commentUuid);
 
-    // Batch (1 query cho ca danh sach post/comment) de CoursePostServiceImpl.list()/PostCommentServiceImpl.list()
-    // khong bi N+1 khi gan reactionSummary cho tung dong.
+    // Batch (1 query for the entire post/comment list) so CoursePostServiceImpl.list()/PostCommentServiceImpl.list()
+    // doesn't hit N+1 when attaching reactionSummary to each row.
     Map<Long, ReactionSummaryResponse> summarizeForPosts(List<Long> postIds);
 
     Map<Long, ReactionSummaryResponse> summarizeForComments(List<Long> commentIds);

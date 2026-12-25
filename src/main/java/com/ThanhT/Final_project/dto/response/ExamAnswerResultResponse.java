@@ -1,6 +1,6 @@
 package com.ThanhT.Final_project.dto.response;
 
-// finished=true nghia la het cau hoi - client goi POST /exams/attempts/{id}/submit tiep theo.
+// finished=true means there are no more questions - the client should next call POST /exams/attempts/{id}/submit.
 public record ExamAnswerResultResponse(
         boolean finished,
         ExamQuestionViewResponse nextQuestion,

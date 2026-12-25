@@ -120,9 +120,10 @@ public class QuizServiceImpl implements QuizService {
         EnrollmentEntity enrollment = enrollmentRepository.findByUserIdAndCourseId(currentUser.getId(), course.getId())
                 .orElseThrow(() -> new AppException(ErrorCode.NOT_ENROLLED));
 
-        // Hien thi cau hoi thi duoc bat cu luc nao (xem getForViewing), nhung NOP BAI thi bat buoc
-        // da xem xong video nay truoc - neu khong se pha vo dung y "phai xem that" cua ca he thong
-        // (hoc vien co the vao video, khong xem gi, lam quiz ngay de mo khoa video ke tiep).
+        // Viewing the questions is allowed at any time (see getForViewing), but SUBMITTING an attempt requires
+        // this video to have already been watched to completion first - otherwise it would defeat the whole
+        // system's "must actually watch" intent (a student could open the video, watch nothing, and take the
+        // quiz immediately to unlock the next video).
         if (course.getStrictProgressEnabled()) {
             boolean videoCompleted = videoProgressRepository
                     .findByEnrollmentIdAndVideoId(enrollment.getId(), quiz.getVideo().getId())

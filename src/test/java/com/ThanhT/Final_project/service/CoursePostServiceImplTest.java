@@ -83,7 +83,7 @@ class CoursePostServiceImplTest {
                 aiModerationService, urgencyEventProducer, postMapper, currentUserProvider, reactionService,
                 messagingTemplate, notificationService, s3Presigner
         );
-        // sla-minutes doc qua @Value, khong co Spring context trong unit test nen set truc tiep bang reflection
+        // sla-minutes is read via @Value; there's no Spring context in a unit test, so set it directly via reflection
         setSlaMinutes(coursePostService, 120);
 
         instructor = new UserEntity();

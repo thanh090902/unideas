@@ -67,7 +67,7 @@ public class CategoryServiceImpl implements CategoryService {
         return categoryMapper.toResponse(categoryRepository.save(category));
     }
 
-    // ================= DELETE (chan neu con khoa hoc dang dung) =================
+    // ================= DELETE (blocked if any course is still using it) =================
     @Override
     @Transactional
     public void delete(Long id) {

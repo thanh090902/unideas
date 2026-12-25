@@ -33,17 +33,17 @@ public class VideoProgressEntity {
     @Column(name = "watched_seconds", nullable = false)
     private Integer watchedSeconds = 0;
 
-    // true khi watched_seconds >= 90% duration_seconds cua video
+    // true when watched_seconds >= 90% of the video's duration_seconds
     @Column(nullable = false)
     private Boolean completed = false;
 
-    // Moc thoi gian lan bao cao gan nhat - dung de gioi han watched_seconds duoc phep
-    // tang bao nhieu giua 2 lan goi, chan viec tua toi (seek forward) gia mao thanh "da xem".
+    // Timestamp of the most recent report - used to limit how much watched_seconds is allowed to
+    // increase between 2 calls, blocking seeking forward from being faked as "watched".
     @Column(name = "last_reported_at")
     private LocalDateTime lastReportedAt;
 
-    // True khi da xem lien tuc toi cuoi video o lan xem dau tien (khong tua toi). Mot khi true,
-    // frontend mo khoa tua tu do de xem lai - khong bao gio bi dat lai ve false (xem Module 08).
+    // True when the video was watched continuously to the end on the first pass (no seeking forward).
+    // Once true, the frontend unlocks free seeking for rewatching - it is never reset back to false (see Module 08).
     @Column(name = "first_pass_completed", nullable = false)
     private Boolean firstPassCompleted = false;
 }

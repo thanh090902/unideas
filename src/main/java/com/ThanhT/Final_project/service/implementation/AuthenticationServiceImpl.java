@@ -55,7 +55,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
     @NonFinal
     String frontendBaseUrl;
 
-    // Khop voi "refresh 7 ngay rotate" da chot trong tai lieu dac ta - khong can tunable qua env.
+    // Matches the "7-day rotating refresh" decided in the spec doc - no need to make it tunable via env.
     private static final long REFRESH_TOKEN_TTL_DAYS = 7;
     private static final long EMAIL_VERIFICATION_TTL_HOURS = 24;
 
@@ -76,10 +76,10 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         user.setUsername(request.username());
         user.setFullName(request.fullName());
         user.setPasswordHash(passwordEncoder.encode(request.password()));
-        // Dang ky cong khai luon la STUDENT - INSTRUCTOR do Admin tao qua /users
+        // Public self-registration is always STUDENT - INSTRUCTOR accounts are created by Admin via /users
         user.setRole(UserRole.STUDENT);
-        // Khong con gate qua email verification (xem login()) - active giu default true cua entity,
-        // khong gui verification email nua.
+        // No longer gated behind email verification (see login()) - active keeps the entity's default of true,
+        // and we no longer send a verification email here.
 
         UserEntity saved = userRepository.save(user);
 
@@ -183,7 +183,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
         return userMapper.toResponse(user);
     }
 
-    // ================= RESEND VERIFICATION (goi tu UserServiceImpl khi email thay doi) =================
+    // ================= RESEND VERIFICATION (called from UserServiceImpl when the email changes) =================
     @Override
     @Transactional
     public void sendVerificationEmail(UUID userUuid) {
@@ -214,8 +214,8 @@ public class AuthenticationServiceImpl implements AuthenticationService {
                     "Activate your Unideas account",
                     "Confirm your email address", body, "Activate my account", verifyUrl);
         } catch (Exception e) {
-            // Khong de loi SMTP (vd chua cau hinh that o local) lam dung ca luong dang ky - log lai
-            // va tiep tuc, giong tinh than fail-gracefully da dung cho UrgencyServiceImpl/CheerEmailListener.
+            // Don't let an SMTP error (e.g. not really configured locally) stop the whole registration flow - log it
+            // and keep going, following the same fail-gracefully spirit already used for UrgencyServiceImpl/CheerEmailListener.
             log.error("Could not send verification email to user {}: {}", user.getId(), e.getMessage());
         }
     }

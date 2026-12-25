@@ -2,10 +2,10 @@ import { API_BASE_URL } from "@/lib/axiosClient";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-// Dieu huong thang (khong qua axios) - backend se 302 toi trang dang nhap cua provider, roi quay
-// ve chinh backend o /auth/oauth2/{provider}/callback, cuoi cung moi redirect ve frontend kem 1 ma
-// trao doi 1 lan (xem OAuth2Controller/app/auth/callback). Day phai la navigation that cua trinh
-// duyet, khong phai fetch/XHR.
+// A direct navigation (not via axios) - the backend will 302 to the provider's login page, then come
+// back to the backend itself at /auth/oauth2/{provider}/callback, and only then redirect back to the frontend with a
+// one-time exchange code (see OAuth2Controller/app/auth/callback). This must be a real browser
+// navigation, not a fetch/XHR.
 export function OAuthButtons() {
   return (
     <div className="flex flex-col gap-2.5">

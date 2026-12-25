@@ -17,7 +17,7 @@ public interface CoursePostService {
 
     PostResponse moderate(UUID postUuid, PostModerateRequest request);
 
-    // Dung chung cho ca post lan comment (xem PostCommentController) - key sinh truoc khi entity
-    // ton tai, client PUT xong roi moi gui key nay kem content trong request tao post/comment.
+    // Shared by both posts and comments (see PostCommentController) - the key is generated before the entity
+    // exists; the client PUTs the file first, then sends this key along with the content in the post/comment creation request.
     AttachmentPresignResponse presignAttachment(AttachmentPresignRequest request);
 }

@@ -15,9 +15,9 @@ public interface UrgencyEscalationRepository extends JpaRepository<UrgencyEscala
 
     List<UrgencyEscalationEntity> findByInstructor_IdAndAcknowledgedAtIsNullOrderByNotifiedInstructorAtDesc(Long instructorId);
 
-    // Dung cho @Scheduled SLA job: chi loc "chua ai acknowledge, chua tung gui email escalation" o
-    // day - viec so sanh han SLA (notifiedInstructorAt + slaMinutes < now) can lam o tang Java vi
-    // sla_minutes luu rieng tung dong (co the khac gia tri cau hinh hien tai), khong the bieu dien
-    // dung bang 1 cutoff chung trong query.
+    // Used by the @Scheduled SLA job: only filters "not yet acknowledged by anyone, no escalation
+    // email sent yet" here - comparing the SLA deadline (notifiedInstructorAt + slaMinutes < now)
+    // must be done at the Java layer because sla_minutes is stored per-row (it can differ from the
+    // current config value), so it can't be correctly expressed with a single shared cutoff in the query.
     List<UrgencyEscalationEntity> findByAcknowledgedAtIsNullAndEscalatedEmailSentAtIsNull();
 }

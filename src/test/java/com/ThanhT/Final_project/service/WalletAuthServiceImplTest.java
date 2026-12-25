@@ -62,7 +62,7 @@ class WalletAuthServiceImplTest {
         );
     }
 
-    // Ky that bang 1 private key ngau nhien - dung de kiem tra dung logic ecrecover, khong chi mock no di.
+    // Actually signs with a random private key - used to really test the ecrecover logic, instead of just mocking it away.
     private record TestWallet(ECKeyPair keyPair, String address) {
     }
 
@@ -264,7 +264,7 @@ class WalletAuthServiceImplTest {
         walletAuthService.verifyLink(new WalletLinkVerifyRequest(signature));
 
         assertThat(wallet.getVerifiedAt()).isNotNull();
-        assertThat(wallet.getNonce()).isNotEqualTo("abc123"); // da xoay nonce
+        assertThat(wallet.getNonce()).isNotEqualTo("abc123"); // nonce has been rotated
         assertThat(wallet.getNonceExpiresAt()).isNull();
     }
 
@@ -289,7 +289,7 @@ class WalletAuthServiceImplTest {
 
         WalletEntity wallet = new WalletEntity();
         wallet.setAddress(testWallet.address());
-        wallet.setVerifiedAt(null); // chua tung verify lan nao
+        wallet.setVerifiedAt(null); // never verified before
 
         when(walletRepository.findByAddress(testWallet.address())).thenReturn(Optional.of(wallet));
 

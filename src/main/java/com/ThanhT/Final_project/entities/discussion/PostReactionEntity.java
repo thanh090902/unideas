@@ -9,8 +9,8 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-// Moi user chi co 1 reaction tren 1 post (UNIQUE(user_id, post_id) o migration) - doi loai reaction
-// la UPDATE dong nay, khong tao them dong moi (xem ReactionServiceImpl).
+// Each user has only 1 reaction per post (UNIQUE(user_id, post_id) at the migration level) - changing
+// the reaction type is an UPDATE of this row, not creating a new row (see ReactionServiceImpl).
 @Entity
 @Table(
         name = "post_reactions",

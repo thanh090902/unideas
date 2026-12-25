@@ -52,12 +52,12 @@ public class CourseEntity {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    // Gia tri URL tho (go tay) - giu lai de tuong thich nguoc, khong con nhap qua form nua.
+    // Raw (hand-typed) URL value - kept for backward compatibility, no longer entered through the form.
     @Column(name = "thumbnail_url")
     private String thumbnailUrl;
 
-    // Object key trong S3 (dang courses/{uuid}/thumbnail) - khi co gia tri nay, backend presign GET
-    // tu day thay vi dung thumbnailUrl tho (xem CourseServiceImpl.resolveThumbnailUrl).
+    // Object key in S3 (shaped like courses/{uuid}/thumbnail) - when this has a value, the backend
+    // presigns a GET from here instead of using the raw thumbnailUrl (see CourseServiceImpl.resolveThumbnailUrl).
     @Column(name = "thumbnail_key")
     private String thumbnailKey;
 
@@ -79,15 +79,15 @@ public class CourseEntity {
     @Column(nullable = false, length = 3)
     private String currency = "USD";
 
-    // Luu cung thay vi tinh tren fly de trang danh sach query nhanh - dong bo lai moi khi price doi.
+    // Stored alongside rather than computed on the fly, so the listing page queries fast - resynced every time the price changes.
     @Column(name = "is_free", nullable = false)
     private Boolean isFree = true;
 
     @Column(name = "completion_threshold_percent", nullable = false)
     private Integer completionThresholdPercent = 90;
 
-    // Tat de cho phep tua tu do + khong bat buoc xem het truoc khi nop quiz - xem
-    // CourseVideoServiceImpl/QuizServiceImpl. Mac dinh bat (giu nguyen do nghiem ngat).
+    // Turn off to allow free seeking + not requiring a full watch before submitting a quiz - see
+    // CourseVideoServiceImpl/QuizServiceImpl. Defaults to on (kept strict).
     @Column(name = "strict_progress_enabled", nullable = false)
     private Boolean strictProgressEnabled = true;
 

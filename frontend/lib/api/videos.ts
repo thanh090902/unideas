@@ -36,7 +36,7 @@ export const videosApi = {
       )
     ),
 
-  // Upload file thang len S3 qua presigned URL - khong di qua backend, khong can Authorization header.
+  // Upload the file directly to S3 via a presigned URL - doesn't go through the backend, no Authorization header needed.
   uploadToPresignedUrl: async (presignedUrl: string, file: File) => {
     const res = await fetch(presignedUrl, { method: "PUT", body: file });
     if (!res.ok) {

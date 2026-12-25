@@ -24,7 +24,7 @@ public class CourseRatingController {
 
     CourseRatingService courseRatingService;
 
-    // ================= UPSERT (hoc vien da hoan thanh khoa hoc) =================
+    // ================= UPSERT (student who has completed the course) =================
     @PostMapping
     @PreAuthorize("hasAuthority('ROLE_STUDENT')")
     public ApiResponse<RatingResponse> upsert(
@@ -51,7 +51,7 @@ public class CourseRatingController {
                 .build();
     }
 
-    // ================= LIST (public, phan trang) =================
+    // ================= LIST (public, paginated) =================
     @GetMapping
     public ApiResponse<PageResponse<RatingResponse>> list(
             @PathVariable UUID courseUuid,

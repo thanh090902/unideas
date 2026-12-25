@@ -7,8 +7,8 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-// Token kich hoat tai khoan gui qua email luc dang ky bang password (xem
-// AuthenticationServiceImpl.register()/verifyEmail()) - cung hinh dang voi RefreshTokenEntity.
+// Account activation token sent by email when registering with a password (see
+// AuthenticationServiceImpl.register()/verifyEmail()) - shaped the same as RefreshTokenEntity.
 @Entity
 @Table(
         name = "email_verification_tokens",

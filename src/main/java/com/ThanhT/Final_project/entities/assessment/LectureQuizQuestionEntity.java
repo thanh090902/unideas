@@ -34,7 +34,7 @@ public class LectureQuizQuestionEntity {
     @Column(nullable = false, columnDefinition = "jsonb")
     private List<String> options;
 
-    // Khong bao gio dua field nay vao response DTO truoc khi hoc vien nop bai - xem QuizMapper.
+    // Never include this field in the response DTO before the student submits the quiz - see QuizMapper.
     @Column(name = "correct_option_index", nullable = false)
     private Integer correctOptionIndex;
 

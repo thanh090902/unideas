@@ -124,8 +124,8 @@ class AuthenticationServiceImplTest {
 
     @Test
     void login_succeeds_evenWhenUserHasNotActivatedEmail() {
-        // Dang ky khong con gate qua email verification (active khong con duoc login() kiem tra) -
-        // thay test ACCOUNT_NOT_VERIFIED cu bang test xac nhan active=false khong con chan login.
+        // Registration no longer gates on email verification (active is no longer checked by login()) -
+        // replacing the old ACCOUNT_NOT_VERIFIED test with one confirming active=false no longer blocks login.
         LoginRequest request = new LoginRequest("newstudent", "password123");
 
         UserEntity user = new UserEntity();

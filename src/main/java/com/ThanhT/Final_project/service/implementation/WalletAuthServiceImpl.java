@@ -173,7 +173,7 @@ public class WalletAuthServiceImpl implements WalletAuthService {
         }
     }
 
-    // Xoay nonce sau moi lan verify thanh cong - chu ky da dung khong the "phat lai" de verify them lan nua.
+    // Rotate the nonce after every successful verify - a used signature can't be "replayed" to verify again.
     private void rotateNonce(WalletEntity wallet) {
         wallet.setNonce(generateNonce());
         wallet.setNonceExpiresAt(null);
@@ -195,8 +195,8 @@ public class WalletAuthServiceImpl implements WalletAuthService {
                 Nonce: %s""".formatted(address, nonce);
     }
 
-    // Xac thuc chu ky kieu personal_sign (MetaMask) - Sign.signedPrefixedMessageToKey tu ap dung
-    // tien to "\x19Ethereum Signed Message:\n<do dai>" truoc khi ecrecover, dung format MetaMask dung.
+    // Verifies a personal_sign-style signature (MetaMask) - Sign.signedPrefixedMessageToKey automatically applies
+    // the "\x19Ethereum Signed Message:\n<length>" prefix before ecrecover, matching the format MetaMask uses.
     private String recoverAddress(String message, String signatureHex) {
         try {
             byte[] messageBytes = message.getBytes(StandardCharsets.UTF_8);

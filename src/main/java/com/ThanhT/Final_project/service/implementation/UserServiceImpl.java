@@ -49,7 +49,7 @@ public class UserServiceImpl implements UserService {
         return PageResponse.of(result.map(userMapper::toResponse));
     }
 
-    // ================= CREATE (admin tao Instructor/Admin truc tiep) =================
+    // ================= CREATE (admin creates Instructor/Admin directly) =================
     @Override
     @Transactional
     public UserResponse create(UserCreateRequest request) {
@@ -74,7 +74,7 @@ public class UserServiceImpl implements UserService {
         return userMapper.toResponse(userRepository.save(user));
     }
 
-    // ================= UPDATE (admin sua Instructor/Admin) =================
+    // ================= UPDATE (admin edits Instructor/Admin) =================
     @Override
     @Transactional
     public UserResponse update(UUID uuid, UserUpdateRequest request) {
@@ -100,7 +100,7 @@ public class UserServiceImpl implements UserService {
         return userMapper.toResponse(saved);
     }
 
-    // ================= UPDATE OWN PROFILE (student/instructor/admin tu sua chinh ho) =================
+    // ================= UPDATE OWN PROFILE (student/instructor/admin edits their own profile) =================
     @Override
     @Transactional
     public UserResponse updateOwnProfile(UUID currentUuid, ProfileUpdateRequest request) {
@@ -121,7 +121,7 @@ public class UserServiceImpl implements UserService {
         return userMapper.toResponse(saved);
     }
 
-    // ================= SUSPEND / UNSUSPEND (admin khoa-mo tai khoan) =================
+    // ================= SUSPEND / UNSUSPEND (admin locks/unlocks an account) =================
     @Override
     @Transactional
     public UserResponse setSuspended(UUID uuid, boolean suspended) {

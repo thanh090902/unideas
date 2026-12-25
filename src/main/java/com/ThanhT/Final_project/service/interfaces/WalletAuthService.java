@@ -12,12 +12,12 @@ public interface WalletAuthService {
 
     WalletStatusResponse getMyWallet();
 
-    // Nguoi dung DA dang nhap (JWT thuong) muon lien ket vi cua ho voi tai khoan hien tai.
+    // A user who is ALREADY logged in (regular JWT) wants to link their wallet to the current account.
     WalletNonceResponse requestLinkNonce(WalletLinkNonceRequest request);
 
     void verifyLink(WalletLinkVerifyRequest request);
 
-    // Dang nhap thang bang vi (khong can username/password) - chi hoat dong voi vi DA lien ket truoc do.
+    // Direct wallet login (no username/password needed) - only works with a wallet that was already linked before.
     WalletNonceResponse requestWeb3Nonce(Web3NonceRequest request);
 
     AuthResponse verifyWeb3Login(Web3VerifyRequest request);

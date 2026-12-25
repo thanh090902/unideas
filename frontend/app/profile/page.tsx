@@ -13,9 +13,9 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-// EIP-1193 provider injected by MetaMask - khong dung thu vien ngoai (ethers/wagmi) vi chi can
-// eth_requestAccounts + personal_sign, vanilla JS la du (xem CLAUDE.md: khong them dependency
-// moi neu lam duoc bang cai da co).
+// EIP-1193 provider injected by MetaMask - no external library (ethers/wagmi) because only
+// eth_requestAccounts + personal_sign are needed, vanilla JS is enough (see CLAUDE.md: don't add a new
+// dependency if it can be done with what's already there).
 type EthereumProvider = {
   request: (args: { method: string; params?: unknown[] }) => Promise<unknown>;
 };

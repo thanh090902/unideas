@@ -34,7 +34,7 @@ public class ExamQuestionEntity {
     @Column(nullable = false, columnDefinition = "jsonb")
     private List<String> options;
 
-    // Khong bao gio dua field nay vao response DTO trong luc dang lam bai - xem ExamMapper.
+    // Never include this field in the response DTO while the exam is in progress - see ExamMapper.
     @Column(name = "correct_option_index", nullable = false)
     private Integer correctOptionIndex;
 }

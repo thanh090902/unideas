@@ -24,7 +24,7 @@ public class LectureQuizEntity {
         if (createdAt == null) createdAt = LocalDateTime.now();
     }
 
-    // 1 video toi da 1 quiz - khong bat buoc phai co.
+    // At most 1 quiz per video - not required to have one.
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "video_id", nullable = false, unique = true)
     private CourseVideoEntity video;

@@ -17,9 +17,9 @@ public class PostMapper {
         return toResponse(entity, reactionSummary, null, 0L);
     }
 
-    // reactionSummary/imageUrl/commentCount duoc tinh rieng o service (batch query cho ca danh sach,
-    // xem ReactionService/CoursePostServiceImpl) - mapper giu thuan tuy, khong tu inject repository
-    // hay S3Presigner (dung quy uoc mapper hien co).
+    // reactionSummary/imageUrl/commentCount are computed separately at the service level (batch query
+    // for the whole list, see ReactionService/CoursePostServiceImpl) - the mapper stays pure, it does
+    // not inject a repository or S3Presigner itself (following the existing mapper convention).
     public PostResponse toResponse(
             CoursePostEntity entity,
             ReactionSummaryResponse reactionSummary,

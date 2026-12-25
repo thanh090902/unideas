@@ -88,7 +88,7 @@ public class CourseController {
                 .build();
     }
 
-    // ================= ADMIN SEARCH (moi course, bat ke status/chu so huu) =================
+    // ================= ADMIN SEARCH (any course, regardless of status/owner) =================
     @GetMapping("/admin")
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ApiResponse<PageResponse<CourseSummaryResponse>> adminSearch(
@@ -184,7 +184,7 @@ public class CourseController {
                 .build();
     }
 
-    // ================= ARCHIVE (admin, "xoa mem") =================
+    // ================= ARCHIVE (admin, soft delete) =================
     @PatchMapping("/{uuid}/archive")
     @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ApiResponse<CourseSummaryResponse> archive(
@@ -214,7 +214,7 @@ public class CourseController {
                 .build();
     }
 
-    // ================= CHEER (co vu toan bo hoc vien da enroll) =================
+    // ================= CHEER (cheer on all enrolled students) =================
     @PostMapping("/{uuid}/cheer")
     @PreAuthorize("hasAnyAuthority('ROLE_INSTRUCTOR', 'ROLE_ADMIN')")
     public ApiResponse<Void> cheer(@PathVariable UUID uuid, HttpServletRequest http) {

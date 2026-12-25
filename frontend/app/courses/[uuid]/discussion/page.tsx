@@ -13,8 +13,8 @@ import type { CourseDetailResponse } from "@/lib/types";
 
 export default function CourseDiscussionPage({ params }: { params: Promise<{ uuid: string }> }) {
   const { uuid } = usePromise(params);
-  // Bat ky role nao da dang nhap deu tham gia thao luan duoc (xem CoursePostController) - chi
-  // gioi han quyen duyet bai (canModerate) o duoi, khong gioi han o cap trang.
+  // Any logged-in role can join the discussion (see CoursePostController) - only the moderation
+  // permission (canModerate) is restricted below, there's no restriction at the page level.
   const { ready, user } = useRequireRole();
 
   const [course, setCourse] = useState<CourseDetailResponse | null>(null);

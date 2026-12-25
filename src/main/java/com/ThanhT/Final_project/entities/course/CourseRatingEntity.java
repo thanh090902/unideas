@@ -8,8 +8,8 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-// 1 dong duy nhat cho moi cap (course, user) - upsert khi hoc vien rate lai (xem CourseRatingServiceImpl).
-// Day la co so tinh "khoa hoc duoc yeu thich nhat" cho AdminStatsServiceImpl.
+// Exactly one row per (course, user) pair - upserted when a student rates again (see CourseRatingServiceImpl).
+// This is the basis for computing the "most loved course" for AdminStatsServiceImpl.
 @Entity
 @Table(name = "course_ratings")
 @Getter

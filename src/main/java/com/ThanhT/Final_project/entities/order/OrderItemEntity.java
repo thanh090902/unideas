@@ -30,7 +30,7 @@ public class OrderItemEntity {
     @JoinColumn(name = "course_id", nullable = false)
     private CourseEntity course;
 
-    // Chup lai ten khoa hoc luc mua - course co the doi ten sau.
+    // Snapshot of the course title at purchase time - the course may be renamed later.
     @Column(name = "course_title_snapshot", nullable = false, length = 200)
     private String courseTitleSnapshot;
 

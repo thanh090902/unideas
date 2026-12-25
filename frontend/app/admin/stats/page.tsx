@@ -16,8 +16,8 @@ import { EmptyState } from "@/components/EmptyState";
 import { cn } from "@/lib/utils";
 import type { AdminOverviewResponse, CourseStatsResponse } from "@/lib/types";
 
-// Dong bo voi ACCENT trong EmailTemplateBuilder/AdminStatsReportBuilder (backend) - mot hue duy
-// nhat cho bieu do 1-series (khong can bang mau categorical, xem skill dataviz).
+// Kept in sync with ACCENT in EmailTemplateBuilder/AdminStatsReportBuilder (backend) - a single hue
+// is enough for a 1-series chart (no need for a categorical color palette, see the dataviz skill).
 const CHART_COLOR = "#e0984a";
 
 type SortKey = "memberCount" | "postCount" | "avgRating";

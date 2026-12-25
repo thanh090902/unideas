@@ -20,8 +20,9 @@ public class AiModerationServiceImpl implements AiModerationService {
 
     record ModerateApiResponse(String status, double score) {}
 
-    // AI service la Python/Pydantic - JSON tra ve dung ten field snake_case ("is_urgent"), khac quy
-    // uoc camelCase phia Java nen phai anh xa tuong minh, khong the de Jackson tu doan.
+    // The AI service is Python/Pydantic - the JSON it returns uses snake_case field names ("is_urgent"),
+    // which differs from the Java-side camelCase convention, so it must be mapped explicitly rather than
+    // letting Jackson guess.
     record UrgencyApiResponse(@com.fasterxml.jackson.annotation.JsonProperty("is_urgent") boolean isUrgent, String reason, double confidence) {}
 
     RestClient restClient;

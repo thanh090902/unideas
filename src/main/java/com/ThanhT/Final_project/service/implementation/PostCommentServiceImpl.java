@@ -78,8 +78,8 @@ public class PostCommentServiceImpl implements PostCommentService {
                 throw new AppException(ErrorCode.COMMENT_NOT_FOUND);
             }
             if (parent.getParentComment() != null) {
-                // Chi cho reply vao comment top-level - reply-vao-reply bi tu choi ngay o server,
-                // khong chi an di tren UI (dung 1 cap, xem Module 05).
+                // Only allow replying to a top-level comment - reply-to-reply is rejected right at the server,
+                // not just hidden in the UI (one level deep only, see Module 05).
                 throw new AppException(ErrorCode.REPLY_TO_REPLY_NOT_ALLOWED);
             }
             comment.setParentComment(parent);
@@ -93,7 +93,7 @@ public class PostCommentServiceImpl implements PostCommentService {
         );
         notificationService.notifyNewComment(comment);
 
-        // Comment moi tao chac chan chua co reaction nao - khoi can truy van.
+        // A newly created comment definitely has no reactions yet - no need to query.
         return commentMapper.toResponse(comment, EMPTY_REACTIONS, resolveImageUrl(comment.getImageKey()));
     }
 

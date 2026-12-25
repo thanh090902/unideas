@@ -49,8 +49,8 @@ public class OAuth2ServiceImpl implements OAuth2Service {
     PasswordEncoder passwordEncoder;
     JwtService jwtService;
 
-    // Client dung chung cho ca GitHub va Google - khong gan baseUrl co dinh vi 2 provider dung
-    // host khac nhau cho token vs userinfo (giong tinh than RestClient rieng trong AiModerationServiceImpl).
+    // Client shared by both GitHub and Google - no fixed baseUrl is set because the 2 providers use
+    // different hosts for token vs userinfo (same spirit as the separate RestClient in AiModerationServiceImpl).
     RestClient restClient = RestClient.create();
 
     @Value("${app.oauth2.github.client-id}")
@@ -90,7 +90,7 @@ public class OAuth2ServiceImpl implements OAuth2Service {
         };
     }
 
-    // ================= COMPLETE LOGIN (goi sau khi provider redirect ve callback) =================
+    // ================= COMPLETE LOGIN (called after the provider redirects back to the callback) =================
     @Override
     @Transactional
     public String completeLogin(OAuthProvider provider, String code) {
@@ -109,7 +109,7 @@ public class OAuth2ServiceImpl implements OAuth2Service {
         return exchange.getCode().toString();
     }
 
-    // ================= EXCHANGE (doi ma 1 lan lay JWT that) =================
+    // ================= EXCHANGE (exchange the one-time code for the real JWT) =================
     @Override
     @Transactional
     public AuthResponse exchange(String code) {
@@ -149,8 +149,8 @@ public class OAuth2ServiceImpl implements OAuth2Service {
             return existingLink.get().getUser();
         }
 
-        // Email da duoc provider xac thuc - tin tuong de tu dong lien ket vao tai khoan password
-        // da ton tai cung email, thay vi tao tai khoan trung lap.
+        // Email has already been verified by the provider - trust it and automatically link to an existing
+        // password account with the same email, instead of creating a duplicate account.
         UserEntity user = userRepository.findByEmail(info.email()).orElseGet(() -> createNewUser(info));
 
         OAuthAccountEntity link = new OAuthAccountEntity();
@@ -167,11 +167,11 @@ public class OAuth2ServiceImpl implements OAuth2Service {
         user.setEmail(info.email());
         user.setUsername(generateUniqueUsername(info.email()));
         user.setFullName(info.fullName() != null && !info.fullName().isBlank() ? info.fullName() : info.email());
-        // Mat khau ngau nhien khong bao gio dung toi - tai khoan OAuth2 chi dang nhap qua provider,
-        // khong doi schema users.password_hash (van NOT NULL) de tranh anh huong cac luong khac.
+        // Random password that will never actually be used - OAuth2 accounts only log in via the provider;
+        // this avoids changing the users.password_hash schema (still NOT NULL) and affecting other flows.
         user.setPasswordHash(passwordEncoder.encode(UUID.randomUUID().toString()));
         user.setRole(UserRole.STUDENT);
-        // Provider da xac thuc email roi - khong can qua buoc kich hoat email nhu dang ky password.
+        // The provider has already verified the email - no need for the email activation step used by password registration.
         user.setActive(true);
         if (info.avatarUrl() != null && !info.avatarUrl().isBlank()) {
             user.setAvatarUrl(info.avatarUrl());
@@ -225,8 +225,8 @@ public class OAuth2ServiceImpl implements OAuth2Service {
 
             String email = profile.email();
             if (email == null) {
-                // GitHub co the an email chinh tren /user - lay tu /user/emails, chon email
-                // primary + verified (xem GithubEmailResponse).
+                // GitHub may hide the primary email on /user - fetch it from /user/emails, picking the email
+                // that is primary + verified (see GithubEmailResponse).
                 GithubEmailResponse[] emails = restClient.get()
                         .uri("https://api.github.com/user/emails")
                         .header("Authorization", "Bearer " + tokenResponse.accessToken())

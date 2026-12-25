@@ -31,7 +31,7 @@ public class EnrollmentServiceImpl implements EnrollmentService {
     EnrollmentMapper enrollmentMapper;
     CurrentUserProvider currentUserProvider;
 
-    // ================= ENROLL (khoa free) =================
+    // ================= ENROLL (free course) =================
     @Override
     @Transactional
     public EnrollmentResponse enrollFree(UUID courseUuid) {
@@ -44,7 +44,7 @@ public class EnrollmentServiceImpl implements EnrollmentService {
         }
 
         if (!course.getIsFree()) {
-            // Khoa co phi bat buoc di qua /cart -> /orders/checkout (Tuan 1, Ngay 7-8).
+            // Paid courses must go through /cart -> /orders/checkout (Week 1, Day 7-8).
             throw new AppException(ErrorCode.COURSE_NOT_FREE);
         }
 
@@ -62,8 +62,8 @@ public class EnrollmentServiceImpl implements EnrollmentService {
     }
 
     // ================= MY ENROLLMENTS =================
-    // @Transactional bat buoc: open-in-view=false, EnrollmentMapper doc lazy course.title sau khi
-    // repository query da tra ve - khong co transaction se nem LazyInitializationException.
+    // @Transactional is required: open-in-view=false, and EnrollmentMapper reads lazy course.title after
+    // the repository query has already returned - without a transaction this throws a LazyInitializationException.
     @Override
     @Transactional
     public List<EnrollmentResponse> myEnrollments() {

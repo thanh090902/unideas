@@ -20,7 +20,7 @@ public class EnrollmentController {
 
     EnrollmentService enrollmentService;
 
-    // ================= ENROLL (khoa free) =================
+    // ================= ENROLL (free course) =================
     @PostMapping("/courses/{uuid}/enroll")
     @PreAuthorize("hasAuthority('ROLE_STUDENT')")
     public ApiResponse<EnrollmentResponse> enroll(

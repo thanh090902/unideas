@@ -38,7 +38,7 @@ public class EnrollmentEntity {
     @JoinColumn(name = "course_id", nullable = false)
     private CourseEntity course;
 
-    // null nghia la ghi danh khoa free, khong qua Order (xem OrderPaidListener).
+    // null means enrolled in a free course, without going through an Order (see OrderPaidListener).
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "order_item_id")
     private OrderItemEntity orderItem;

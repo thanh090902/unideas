@@ -14,9 +14,9 @@ import { ReactionBar } from "@/components/discussion/ReactionBar";
 import { connectDiscussionEvents } from "@/lib/ws";
 import type { CommentResponse, DiscussionEventMessage, PostResponse, ReactionSummaryResponse } from "@/lib/types";
 
-// Dung chung cho ca post lan comment composer - presign roi PUT thang len S3 (tai su dung
-// videosApi.uploadToPresignedUrl), tra ve key de gui kem content trong request tao post/comment
-// (xem CoursePostController.presignAttachment o backend, entity chua ton tai luc presign).
+// Shared by both the post and comment composer - presign then PUT straight to S3 (reusing
+// videosApi.uploadToPresignedUrl), returning the key to send along with the content in the create post/comment request
+// (see CoursePostController.presignAttachment on the backend; the entity doesn't exist yet at presign time).
 async function uploadAttachment(file: File): Promise<string> {
   const { key, uploadUrl } = await coursePostApi.presignAttachment(file.type);
   await videosApi.uploadToPresignedUrl(uploadUrl, file);
@@ -86,11 +86,11 @@ function ImagePicker({
   );
 }
 
-// Khung thao luan gan vao 1 khoa hoc - dung chung cho hoc vien (chi thay bai APPROVED) va giang
-// vien/admin (thay tat ca + nut duyet lai, xem CoursePostServiceImpl.list()/moderate() o backend).
-// Ket qua kiem duyet AI co ngay khi tao bai (goi dong bo), khong co trang thai "dang cho AI".
-// Realtime qua WebSocket chi la tin hieu "co gi do moi, goi lai REST" (giong UrgencyDashboardPage),
-// khong tu them du lieu tu payload WS - REST luon la nguon su that duy nhat.
+// Discussion panel attached to a course - shared by students (sees only APPROVED posts) and
+// instructors/admins (sees everything + a re-moderate button, see CoursePostServiceImpl.list()/moderate() on the backend).
+// The AI moderation result is available right when a post is created (a synchronous call), there's no "waiting for AI" state.
+// Realtime over WebSocket is only a "something new happened, re-fetch via REST" signal (same as UrgencyDashboardPage),
+// it never merges data from the WS payload itself - REST is always the single source of truth.
 export function DiscussionPanel({ courseUuid, canModerate }: { courseUuid: string; canModerate: boolean }) {
   const [posts, setPosts] = useState<PostResponse[] | null>(null);
   const [newContent, setNewContent] = useState("");
@@ -282,8 +282,8 @@ export function DiscussionPanel({ courseUuid, canModerate }: { courseUuid: strin
   );
 }
 
-// Reply chi sau 1 cap (dung kieu Facebook that: reply-vao-reply se gan vao chung comment goc,
-// khong tao them cap long moi - xem PostCommentServiceImpl.create() o backend, bat buoc o server).
+// Replies only go one level deep (real Facebook-style: replying-to-a-reply attaches to the same root
+// comment, not creating a new nesting level - see PostCommentServiceImpl.create() on the backend, enforced server-side).
 function CommentThread({ postUuid, refreshKey }: { postUuid: string; refreshKey: number }) {
   const [comments, setComments] = useState<CommentResponse[] | null>(null);
   const [newComment, setNewComment] = useState("");
@@ -296,8 +296,8 @@ function CommentThread({ postUuid, refreshKey }: { postUuid: string; refreshKey:
       .list(postUuid)
       .then(setComments)
       .catch((err) => toast.error(apiErrorMessage(err, "Could not load comments")));
-    // refreshKey tang len moi khi co su kien COMMENT_CREATED qua WebSocket cho dung post nay -
-    // chi dung lam trigger goi lai REST, khong tu ghep du lieu tu payload WS (xem DiscussionPanel).
+    // refreshKey increments whenever a COMMENT_CREATED event arrives over WebSocket for this exact post -
+    // it's only used as a trigger to re-fetch via REST, never to merge data from the WS payload itself (see DiscussionPanel).
   }, [postUuid, refreshKey]);
 
   function startReply(topLevelUuid: string, authorName: string) {

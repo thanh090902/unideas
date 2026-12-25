@@ -17,8 +17,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
-// Khong dung 1 @RequestMapping chung: quan ly/xem danh sach bai kiem tra nam duoi
-// /courses/{uuid}/exams, con lam bai/nop bai nam o /exams/... (giong pattern QuizController).
+// Not using a single shared @RequestMapping: managing/listing exams lives under
+// /courses/{uuid}/exams, while taking/submitting an exam lives at /exams/... (same pattern
+// as QuizController).
 @RestController
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -56,7 +57,7 @@ public class ExamController {
                 .build();
     }
 
-    // ================= GET FOR EDIT (instructor, kem dap an dung) =================
+    // ================= GET FOR EDIT (instructor, includes correct answers) =================
     @GetMapping("/exams/{id}")
     @PreAuthorize("hasAuthority('ROLE_INSTRUCTOR')")
     public ApiResponse<ExamDetailResponse> getForEdit(

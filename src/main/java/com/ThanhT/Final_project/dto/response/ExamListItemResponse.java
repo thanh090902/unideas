@@ -1,6 +1,6 @@
 package com.ThanhT.Final_project.dto.response;
 
-// Danh sach bai kiem tra kem tien do CUA CHINH hoc vien dang goi - xem ExamService.listForStudent.
+// List of exams with the progress of the CALLING student themselves - see ExamService.listForStudent.
 public record ExamListItemResponse(
         ExamResponse exam,
         int attemptsUsed,

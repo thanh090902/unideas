@@ -5,9 +5,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
-// Endpoint kiem tra tinh trang tren cac nen tang free-tier (Render...) - service bi coi la "down"
-// va bi khoi dong lai neu endpoint nay khong tra 200. Khong dung ApiResponse<T> chuan cua du an vi
-// day khong phai API nghiep vu, chi la health check ha tang, khong can dang nhap.
+// Health-check endpoint for free-tier platforms (Render...) - the service is considered "down"
+// and gets restarted if this endpoint doesn't return 200. Not using the project's standard
+// ApiResponse<T> here because this isn't a business API, just an infrastructure health check
+// that doesn't require login.
 @RestController
 public class HealthController {
 

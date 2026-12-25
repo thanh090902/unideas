@@ -143,8 +143,8 @@ class CourseVideoServiceImplTest {
         enrollment.setUser(student);
         enrollment.setProgressPercent(0);
 
-        // Da xem 80/100s that su cach day 30s (khong phai lan bao cao dau tien) - bao cao tiep
-        // theo len 95s la hop ly (toi da cho phep ~30*2+10=70s tang them).
+        // Already watched 80/100s, last reported 30s ago for real (not the first-ever report) -
+        // the next report jumping to 95s is plausible (up to ~30*2+10=70s of additional watch time is allowed).
         VideoProgressEntity existingProgress = new VideoProgressEntity();
         existingProgress.setWatchedSeconds(80);
         existingProgress.setCompleted(false);
@@ -163,7 +163,7 @@ class CourseVideoServiceImplTest {
         when(enrollmentMapper.toResponse(enrollment)).thenReturn(
                 new EnrollmentResponse(course.getUuid(), "title", null, 100, null));
 
-        VideoProgressRequest request = new VideoProgressRequest(95); // >= 90% cua 100s
+        VideoProgressRequest request = new VideoProgressRequest(95); // >= 90% of 100s
 
         EnrollmentResponse response = courseVideoService.recordProgress(course.getUuid(), 10L, request);
 
@@ -199,8 +199,8 @@ class CourseVideoServiceImplTest {
         when(enrollmentMapper.toResponse(enrollment)).thenReturn(
                 new EnrollmentResponse(course.getUuid(), "title", null, 0, null));
 
-        // Seek ngay tu dau len gan cuoi video (95/100s) trong lan bao cao DAU TIEN - day chinh la
-        // kich ban bug bao cao: tua 1 doan la nhay thang len 100% ma khong xem thuc su.
+        // Seeking right from the start to near the end of the video (95/100s) on the VERY FIRST report -
+        // this is exactly the reported bug scenario: seeking once jumps straight to 100% without actually watching.
         VideoProgressRequest request = new VideoProgressRequest(95);
 
         courseVideoService.recordProgress(course.getUuid(), 10L, request);
@@ -224,7 +224,7 @@ class CourseVideoServiceImplTest {
         EnrollmentEntity enrollment = new EnrollmentEntity();
         enrollment.setId(100L);
 
-        // Da xem 10s, lan bao cao truoc chi cach day 2s that su - khong the nao da xem them 85s.
+        // Already watched 10s, the previous report was only 2s ago for real - there's no way an additional 85s was watched.
         VideoProgressEntity existingProgress = new VideoProgressEntity();
         existingProgress.setWatchedSeconds(10);
         existingProgress.setCompleted(false);
@@ -242,13 +242,13 @@ class CourseVideoServiceImplTest {
         when(enrollmentMapper.toResponse(enrollment)).thenReturn(
                 new EnrollmentResponse(course.getUuid(), "title", null, 0, null));
 
-        VideoProgressRequest request = new VideoProgressRequest(95); // tua toi gan cuoi
+        VideoProgressRequest request = new VideoProgressRequest(95); // seeking to near the end
 
         courseVideoService.recordProgress(course.getUuid(), 10L, request);
 
-        // Toi da duoc chap nhan: 10 (cu) + 2*2 (he so x2) + min(10,2) (grace gioi han theo elapsed) = 16s
-        // - con xa 90% cua 100s. Nguong assert van la 24 (long hon muc that su) de khong phu thuoc chi tiet
-        // cong thuc, chi can dam bao van bi gioi han hop ly.
+        // Maximum accepted: 10 (old) + 2*2 (x2 multiplier) + min(10,2) (grace capped by elapsed time) = 16s
+        // - still far from 90% of 100s. The assertion threshold is kept at 24 (looser than the actual value) so it
+        // doesn't depend on the exact formula, just needs to confirm it's still capped reasonably.
         assertThat(existingProgress.getWatchedSeconds()).isLessThanOrEqualTo(24);
         assertThat(existingProgress.getCompleted()).isFalse();
         assertThat(enrollment.getCompletedAt()).isNull();
@@ -265,8 +265,8 @@ class CourseVideoServiceImplTest {
         EnrollmentEntity enrollment = new EnrollmentEntity();
         enrollment.setId(100L);
 
-        // Da xem 15s (vua clamp lan bao cao dau), lan bao cao truoc la ngay "bay gio" - mo phong
-        // client spam POST progress lien tiep voi elapsed ~ 0s moi lan.
+        // Already watched 15s (just clamped on the first report), the previous report was exactly "now" -
+        // simulating a client spamming POST progress back-to-back with ~0s elapsed each time.
         VideoProgressEntity existingProgress = new VideoProgressEntity();
         existingProgress.setWatchedSeconds(15);
         existingProgress.setCompleted(false);
@@ -284,14 +284,14 @@ class CourseVideoServiceImplTest {
         when(enrollmentMapper.toResponse(enrollment)).thenReturn(
                 new EnrollmentResponse(course.getUuid(), "title", null, 0, null));
 
-        VideoProgressRequest request = new VideoProgressRequest(754); // luon bao "da xem het"
+        VideoProgressRequest request = new VideoProgressRequest(754); // always reports "fully watched"
 
         for (int i = 0; i < 80; i++) {
             courseVideoService.recordProgress(course.getUuid(), 10L, request);
         }
 
-        // Khong con cong don grace moi request nua - du 80 request lien tiep, watchedSeconds van
-        // phai gan voi muc ban dau (nguong long de khong phu thuoc do tre thuc te cua may chay test).
+        // Grace no longer stacks per request - even after 80 back-to-back requests, watchedSeconds must
+        // still stay close to the original value (a loose threshold so it doesn't depend on the actual test-machine delay).
         assertThat(existingProgress.getWatchedSeconds()).isLessThanOrEqualTo(20);
         assertThat(existingProgress.getCompleted()).isFalse();
     }
@@ -307,7 +307,7 @@ class CourseVideoServiceImplTest {
         EnrollmentEntity enrollment = new EnrollmentEntity();
         enrollment.setId(100L);
 
-        // Xem that o toc do 1x: 8s video trong dung 8s thuc - phai duoc chap nhan day du, khong bi cat.
+        // Actually watching at 1x speed: 8s of video in exactly 8s of real time - must be accepted in full, not truncated.
         VideoProgressEntity existingProgress = new VideoProgressEntity();
         existingProgress.setWatchedSeconds(16);
         existingProgress.setCompleted(false);
@@ -343,8 +343,8 @@ class CourseVideoServiceImplTest {
         EnrollmentEntity enrollment = new EnrollmentEntity();
         enrollment.setId(100L);
 
-        // Xem that o toc do 2x: 8s noi dung video trong 4s thuc - van phai duoc chap nhan day du
-        // nho PLAYBACK_ALLOWANCE_MULTIPLIER, khong bi cat chi vi gioi han grace theo elapsed.
+        // Actually watching at 2x speed: 8s of video content in 4s of real time - must still be accepted
+        // in full thanks to PLAYBACK_ALLOWANCE_MULTIPLIER, not truncated just because of the elapsed-time grace cap.
         VideoProgressEntity existingProgress = new VideoProgressEntity();
         existingProgress.setWatchedSeconds(16);
         existingProgress.setCompleted(false);
@@ -396,7 +396,7 @@ class CourseVideoServiceImplTest {
         when(enrollmentMapper.toResponse(enrollment)).thenReturn(
                 new EnrollmentResponse(course.getUuid(), "title", null, 0, null));
 
-        VideoProgressRequest request = new VideoProgressRequest(50); // thap hon 150 da xem truoc do
+        VideoProgressRequest request = new VideoProgressRequest(50); // lower than the 150 already watched before
 
         courseVideoService.recordProgress(course.getUuid(), 10L, request);
 
@@ -595,8 +595,8 @@ class CourseVideoServiceImplTest {
         when(enrollmentMapper.toResponse(enrollment)).thenReturn(
                 new EnrollmentResponse(course.getUuid(), "title", null, 100, null));
 
-        // Bao cao ngay 95/100s trong lan bao cao DAU TIEN - se bi chan neu strict, nhung khoa hoc
-        // nay da tat strict progress nen phai duoc chap nhan nguyen gia tri.
+        // Reporting 95/100s right on the VERY FIRST report - would be blocked if strict, but this
+        // course already has strict progress disabled, so the full value must be accepted.
         VideoProgressRequest request = new VideoProgressRequest(95);
 
         courseVideoService.recordProgress(course.getUuid(), 10L, request);
@@ -604,8 +604,8 @@ class CourseVideoServiceImplTest {
         ArgumentCaptor<VideoProgressEntity> captor = ArgumentCaptor.forClass(VideoProgressEntity.class);
         verify(videoProgressRepository).save(captor.capture());
         assertThat(captor.getValue().getWatchedSeconds()).isEqualTo(95);
-        // KHONG duoc luu firstPassCompleted=true chi vi course dang tat strict - neu luu, giang vien
-        // bat lai strict sau nay se khong the khoa lai video nay (day chinh la bug da tim thay va sua).
+        // Must NOT save firstPassCompleted=true just because the course currently has strict disabled - if saved,
+        // an instructor re-enabling strict later would be unable to re-lock this video (this is exactly the bug that was found and fixed).
         assertThat(captor.getValue().getFirstPassCompleted()).isFalse();
     }
 
@@ -637,13 +637,13 @@ class CourseVideoServiceImplTest {
         when(enrollmentMapper.toResponse(enrollment)).thenReturn(
                 new EnrollmentResponse(course.getUuid(), "title", null, 0, null));
 
-        // Buoc 1: hoc vien xem mot chut trong luc course dang TAT strict.
+        // Step 1: the student watches a bit while the course has strict DISABLED.
         courseVideoService.recordProgress(course.getUuid(), 10L, new VideoProgressRequest(30));
         assertThat(progress.getFirstPassCompleted()).isFalse();
 
-        // Buoc 2: giang vien BAT LAI strict. Bao cao tiep theo (chua dat 98%) khong duoc mo khoa -
-        // truoc khi sua, buoc 1 da lam hong du lieu khien video nay "vinh vien" mo khoa du sau do
-        // co bat lai strict hay khong.
+        // Step 2: the instructor RE-ENABLES strict. The next report (not yet at 98%) must not unlock -
+        // before the fix, step 1 corrupted the data such that this video stayed "permanently" unlocked
+        // regardless of whether strict was re-enabled afterward.
         course.setStrictProgressEnabled(true);
         courseVideoService.recordProgress(course.getUuid(), 10L, new VideoProgressRequest(40));
         assertThat(progress.getFirstPassCompleted()).isFalse();
@@ -678,9 +678,9 @@ class CourseVideoServiceImplTest {
 
         VideoProgressRequest request = new VideoProgressRequest(5);
 
-        // video1 co quiz chua lam se khong bao gio duoc kiem tra vi isVideoLocked bi bo qua hoan
-        // toan khi khoa hoc tat strict progress - khong stub lectureQuizRepository/quizAttemptRepository
-        // o day de chung minh dieu do (goi toi se nem NPE/UnnecessaryStubbing neu code con doi hoi).
+        // video1's unfinished quiz should never even be checked because isVideoLocked is skipped
+        // entirely when the course has strict progress disabled - lectureQuizRepository/quizAttemptRepository
+        // are deliberately not stubbed here to prove that (a call into them would throw NPE/UnnecessaryStubbing if the code still required it).
         courseVideoService.recordProgress(course.getUuid(), 11L, request);
 
         verifyNoInteractions(lectureQuizRepository, quizAttemptRepository);

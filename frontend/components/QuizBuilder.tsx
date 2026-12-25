@@ -15,7 +15,7 @@ function blankQuestion(): QuizQuestionPayload {
   return { questionText: "", options: ["", ""], correctOptionIndex: 0 };
 }
 
-// Giao dien giang vien them/sua quiz cho 1 video - vui, nhe nhang, khong gioi han so cau.
+// UI for an instructor to add/edit a quiz for one video - fun, lightweight, no cap on the number of questions.
 export function QuizBuilder({
   courseUuid,
   videoId,
@@ -41,12 +41,12 @@ export function QuizBuilder({
           quiz.questions.map((q) => ({
             questionText: q.questionText,
             options: q.options,
-            correctOptionIndex: 0, // Backend khong tra correctOptionIndex - giang vien chon lai neu muon sua.
+            correctOptionIndex: 0, // The backend doesn't return correctOptionIndex - the instructor re-picks it if they want to edit.
           }))
         );
       })
       .catch((err) => {
-        // Chua co quiz cho video nay la binh thuong, khong phai loi - bat dau voi form trong.
+        // Not having a quiz for this video yet is normal, not an error - start with a blank form.
         if (!(axios.isAxiosError(err) && err.response?.status === 404)) {
           toast.error(apiErrorMessage(err, "Could not load quiz"));
         }

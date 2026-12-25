@@ -7,9 +7,9 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-// Ma trao doi 1 lan, song ngan - cau noi giua redirect OAuth2 (dieu huong trinh duyet, khong the tra
-// JSON) va buoc doi lay JWT that qua POST /auth/oauth2/exchange (xem OAuth2ServiceImpl). KHONG
-// bao gio dat accessToken/refreshToken truc tiep tren URL.
+// A short-lived, one-time exchange code - the bridge between the OAuth2 redirect (a browser redirect
+// can't return JSON) and the subsequent step of fetching the real JWT via POST /auth/oauth2/exchange
+// (see OAuth2ServiceImpl). NEVER put accessToken/refreshToken directly on the URL.
 @Entity
 @Table(name = "oauth_exchange_codes")
 @Getter

@@ -6,8 +6,8 @@ import { useAuth } from "@/components/AuthProvider";
 import type { UserRole } from "@/lib/types";
 
 /**
- * Bao ve 1 trang client-side: chua dang nhap -> /login, sai role -> /.
- * Tra ve true khi da san sang render (đa check xong va hop le).
+ * Guards a page client-side: not logged in -> /login, wrong role -> /.
+ * Returns true once ready to render (the check is done and passed).
  */
 export function useRequireRole(allowedRoles?: UserRole[]) {
   const { user, isLoading } = useAuth();

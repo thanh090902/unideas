@@ -22,8 +22,9 @@ public interface CourseRepository extends JpaRepository<CourseEntity, Long> {
 
     List<CourseEntity> findByInstructorIdOrderByCreatedAtDesc(Long instructorId);
 
-    // CAST(:keyword AS string) bat buoc - Postgres JDBC khong tu suy ra duoc kieu cho bind param
-    // dung trong LOWER()/CONCAT() khi ket hop voi ":keyword IS NULL", se nem loi "lower(bytea)".
+    // CAST(:keyword AS string) is required - Postgres JDBC can't infer the type for a bind param
+    // used inside LOWER()/CONCAT() when combined with ":keyword IS NULL", it throws a "lower(bytea)"
+    // error otherwise.
     @Query("""
             SELECT c FROM CourseEntity c
             WHERE c.status = :status
@@ -37,7 +38,7 @@ public interface CourseRepository extends JpaRepository<CourseEntity, Long> {
             Pageable pageable
     );
 
-    // Admin: liet ke MOI course bat ke status/chu so huu, filter rieng tung tieu chi (null = bo qua).
+    // Admin: lists EVERY course regardless of status/owner, each filter criterion is independent (null = skip).
     @Query("""
             SELECT c FROM CourseEntity c
             WHERE (:status IS NULL OR c.status = :status)

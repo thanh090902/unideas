@@ -5,13 +5,14 @@ import com.ThanhT.Final_project.enums.OAuthProvider;
 
 public interface OAuth2Service {
 
-    // URL dieu huong trinh duyet toi trang dang nhap cua provider.
+    // URL that redirects the browser to the provider's login page.
     String buildAuthorizeUrl(OAuthProvider provider, String state);
 
-    // Doi authorization code (tu callback cua provider) lay thong tin nguoi dung that, tim-hoac-tao
-    // UserEntity tuong ung, roi tra ve 1 ma trao doi 1 lan (KHONG phai JWT that) de redirect ve frontend.
+    // Exchanges the authorization code (from the provider's callback) for the real user info, finds-or-
+    // creates the matching UserEntity, then returns a one-time exchange code (NOT a real JWT) to redirect
+    // back to the frontend.
     String completeLogin(OAuthProvider provider, String code);
 
-    // Doi ma trao doi 1 lan lay cap JWT that (xem OAuth2Controller/OAuth2ServiceImpl).
+    // Exchanges the one-time exchange code for the real JWT pair (see OAuth2Controller/OAuth2ServiceImpl).
     AuthResponse exchange(String code);
 }

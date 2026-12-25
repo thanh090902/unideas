@@ -240,7 +240,7 @@ class UrgencyServiceImplTest {
 
         urgencyService.escalateOverdueAlerts();
 
-        // Fail-gracefully: loi gui mail khong duoc lam sap job, va van tiep tuc luu escalatedEmailSentAt
+        // Fail-gracefully: a mail-send error must not crash the job, and it should still go on to save escalatedEmailSentAt
         assertThat(escalation.getEscalatedEmailSentAt()).isNotNull();
         verify(urgencyEscalationRepository).save(escalation);
     }

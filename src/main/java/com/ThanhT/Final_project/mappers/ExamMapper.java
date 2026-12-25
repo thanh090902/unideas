@@ -29,7 +29,7 @@ public class ExamMapper {
         );
     }
 
-    // Chi goi tu duong Edit (giang vien, da kiem tra quyen so huu o Service) - kem dap an dung.
+    // Only called from the Edit flow (instructor, ownership already checked at the Service level) - includes the correct answer.
     public ExamDetailResponse toDetail(CourseExamEntity entity) {
         return new ExamDetailResponse(
                 entity.getUuid(),
@@ -51,7 +51,7 @@ public class ExamMapper {
         );
     }
 
-    // options la ban chup rieng cua luot lam nay (da xao tron san) - khong bao gio kem correctOptionIndex.
+    // options are this attempt's own snapshot (already shuffled) - never includes correctOptionIndex.
     public ExamQuestionViewResponse toQuestionView(ExamAttemptQuestionEntity attemptQuestion) {
         return new ExamQuestionViewResponse(
                 attemptQuestion.getId(),

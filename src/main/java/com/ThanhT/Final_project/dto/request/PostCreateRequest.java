@@ -9,7 +9,7 @@ public record PostCreateRequest(
         @Size(max = 5000)
         String content,
 
-        // Key S3 tra ve tu POST /posts/attachments/presign sau khi client da PUT xong anh - null = khong dinh kem.
+        // S3 key returned from POST /posts/attachments/presign after the client finishes PUTting the image - null = no attachment.
         @Size(max = 500)
         String imageKey
 ) {

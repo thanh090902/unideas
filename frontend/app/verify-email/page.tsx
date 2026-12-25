@@ -26,9 +26,9 @@ function VerifyEmailSkeleton() {
   );
 }
 
-// Dang ky bang password se khoa tai khoan (active=false) cho den khi bam link trong mail chua
-// token nay - trang nay chi lam 1 viec duy nhat: doi token cho server kich hoat (xem
-// AuthenticationServiceImpl.verifyEmail()), khong tu dang nhap gium (nguoi dung van can /login).
+// Registering with a password locks the account (active=false) until the link in the email containing
+// this token is clicked - this page does exactly one thing: exchange the token for the server to activate it (see
+// AuthenticationServiceImpl.verifyEmail()), it never logs the user in automatically (the user still needs /login).
 function VerifyEmailContent() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token");

@@ -246,9 +246,9 @@ class CertificateServiceImplTest {
         when(certificateRepository.findByUserIdAndCourseId(1L, 10L)).thenReturn(Optional.of(certificate));
         when(walletRepository.findByUserId(1L)).thenReturn(Optional.of(wallet));
 
-        // web3j/s3Client khong duoc stub gi ca (mac dinh tra null/throw) va relayer key/contract
-        // address chua duoc cau hinh trong test - phai that bai co kiem soat thanh FAILED, khong
-        // duoc nem exception ra ngoai @RabbitListener (xem mintOnChain's try/catch).
+        // web3j/s3Client aren't stubbed at all (default returns null/throws) and the relayer
+        // key/contract address isn't configured in this test - it must fail in a controlled way to
+        // FAILED, and must not throw an exception out past @RabbitListener (see mintOnChain's try/catch).
         certificateService.handleMintRequested(1L, 10L);
 
         assertThat(certificate.getStatus()).isEqualTo(CertificateStatus.FAILED);

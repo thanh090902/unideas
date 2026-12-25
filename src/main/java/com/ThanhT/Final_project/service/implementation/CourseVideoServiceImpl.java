@@ -64,18 +64,18 @@ public class CourseVideoServiceImpl implements CourseVideoService {
     S3Presigner s3Presigner;
     CertificateService certificateService;
 
-    // Chong gia mao tien do bang cach tua video (seek) thay vi xem that:
-    // - Lan bao cao DAU TIEN cho 1 video chi duoc chap nhan toi da ngan nay giay (frontend bao
-    //   cao moi 8s xem thuc te - xem REPORT_INTERVAL_SECONDS ben learn/[uuid]/page.tsx - nen mot
-    //   bao cao dau tien lon hon nhieu chi co the den tu viec tua toi ngay sau khi mo video).
-    // - Tu lan thu 2 tro di, watched_seconds chi duoc phep tang toi da theo thoi gian thuc da troi
-    //   qua (nhan he so cho phep xem toc do x2, cong them thoi gian an toan cho do tre mang/tab bi
-    //   throttle) - chan viec tua toi mot doan lon trong 1 khoang bao cao ngan.
+    // Prevents faking progress by seeking the video instead of actually watching it:
+    // - The FIRST report for a video is only accepted up to this many seconds (the frontend reports
+    //   every 8s of actual watch time - see REPORT_INTERVAL_SECONDS in learn/[uuid]/page.tsx - so a
+    //   first report much larger than this can only come from seeking right after opening the video).
+    // - From the 2nd report onward, watched_seconds can only increase by at most the real elapsed time
+    //   (multiplied by an allowance factor for 2x playback speed, plus a safety margin for network
+    //   latency/throttled tabs) - this blocks seeking a large chunk within a short reporting interval.
     private static final int FIRST_REPORT_MAX_SECONDS = 15;
     private static final double PLAYBACK_ALLOWANCE_MULTIPLIER = 2.0;
     private static final int REPORT_GRACE_SECONDS = 10;
 
-    // @NonFinal - day la config value bang @Value, khong phai dependency constructor-inject nhu cac field o tren.
+    // @NonFinal - this is a config value injected via @Value, not a constructor-injected dependency like the fields above.
     @NonFinal
     @Value("${app.aws.s3.bucket}")
     String bucket;
@@ -146,10 +146,11 @@ public class CourseVideoServiceImpl implements CourseVideoService {
         CourseEntity course = requireOwnedCourse(courseUuid);
         CourseVideoEntity video = requireVideo(course, videoId);
 
-        // Xoa theo dung thu tu FK: quiz_attempts -> lecture_quizzes (cascade xoa cau hoi qua
-        // orphanRemoval) -> video_progress -> chinh video. Khong xoa object tren S3 (ngoai pham vi
-        // service nay, chi co S3Presigner khong co quyen delete) - object mo coi tren S3 la danh doi
-        // chap nhan duoc, khong anh huong tinh dung cua du lieu ung dung.
+        // Delete in the correct FK order: quiz_attempts -> lecture_quizzes (cascades to delete
+        // questions via orphanRemoval) -> video_progress -> the video itself. Does not delete the
+        // object on S3 (out of scope for this service, which only holds an S3Presigner with no delete
+        // permission) - an orphaned object on S3 is an acceptable trade-off that doesn't affect the
+        // correctness of the application's data.
         lectureQuizRepository.findByVideoId(video.getId()).ifPresent(quiz -> {
             quizAttemptRepository.deleteByQuiz_Id(quiz.getId());
             lectureQuizRepository.delete(quiz);
@@ -168,12 +169,13 @@ public class CourseVideoServiceImpl implements CourseVideoService {
         UserEntity currentUser = currentUserProvider.getCurrentUser();
         Long enrollmentId = enrollmentRepository.findByUserIdAndCourseId(currentUser.getId(), course.getId())
                 .map(EnrollmentEntity::getId)
-                .orElse(null); // null khi chu so huu/admin xem truoc ma chua ghi danh
+                .orElse(null); // null when the owner/admin is previewing without being enrolled
 
         List<CourseVideoEntity> orderedVideos = courseVideoRepository.findByCourseIdOrderByOrderIndexAsc(course.getId());
 
-        // Khoa tuan tu: mot khi gap 1 video co quiz ma hoc vien chua lam, moi video SAU no bi khoa
-        // cho toi khi quiz do duoc lam - xem giai thich chi tiet o isQuizPending() (Module 08).
+        // Sequential lock: once a video with a quiz the student hasn't taken is encountered, every
+        // video AFTER it is locked until that quiz is taken - see the detailed explanation in
+        // isQuizPending() (Module 08).
         boolean locked = false;
         List<CourseVideoResponse> result = new ArrayList<>();
 
@@ -230,8 +232,8 @@ public class CourseVideoServiceImpl implements CourseVideoService {
                     return created;
                 });
 
-        // Khoa hoc tat strict mode: khong gioi han toc do bao cao, chi giu quy tac khong lui tien do
-        // (Math.max) vi do la ve sinh du lieu binh thuong, khong lien quan toi muc do nghiem ngat.
+        // Course with strict mode off: no rate limit on reporting, only keep the never-decrease-progress
+        // rule (Math.max) since that's ordinary data hygiene, unrelated to strictness level.
         int watchedSeconds = strict
                 ? boundWatchedSeconds(progress, request.watchedSeconds())
                 : Math.max(progress.getWatchedSeconds(), request.watchedSeconds());
@@ -242,16 +244,18 @@ public class CourseVideoServiceImpl implements CourseVideoService {
                 && watchedSeconds >= video.getDurationSeconds() * 0.9;
         progress.setCompleted(completed);
 
-        // first_pass_completed la mot chieu (khong bao gio dat lai ve false) - mo khoa tua tu do
-        // vinh vien sau khi da xem het lien tuc lan dau, dung watchedSeconds da bi gioi han hop ly
-        // o boundWatchedSeconds() lam bang chung "xem that" (xem Module 08).
+        // firstPassCompleted is one-directional (never reset back to false) - it permanently unlocks
+        // free seeking once the learner has watched through continuously for the first time, using the
+        // already properly clamped watchedSeconds from boundWatchedSeconds() as proof of "genuine
+        // viewing" (see Module 08).
         //
-        // QUAN TRONG: chi duoc set true khi dang O CHE DO STRICT va that su dat nguong - khong duoc
-        // "tien" set true chi vi course dang tat strict, vi day la 1 chieu (khong reset lai duoc).
-        // Neu lam vay, hoc vien tung xem 1 doan trong luc course tat strict se VINH VIEN duoc mo khoa
-        // ke ca sau khi giang vien BAT LAI strict progress - dung dieu nguoc voi y dinh cua giang vien.
-        // Trang thai "mo khoa vi course dang khong strict" phai luon duoc TINH DONG (frontend/day lam
-        // o cho goi: !strict || firstPassCompleted), khong duoc GHI CUNG vao co nay.
+        // IMPORTANT: only set it true while actually IN STRICT MODE and the threshold is genuinely met -
+        // never "preemptively" set it true just because the course currently has strict mode off, because
+        // this flag is one-directional (it can't be reset). If we did, a learner who watched a portion
+        // while the course had strict mode off would stay PERMANENTLY unlocked even after the instructor
+        // RE-ENABLES strict progress - defeating the instructor's intent. The "unlocked because the course
+        // isn't strict" state must always be computed DYNAMICALLY (done on the frontend/backend caller
+        // side: !strict || firstPassCompleted), never BAKED into this flag.
         if (strict && !progress.getFirstPassCompleted()
                 && video.getDurationSeconds() != null && watchedSeconds >= video.getDurationSeconds() * 0.98) {
             progress.setFirstPassCompleted(true);
@@ -266,17 +270,20 @@ public class CourseVideoServiceImpl implements CourseVideoService {
 
     // ================= HELPER =================
 
-    // Tra ve watchedSeconds da duoc gioi han hop ly - khong cho lui tien do, va khong cho tien
-    // vuot qua muc co the dat duoc bang xem thuc te (xem giai thich o khai bao 3 hang so tren).
+    // Returns watchedSeconds properly clamped - doesn't allow progress to decrease, and doesn't allow
+    // it to advance beyond what could be achieved by actually watching (see the explanation at the
+    // declaration of the 3 constants above).
     //
-    // QUAN TRONG: REPORT_GRACE_SECONDS phai duoc gioi han boi min(REPORT_GRACE_SECONDS, elapsedSeconds),
-    // KHONG duoc cong thang vao allowedMax nhu truoc - neu cong thang, moi request (ke ca elapsed~0s)
-    // deu duoc +10s "mien phi", nen client co the spam vai chuc request POST progress lien tiep trong
-    // 1-2s that su de don tich grace nay thanh hang tram giay, pha vo toan bo co che chong tua o strict
-    // mode. Gioi han theo elapsed lam tong muc duoc cong them toi da ~ (1 + PLAYBACK_ALLOWANCE_MULTIPLIER)
-    // lan thoi gian that da troi, bat ke gui bao nhieu request. Vi frontend bao cao currentTime TUYET DOI
-    // moi 8s (khong phai delta), phan bi "mat" do gioi han nay o 1 lan bao cao se duoc bu lai dung o lan
-    // bao cao ke tiep - xem that binh thuong (ke ca toc do 2x) khong bi anh huong, chi chan duoc spam.
+    // IMPORTANT: REPORT_GRACE_SECONDS must be clamped by min(REPORT_GRACE_SECONDS, elapsedSeconds),
+    // and must NOT be added straight into allowedMax like before - if added unconditionally, every
+    // request (even one with elapsed~0s) would get a "free" +10s, so a client could spam a few dozen
+    // POST progress requests back to back within 1-2 real seconds to accumulate this grace into
+    // hundreds of seconds, breaking the entire anti-seek mechanism in strict mode. Clamping by elapsed
+    // caps the total amount that can be added at ~ (1 + PLAYBACK_ALLOWANCE_MULTIPLIER) times the real
+    // elapsed time, no matter how many requests are sent. Since the frontend reports currentTime as an
+    // ABSOLUTE value every 8s (not a delta), the portion "lost" to this clamp on one report will be
+    // caught up correctly on the next report - normal viewing (even at 2x speed) is unaffected, only
+    // spamming is blocked.
     private int boundWatchedSeconds(VideoProgressEntity progress, int reportedSeconds) {
 
         int previous = progress.getWatchedSeconds();
@@ -293,16 +300,16 @@ public class CourseVideoServiceImpl implements CourseVideoService {
         return (int) Math.max(previous, Math.min(reportedSeconds, allowedMax));
     }
 
-    // True neu co it nhat 1 video TRUOC video nay (theo order_index) co quiz ma currentUser chua lam -
-    // khoa tuan tu, xem giai thich o listForViewing() (Module 08).
+    // True if there is at least 1 video BEFORE this video (by order_index) that has a quiz currentUser
+    // hasn't taken yet - sequential lock, see the explanation in listForViewing() (Module 08).
     private boolean isVideoLocked(CourseEntity course, CourseVideoEntity video, UserEntity currentUser) {
         return courseVideoRepository.findByCourseIdOrderByOrderIndexAsc(course.getId()).stream()
                 .filter(v -> v.getOrderIndex() < video.getOrderIndex())
                 .anyMatch(v -> isQuizPending(v, currentUser));
     }
 
-    // True neu video nay co quiz va currentUser chua nop bai lan nao (khong quan tam diem so -
-    // "phai lam" chu khong phai "phai dat", giu dung tinh than quiz nhe nhang, khong ap luc).
+    // True if this video has a quiz and currentUser hasn't submitted an attempt yet (regardless of
+    // score - "must take it" rather than "must pass it", keeping the quiz low-pressure by design).
     private boolean isQuizPending(CourseVideoEntity video, UserEntity currentUser) {
         return lectureQuizRepository.findByVideoId(video.getId())
                 .map(quiz -> !quizAttemptRepository.existsByQuiz_IdAndUser_Id(quiz.getId(), currentUser.getId()))

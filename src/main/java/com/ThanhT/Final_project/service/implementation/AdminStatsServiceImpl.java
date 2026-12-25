@@ -35,18 +35,18 @@ public class AdminStatsServiceImpl implements AdminStatsService {
 
     private static final int TOP_N = 5;
 
-    // Khoa hoc can >= nguong nay moi duoc xep vao "duoc yeu thich nhat" - tranh 1 rating 5 sao
-    // duy nhat nhay len dau bang, gay sai lech thong ke.
+    // A course needs >= this threshold of ratings to be ranked as "most loved" - prevents a single
+    // 5-star rating from jumping to the top of the list and skewing the statistics.
     private static final long MIN_RATINGS_FOR_RANKING = 3;
 
-    // ================= OVERVIEW (tong quan + top-5) =================
+    // ================= OVERVIEW (overview + top-5) =================
     @Override
     @Transactional
     public AdminOverviewResponse getOverview() {
         return buildOverview(buildCourseStats());
     }
 
-    // ================= PER-COURSE STATS (bang tren trang admin stats) =================
+    // ================= PER-COURSE STATS (table on the admin stats page) =================
     @Override
     @Transactional
     public List<CourseStatsResponse> getCourseStats() {

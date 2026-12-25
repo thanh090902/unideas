@@ -13,8 +13,8 @@ public interface AuthenticationService {
 
     void verifyEmail(String token);
 
-    // Dung lai dung co che gui mail xac thuc cua register() - goi khi UserServiceImpl phat hien
-    // email vua doi (tu profile ca nhan hoac tu man admin), khong tao token/email-template moi.
+    // Reuses register()'s exact verification-email mechanism - called when UserServiceImpl detects
+    // the email has just changed (from the user's own profile or from the admin screen), without creating a new token/email template.
     void sendVerificationEmail(UUID userUuid);
 
     AuthResponse login(LoginRequest request);

@@ -34,7 +34,7 @@ public class CourseVideoEntity {
     @Column(nullable = false, length = 200)
     private String title;
 
-    // Duong dan object trong S3 bucket - null cho toi khi client hoan tat upload qua presigned URL.
+    // Object path in the S3 bucket - null until the client finishes uploading via the presigned URL.
     @Column(name = "s3_key")
     private String s3Key;
 

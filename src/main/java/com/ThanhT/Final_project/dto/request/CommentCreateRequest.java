@@ -11,11 +11,11 @@ public record CommentCreateRequest(
         @Size(max = 2000)
         String content,
 
-        // null = tao comment top-level. Co gia tri = reply vao dung comment top-level nay (Module 05,
-        // reply 1 cap) - xem PostCommentServiceImpl.create() de biet dieu kien chap nhan.
+        // null = create a top-level comment. A value = reply to that exact top-level comment (Module 05,
+        // one-level reply) - see PostCommentServiceImpl.create() for the acceptance condition.
         UUID parentCommentUuid,
 
-        // Key S3 tra ve tu POST /posts/attachments/presign sau khi client da PUT xong anh - null = khong dinh kem.
+        // S3 key returned from POST /posts/attachments/presign after the client finishes PUTting the image - null = no attachment.
         @Size(max = 500)
         String imageKey
 ) {

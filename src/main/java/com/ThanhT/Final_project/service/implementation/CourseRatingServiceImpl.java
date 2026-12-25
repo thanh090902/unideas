@@ -68,7 +68,7 @@ public class CourseRatingServiceImpl implements CourseRatingService {
         return ratingMapper.toResponse(entity);
     }
 
-    // ================= SUMMARY (public - hien tren trang khoa hoc / admin stats) =================
+    // ================= SUMMARY (public - shown on the course page / admin stats) =================
     @Override
     public RatingSummaryResponse getSummary(UUID courseUuid) {
 
@@ -91,10 +91,11 @@ public class CourseRatingServiceImpl implements CourseRatingService {
         return new RatingSummaryResponse(average, count, distribution);
     }
 
-    // ================= LIST (public, phan trang - hien review tren trang khoa hoc) =================
-    // @Transactional: RatingMapper doc entity.getUser() (FetchType.LAZY) - khong co transaction bao
-    // quanh, Hibernate session dong ngay sau khi repository tra ve ket qua, truy cap lazy field sau
-    // do nem LazyInitializationException (bug thuc te phat hien khi test production - xem 6.4/TESTING.md).
+    // ================= LIST (public, paginated - shows reviews on the course page) =================
+    // @Transactional: RatingMapper reads entity.getUser() (FetchType.LAZY) - without a transaction
+    // wrapping it, the Hibernate session closes right after the repository returns its result, and
+    // accessing the lazy field afterward throws LazyInitializationException (a real bug found during
+    // production testing - see 6.4/TESTING.md).
     @Override
     @Transactional
     public Page<RatingResponse> listRatings(UUID courseUuid, int page, int size) {
@@ -102,8 +103,8 @@ public class CourseRatingServiceImpl implements CourseRatingService {
                 .map(ratingMapper::toResponse);
     }
 
-    // ================= MY RATING (de frontend biet hien form tao moi hay sua) =================
-    // @Transactional: cung ly do nhu listRatings - RatingMapper truy cap entity.getUser() lazy.
+    // ================= MY RATING (so the frontend knows whether to show a create or edit form) =================
+    // @Transactional: same reason as listRatings - RatingMapper accesses entity.getUser() lazily.
     @Override
     @Transactional
     public RatingResponse getMyRating(UUID courseUuid) {

@@ -79,7 +79,7 @@ class StompAuthChannelInterceptorTest {
         when(userRepository.findByUsername("student2")).thenReturn(Optional.of(unrelatedStudent));
 
         interceptor.preSend(subscribeMessage("/topic/course." + courseUuid + ".discussion", unrelatedStudent.getUsername()), channel);
-        // khong nem exception la da pass - discussion la cong dong mo, khong con gioi han enrollment
+        // not throwing is enough to pass - discussion is an open community, no longer restricted to enrollment
     }
 
     @Test
@@ -90,7 +90,7 @@ class StompAuthChannelInterceptorTest {
                 .isInstanceOf(MessagingException.class);
     }
 
-    // ================= URGENT TOPIC (regression - hanh vi cu khong doi) =================
+    // ================= URGENT TOPIC (regression - old behavior unchanged) =================
 
     @Test
     void subscribeToUrgentTopic_allowed_whenUserIsOwningInstructor() {
@@ -149,8 +149,8 @@ class StompAuthChannelInterceptorTest {
 
     @Test
     void subscribeToUnrelatedTopic_isLetThrough_noRuleApplied() {
-        // Khong stub bat ky repository nao - neu interceptor co goi nham vao mot trong 2 luat
-        // tren thi test se that bai do NPE/UnnecessaryStubbing, chung minh khong co rule nao ap dung.
+        // Don't stub any repository - if the interceptor mistakenly calls into either of the two
+        // rules above, the test will fail with an NPE/UnnecessaryStubbing, proving no rule applies.
         Message<byte[]> message = subscribeMessage("/topic/something-else", "student1");
         assertThat(interceptor.preSend(message, channel)).isEqualTo(message);
     }

@@ -37,7 +37,7 @@ public class CartServiceImpl implements CartService {
     CartMapper cartMapper;
     CurrentUserProvider currentUserProvider;
 
-    // MVP chi co 1 loai tien te (courses.currency mac dinh USD) - don gian hoa, chua ho tro gio hang da te.
+    // MVP supports only a single currency (courses.currency defaults to USD) - simplified, multi-currency carts not yet supported.
     private static final String DEFAULT_CURRENCY = "USD";
 
     // ================= GET CART =================
@@ -76,7 +76,7 @@ public class CartServiceImpl implements CartService {
             throw new AppException(ErrorCode.COURSE_ALREADY_OWNED);
         }
 
-        // Tao gio lazy - chi insert khi user them khoa hoc dau tien.
+        // Lazily create the cart - only insert when the user adds their first course.
         CartEntity cart = cartRepository.findByUserId(currentUser.getId())
                 .orElseGet(() -> {
                     CartEntity created = new CartEntity();

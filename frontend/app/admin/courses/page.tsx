@@ -102,9 +102,9 @@ export default function AdminCoursesPage() {
     loadCourses(0);
   }
 
-  // Nap lai tu /courses/{uuid} (CourseDetailResponse) thay vi dung truc tiep row CourseSummaryResponse -
-  // summary khong co description/strictProgressEnabled that, dung tam summary se am tham xoa description
-  // va bat lai "strict progress" moi khi admin bam Save (tung xay ra that khi test tay tinh nang nay).
+  // Reload from /courses/{uuid} (CourseDetailResponse) instead of using the CourseSummaryResponse row directly -
+  // the summary doesn't have the real description/strictProgressEnabled, using the summary as-is would silently wipe the description
+  // and re-enable "strict progress" every time the admin clicks Save (this actually happened during manual testing of this feature).
   async function openEdit(c: CourseSummaryResponse) {
     setEditing(c);
     setEditForm({

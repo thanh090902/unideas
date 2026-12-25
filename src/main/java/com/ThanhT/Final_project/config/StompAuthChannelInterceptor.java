@@ -20,11 +20,11 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-// WebSocket dung JWT rieng (khong dung chung filter chain HTTP thuong - STOMP CONNECT/SUBSCRIBE
-// khong di qua JwtAuthFilter). CONNECT: xac thuc token tu header "Authorization" giong het HTTP,
-// gan Authentication lam Principal cho session. SUBSCRIBE toi topic canh bao khan cap: chi cho
-// phep dung giang vien so huu (theo UUID trong topic) hoac ADMIN - tranh giang vien A nghe len
-// canh bao cua giang vien B chi bang cach doan UUID.
+// WebSocket uses its own JWT handling (not the regular HTTP filter chain - STOMP CONNECT/SUBSCRIBE
+// never goes through JwtAuthFilter). CONNECT: authenticate the token from the "Authorization"
+// header exactly like HTTP, set the Authentication as the session's Principal. SUBSCRIBE to the
+// urgent-alert topic: only allow the owning instructor (by UUID in the topic) or ADMIN -
+// preventing instructor A from eavesdropping on instructor B's alerts just by guessing the UUID.
 @Component
 @RequiredArgsConstructor
 public class StompAuthChannelInterceptor implements ChannelInterceptor {
@@ -95,7 +95,7 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
             return;
         }
 
-        // topic khac - khong ap dung rule nao o day
+        // other topics - no rule applied here
     }
 
     private void handleUrgentTopicSubscribe(StompHeaderAccessor accessor, String instructorUuid) {
@@ -109,14 +109,14 @@ public class StompAuthChannelInterceptor implements ChannelInterceptor {
         }
     }
 
-    // Discussion la cong dong mo cho ca khoa hoc - bat ky ai da dang nhap deu duoc nghe (da xac thuc
-    // o handleConnect roi), khong con gioi han theo enrollment/chu khoa nhu truoc nua.
+    // Discussion is an open community for the whole course - anyone logged in can listen (already
+    // authenticated in handleConnect), no longer restricted by enrollment/course ownership like before.
     private void handleDiscussionTopicSubscribe(StompHeaderAccessor accessor, String courseUuid) {
         requireAuthenticatedUser(accessor);
     }
 
-    // Thong bao ca nhan - chi chinh chu (theo UUID trong topic) hoac ADMIN duoc nghe, tranh user A
-    // doan UUID cua user B de nghe len thong bao cua nguoi khac.
+    // Personal notifications - only the owner (by UUID in the topic) or ADMIN can listen,
+    // preventing user A from guessing user B's UUID to eavesdrop on someone else's notifications.
     private void handleUserNotificationsTopicSubscribe(StompHeaderAccessor accessor, String userUuid) {
         UserEntity currentUser = requireAuthenticatedUser(accessor);
 

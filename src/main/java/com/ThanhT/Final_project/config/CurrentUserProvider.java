@@ -17,7 +17,7 @@ public class CurrentUserProvider {
 
     private final UserRepository userRepository;
 
-    // Khong tin field nao trong token ngoai username - luon query lai UserRepository (xem CLAUDE.md muc 4).
+    // Don't trust any field in the token besides the username - always re-query UserRepository (see CLAUDE.md section 4).
     public UserEntity getCurrentUser() {
 
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -31,7 +31,7 @@ public class CurrentUserProvider {
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
     }
 
-    // Dung cho endpoint PUBLIC nhung can biet nguoi goi neu co (vd chu so huu xem duoc course DRAFT cua minh).
+    // Used for PUBLIC endpoints that still need to know the caller if there is one (e.g. the owner can view their own DRAFT course).
     public Optional<UserEntity> getCurrentUserOptional() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 

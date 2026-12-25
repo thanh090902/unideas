@@ -47,7 +47,7 @@ public class CourseExamEntity {
     @Column(nullable = false, length = 200)
     private String title;
 
-    // Server tinh gio lam bai tu day - khong tin dong ho client (xem ExamAttemptEntity.expiresAt).
+    // The server counts the exam duration from this - it doesn't trust the client's clock (see ExamAttemptEntity.expiresAt).
     @Column(name = "time_limit_minutes", nullable = false)
     private Integer timeLimitMinutes;
 
@@ -57,7 +57,7 @@ public class CourseExamEntity {
     @Column(name = "max_attempts", nullable = false)
     private Integer maxAttempts = 2;
 
-    // Phai nho hon tong so cau trong questions (ngan hang) de moi luot rut ra khac nhau.
+    // Must be smaller than the total number of questions in the bank, so each attempt draws a different set.
     @Column(name = "questions_per_attempt", nullable = false)
     private Integer questionsPerAttempt;
 

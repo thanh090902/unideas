@@ -31,15 +31,15 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
   const router = useRouter();
 
   const [courseTitle, setCourseTitle] = useState("");
-  // false = giang vien tat "bat buoc xem het" cho khoa nay - anti-skip bo qua hoan toan o player.
+  // false = the instructor disabled "must watch fully" for this course - anti-skip is entirely bypassed in the player.
   const [strictProgressEnabled, setStrictProgressEnabled] = useState(true);
   const [videos, setVideos] = useState<CourseVideoResponse[]>([]);
   const [activeVideoId, setActiveVideoId] = useState<number | null>(null);
   const [progressPercent, setProgressPercent] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  // Danh sach video vua ket thuc TRONG PHIEN NAY - chi de phan hoi tuc thi truoc khi refetch xong.
-  // Trang thai "da hoan thanh" that su luon lay tu video.completed (server), xem tinh isDone ben duoi.
+  // List of videos that just finished WITHIN THIS SESSION - only for an immediate response before the refetch completes.
+  // The real "completed" state is always read from video.completed (server), see the isDone computation below.
   const [justFinishedIds, setJustFinishedIds] = useState<Set<number>>(new Set());
   const [quiz, setQuiz] = useState<QuizResponse | null>(null);
   const [quizState, setQuizState] = useState<"hidden" | "loading" | "required" | "shown" | "none">("hidden");
@@ -60,8 +60,8 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
         setVideos(videoList);
         setActiveVideoId(videoList.find((v) => v.uploadStatus === "READY" && !v.locked)?.id ?? null);
 
-        // Nap lai tien do da luu tren server - neu khong lam buoc nay, thanh progress se luon hien
-        // 0% sau moi lan tai lai trang du du lieu that su da duoc luu (day chinh la bug da xay ra).
+        // Reload the progress already saved on the server - without this step, the progress bar would
+        // always show 0% after every page reload even though the data was actually saved (this is the exact bug that occurred).
         const myEnrollment = enrollments.find((e) => e.courseUuid === uuid);
         if (myEnrollment) {
           setProgressPercent(myEnrollment.progressPercent);
@@ -87,8 +87,8 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
     [videos, activeVideoId]
   );
 
-  // Moi khi doi video dang xem, tu dong kiem tra xem video nay co quiz hay khong - de bao truoc
-  // cho hoc vien biet day la buoc bat buoc truoc khi ho xem xong va bi chan chuyen sang video sau.
+  // Every time the video being watched changes, automatically check whether this video has a quiz - to
+  // warn the student up front that this is a required step before they finish and get blocked from moving to the next video.
   useEffect(() => {
     setQuiz(null);
 
@@ -144,9 +144,9 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
     setJustFinishedIds((prev) => new Set(prev).add(finishedId));
     const duration = activeVideo?.durationSeconds ?? 0;
 
-    // Phai cho ca 2 buoc nay xong roi moi doc lai "videos" - neu khong, activeVideo.completed van
-    // la du lieu cu (tu lan tai trang truoc) va nut Submit quiz se bao khoa du video vua xem xong
-    // that su (day chinh la bug: phai tai lai trang moi bam Submit duoc).
+    // Both of these steps must finish before reading "videos" again - otherwise activeVideo.completed would
+    // still be stale data (from the previous page load) and the quiz Submit button would report it locked even though
+    // the video was really just finished (this is exactly the bug: had to reload the page before Submit worked).
     await reportProgress(finishedId, duration);
     const freshVideos = await refreshVideos();
 
@@ -165,16 +165,16 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
     setActiveVideoId(video.id);
   }
 
-  // Goi lai sau khi nop quiz hoac khi 1 video vua ket thuc - lay lai dung trang thai completed/
-  // locked/firstPassCompleted tu server. Tra ve list vua lay de goi noi tiep khong bi "closure cu"
-  // cua state "videos" (setState khong cap nhat ngay lap tuc).
+  // Called again after submitting a quiz or when a video just ended - re-fetches the correct completed/
+  // locked/firstPassCompleted state from the server. Returns the freshly fetched list so the caller
+  // isn't stuck with a "stale closure" over the "videos" state (setState doesn't update immediately).
   async function refreshVideos(): Promise<CourseVideoResponse[]> {
     try {
       const videoList = await videosApi.list(uuid);
       setVideos(videoList);
       return videoList;
     } catch {
-      // Danh sach cu van con dung duoc - khong chan UI vi 1 lan refresh that bai.
+      // The old list is still usable - don't block the UI over one failed refresh.
       return videos;
     }
   }
@@ -296,8 +296,8 @@ export default function LearnPage({ params }: { params: Promise<{ uuid: string }
             {videos.map((video, idx) => {
               const isActive = video.id === activeVideoId;
               const isReady = video.uploadStatus === "READY";
-              // Uu tien du lieu server (video.completed) - chi dung justFinishedIds de phan hoi
-              // tuc thi ngay khi video vua ket thuc, truoc khi lan refetch tiep theo xac nhan lai.
+              // Prioritize server data (video.completed) - justFinishedIds is only used for an immediate
+              // response right when a video just ends, before the next refetch confirms it.
               const isDone = !!video.completed || justFinishedIds.has(video.id);
               const isLocked = !!video.locked;
               return (

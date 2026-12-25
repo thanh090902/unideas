@@ -23,7 +23,7 @@ public class UrgentNotificationListener {
     public void onUrgentDetected(UrgentDetectedEvent event) {
 
         UrgencyEscalationEntity escalation = urgencyEscalationRepository.findById(event.getEscalationId()).orElse(null);
-        if (escalation == null) return; // event khong khop ban ghi nao - bo qua thay vi crash consumer
+        if (escalation == null) return; // the event doesn't match any record - skip instead of crashing the consumer
 
         var post = escalation.getPost();
         String preview = post.getContent().length() > PREVIEW_LENGTH

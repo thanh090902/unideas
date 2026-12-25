@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StarPicker } from "@/components/course/RatingStars";
 
-// Hien o sidebar trang /learn/[uuid] khi enrollment.completedAt != null (xem app/learn/[uuid]/page.tsx).
-// Upsert - neu da rate roi thi nap lai sao/comment cu de sua, khong phai "chi gui 1 lan".
+// Shown in the /learn/[uuid] page sidebar when enrollment.completedAt != null (see app/learn/[uuid]/page.tsx).
+// An upsert - if already rated, reload the old star/comment to edit, not "can only submit once".
 export function RateCourseForm({ courseUuid }: { courseUuid: string }) {
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");

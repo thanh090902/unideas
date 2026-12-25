@@ -307,7 +307,7 @@ class QuizServiceImplTest {
         when(lectureQuizRepository.findById(99L)).thenReturn(Optional.of(quiz));
         when(currentUserProvider.getCurrentUser()).thenReturn(student);
         when(enrollmentRepository.findByUserIdAndCourseId(5L, 1L)).thenReturn(Optional.of(enrollment));
-        // Chua co VideoProgress nao (hoc vien chua tung xem) - findByEnrollmentIdAndVideoId tra empty.
+        // No VideoProgress exists yet (the student has never watched) - findByEnrollmentIdAndVideoId returns empty.
         when(videoProgressRepository.findByEnrollmentIdAndVideoId(100L, 10L)).thenReturn(Optional.empty());
 
         QuizSubmitRequest request = new QuizSubmitRequest(List.of(new QuizSubmitAnswerItem(1L, 0)));
@@ -326,7 +326,7 @@ class QuizServiceImplTest {
         UserEntity instructor = new UserEntity();
         instructor.setId(1L);
         CourseEntity course = course(instructor);
-        course.setStrictProgressEnabled(false); // khoa hoc "casual" - khong bat buoc xem het
+        course.setStrictProgressEnabled(false); // "casual" course - not required to watch to the end
         CourseVideoEntity video = video(10L, course);
 
         LectureQuizEntity quiz = new LectureQuizEntity();

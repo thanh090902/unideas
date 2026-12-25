@@ -2,8 +2,8 @@ package com.ThanhT.Final_project.dto.response;
 
 import java.util.List;
 
-// Chi dung cho giang vien SUA de (GET /exams/{id}) - KEM correctOptionIndex, khac han
-// ExamQuestionViewResponse (dua cho hoc vien lam bai, khong bao gio kem dap an dung).
+// Only used for the instructor EDITING the exam (GET /exams/{id}) - INCLUDES correctOptionIndex, unlike
+// ExamQuestionViewResponse (given to the student taking the exam, which never includes the correct answer).
 public record ExamQuestionBankItemResponse(
         String questionText,
         List<String> options,

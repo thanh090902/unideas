@@ -99,12 +99,12 @@ export type CourseVideoResponse = {
   orderIndex: number;
   uploadStatus: UploadStatus;
   playbackUrl: string | null;
-  // Chi duoc backend dien khi nguoi goi la hoc vien da ghi danh - dung de chan tua toi (Module 08).
+  // Only populated by the backend when the caller is an enrolled student - used to block seeking (Module 08).
   watchedSeconds?: number;
   firstPassCompleted?: boolean;
-  // Da xem >=90% thoi luong (theo server) - dung de hien dau tick, khong tinh lai nguong o frontend.
+  // Watched >=90% of the duration (per the server) - used to show a checkmark, the threshold is never recomputed on the frontend.
   completed?: boolean;
-  // true = mot video truoc do co quiz chua lam - phai lam quiz do truoc khi xem duoc video nay.
+  // true = an earlier video has an unfinished quiz - that quiz must be completed before this video can be watched.
   locked?: boolean;
 };
 
@@ -148,7 +148,7 @@ export type CourseDetailResponse = {
   currency: string;
   isFree: boolean;
   completionThresholdPercent: number;
-  // false = giang vien tat "bat buoc xem het + khong tua" cho khoa nay (xem Module 08).
+  // false = the instructor has disabled "must watch fully + no seeking" for this course (see Module 08).
   strictProgressEnabled: boolean;
   videos: CourseVideoResponse[];
   createdAt: string;
@@ -381,7 +381,7 @@ export type NotificationResponse = {
   previewText: string;
   courseUuid: string;
   courseTitle: string;
-  postUuid: string | null; // null cho thong bao khong gan voi 1 bai cu the (vd CHEER)
+  postUuid: string | null; // null for a notification not tied to a specific post (e.g. CHEER)
   triggeredByName: string;
   createdAt: string;
   readAt: string | null;

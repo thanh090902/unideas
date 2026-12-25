@@ -3,8 +3,8 @@
 import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Chi doc (hien thi avg rating) - dung tren the/trang chi tiet khoa hoc. Cho ban "co the chon sao"
-// xem StarPicker ben duoi (dung trong RateCourseForm).
+// Read-only (displays avg rating) - used on the course card/detail page. For the "selectable stars"
+// version see StarPicker below (used in RateCourseForm).
 export function RatingStars({
   value,
   size = "sm",

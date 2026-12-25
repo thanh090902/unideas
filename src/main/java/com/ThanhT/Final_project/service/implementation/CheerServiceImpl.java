@@ -57,8 +57,8 @@ public class CheerServiceImpl implements CheerService {
         cheer.setMessage(CHEER_MESSAGE);
         courseCheerRepository.save(cheer);
 
-        // Thong bao in-app day ngay qua WS (re, da chung minh dung o notifyNewPost/notifyNewComment) -
-        // chi phan gui mail moi can xep hang qua MQ (xem CheerEmailListener).
+        // In-app notification is pushed immediately via WS (cheap, already proven out in notifyNewPost/notifyNewComment) -
+        // only the email-sending part needs to be queued via MQ (see CheerEmailListener).
         for (EnrollmentEntity enrollment : enrollmentRepository.findByCourse_Id(course.getId())) {
             notificationService.notifyCheer(enrollment.getUser(), cheer);
         }

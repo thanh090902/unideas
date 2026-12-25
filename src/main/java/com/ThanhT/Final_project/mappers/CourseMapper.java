@@ -18,8 +18,8 @@ public class CourseMapper {
         return toSummary(entity, entity == null ? null : entity.getThumbnailUrl());
     }
 
-    // thumbnailUrl duoc truyen vao tu Service (da presign GET tu thumbnailKey neu co - xem
-    // CourseServiceImpl.resolveThumbnailUrl) thay vi doc thang tu entity.getThumbnailUrl().
+    // thumbnailUrl is passed in from the Service (already presigned GET from thumbnailKey if present -
+    // see CourseServiceImpl.resolveThumbnailUrl) instead of reading directly from entity.getThumbnailUrl().
     public CourseSummaryResponse toSummary(CourseEntity entity, String thumbnailUrl) {
         if (entity == null) return null;
 

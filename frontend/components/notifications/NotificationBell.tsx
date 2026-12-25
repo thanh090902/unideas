@@ -12,11 +12,11 @@ import { useClickOutside } from "@/hooks/useClickOutside";
 import { cn } from "@/lib/utils";
 import type { NotificationResponse } from "@/lib/types";
 
-// Chuong thong bao chung cho MOI role (khac "Urgent Alerts" trong Navbar chi danh cho
-// instructor/admin, van giu nguyen la noi theo doi SLA/acknowledge chinh thuc). O day chi can
-// "co thong bao moi + bam vao la danh dau da doc" - danh sach lay qua REST, WS chi day them
-// thong bao moi vao dau danh sach ngay (khac DiscussionEventMessage - WS o day mang du payload
-// de hien ngay, khong can goi lai REST).
+// A general notification bell for EVERY role (unlike "Urgent Alerts" in the Navbar, which is only for
+// instructors/admins and remains the official place to track SLA/acknowledge). Here all that's needed is
+// "there's a new notification + clicking it marks it read" - the list is fetched via REST, WS just pushes
+// a new notification straight onto the front of the list (unlike DiscussionEventMessage - here WS carries
+// the full payload to display immediately, no need to re-fetch via REST).
 export function NotificationBell() {
   const { user } = useAuth();
   const [notifications, setNotifications] = useState<NotificationResponse[]>([]);
@@ -81,7 +81,7 @@ export function NotificationBell() {
       setNotifications((prev) => prev.map((x) => (x.uuid === n.uuid ? { ...x, readAt: new Date().toISOString() } : x)));
       setUnreadCount((c) => Math.max(0, c - 1));
     } catch {
-      // Mark-read le bi loi khong duoc chan dieu huong - nguoi dung van muon xem bai dang.
+      // A one-off mark-read failure must not block navigation - the user still wants to view the post.
     }
   }
 

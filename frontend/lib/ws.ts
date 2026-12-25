@@ -1,10 +1,10 @@
 import { API_BASE_URL, getAccessToken } from "@/lib/axiosClient";
 import type { DiscussionEventMessage, NotificationEventMessage, UrgentAlertMessage } from "@/lib/types";
 
-// STOMP toi thieu tren native WebSocket - khong dung thu vien ngoai (backend dung SimpleBroker
-// thuan STOMP, khong SockJS, xem WebSocketConfig) nen tu ghep frame la du, tranh them dependency
-// moi khi chi can CONNECT + SUBSCRIBE + nhan MESSAGE cho 1 topic duy nhat (xem CLAUDE.md muc "khong
-// tu y them dependency neu lam duoc bang cai da co").
+// A minimal STOMP implementation over the native WebSocket - no external library (the backend uses a
+// plain STOMP SimpleBroker, not SockJS, see WebSocketConfig), so hand-assembling frames is enough and
+// avoids a new dependency when all that's needed is CONNECT + SUBSCRIBE + receiving MESSAGE for a single
+// topic (see the CLAUDE.md section "don't add a new dependency if it can be done with what's already there").
 const NULL_BYTE = "\0";
 
 function encodeFrame(command: string, headers: Record<string, string>, body = ""): string {
@@ -33,9 +33,9 @@ function parseFrames(raw: string): ParsedFrame[] {
     });
 }
 
-// Phan dung chung cho moi topic STOMP don le (1 CONNECT + 1 SUBSCRIBE + nhan MESSAGE) - ca canh bao
-// khan cap (connectUrgencyAlerts) lan su kien discussion (connectDiscussionEvents) deu dung lai
-// ham nay, chi khac destination va kieu payload. Tra ve ham disconnect() de don dep khi unmount.
+// Shared logic for any single STOMP topic (1 CONNECT + 1 SUBSCRIBE + receiving MESSAGE) - both urgency
+// alerts (connectUrgencyAlerts) and discussion events (connectDiscussionEvents) reuse this same
+// function, differing only in destination and payload type. Returns a disconnect() function to clean up on unmount.
 function connectStompTopic<T>(
   destination: string,
   subscriptionId: string,
@@ -76,7 +76,7 @@ function connectStompTopic<T>(
         try {
           onMessage(JSON.parse(frame.body) as T);
         } catch {
-          // Frame khong parse duoc - bo qua, khong lam sap ket noi vi 1 message loi.
+          // Frame failed to parse - skip it, don't bring down the connection over one bad message.
         }
       } else if (frame.command === "ERROR") {
         onStatusChange?.("disconnected");
@@ -97,7 +97,7 @@ function connectStompTopic<T>(
   };
 }
 
-// Ket noi va lang nghe canh bao khan cap cua 1 giang vien qua STOMP.
+// Connects and listens for urgency alerts for one instructor over STOMP.
 export function connectUrgencyAlerts(
   instructorUuid: string,
   onMessage: (alert: UrgentAlertMessage) => void,
@@ -106,9 +106,9 @@ export function connectUrgencyAlerts(
   return connectStompTopic(`/topic/instructor.${instructorUuid}.urgent`, "sub-urgent", onMessage, onStatusChange);
 }
 
-// Ket noi va lang nghe tin hieu "co bai/comment moi" cua 1 khoa hoc (DiscussionPanel goi lai REST
-// khi nhan duoc, WS chi la trigger - xem DiscussionEventMessage o backend va cach dung tuong tu
-// cua connectUrgencyAlerts trong instructor/urgency/page.tsx).
+// Connects and listens for a "there's a new post/comment" signal for one course (DiscussionPanel
+// re-fetches via REST when it receives this, WS is only the trigger - see DiscussionEventMessage on the backend and the
+// similar usage of connectUrgencyAlerts in instructor/urgency/page.tsx).
 export function connectDiscussionEvents(
   courseUuid: string,
   onMessage: (event: DiscussionEventMessage) => void,
@@ -117,8 +117,8 @@ export function connectDiscussionEvents(
   return connectStompTopic(`/topic/course.${courseUuid}.discussion`, "sub-discussion", onMessage, onStatusChange);
 }
 
-// Ket noi va lang nghe thong bao ca nhan (bai/comment moi) cua chinh user dang dang nhap - khac
-// connectUrgencyAlerts (chi danh cho giang vien) o cho ai cung dung duoc, scope theo UUID cua chinh ho.
+// Connects and listens for personal notifications (new post/comment) for the currently logged-in user - unlike
+// connectUrgencyAlerts (instructors only), anyone can use this, scoped to their own UUID.
 export function connectNotifications(
   userUuid: string,
   onMessage: (event: NotificationEventMessage) => void,

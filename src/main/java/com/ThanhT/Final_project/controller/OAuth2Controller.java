@@ -23,10 +23,10 @@ import org.springframework.web.bind.annotation.*;
 import java.net.URI;
 import java.util.UUID;
 
-// Dang nhap OAuth2 giu nguyen kien truc JWT stateless (xem SecurityConfig: STATELESS, khong
-// UserDetailsServiceAutoConfiguration) - khong dung oauth2Login() mac dinh cua Spring Security (dua
-// vao HttpSession). Cookie state o day CHI dung lam CSRF guard tam thoi trong luc redirect, khong
-// phai session dang nhap - xem OAuth2ServiceImpl de biet toan bo luong.
+// OAuth2 login keeps the stateless JWT architecture intact (see SecurityConfig: STATELESS, no
+// UserDetailsServiceAutoConfiguration) - does not use Spring Security's default oauth2Login()
+// (which relies on HttpSession). The state cookie here is ONLY used as a temporary CSRF guard
+// during the redirect, not a login session - see OAuth2ServiceImpl for the full flow.
 @RestController
 @RequestMapping("/auth/oauth2")
 @RequiredArgsConstructor
@@ -73,7 +73,7 @@ public class OAuth2Controller {
             throw new AppException(ErrorCode.OAUTH2_STATE_INVALID);
         }
 
-        // Da dung xong state cho lan dang nhap nay - xoa cookie ngay, khong de song lau hon can thiet.
+        // Done using the state for this login attempt - delete the cookie right away, don't let it live longer than necessary.
         Cookie expiredCookie = new Cookie(STATE_COOKIE_NAME, "");
         expiredCookie.setPath("/");
         expiredCookie.setMaxAge(0);
@@ -81,8 +81,8 @@ public class OAuth2Controller {
 
         String exchangeCode = oAuth2Service.completeLogin(parsedProvider, code);
 
-        // Chi dua 1 ma trao doi 1 lan ngan han len URL, KHONG bao gio la accessToken/refreshToken
-        // that - xem OAuth2ServiceImpl.exchange() va POST /auth/oauth2/exchange ben duoi.
+        // Only put a short-lived, single-use exchange code on the URL, NEVER the real accessToken/refreshToken
+        // - see OAuth2ServiceImpl.exchange() and the POST /auth/oauth2/exchange endpoint below.
         String redirectUrl = "%s/auth/callback?code=%s".formatted(frontendBaseUrl, exchangeCode);
         return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(redirectUrl)).build();
     }

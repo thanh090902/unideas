@@ -7,13 +7,13 @@ import java.util.List;
 
 public interface AdminStatsService {
 
-    // Tong quan toan he thong: so lieu + top-5 theo thanh vien / bai post / rating trung binh
-    // (xem AdminStatsServiceImpl ve nguong toi thieu de vao bang xep hang "duoc yeu thich nhat").
+    // System-wide overview: figures + top-5 by members / posts / average rating
+    // (see AdminStatsServiceImpl for the minimum threshold to enter the "most popular" ranking).
     AdminOverviewResponse getOverview();
 
-    // Thong ke day du cho tung khoa hoc - hau thuan bang sap xep duoc tren trang admin stats.
+    // Full per-course stats - backs the sortable table on the admin stats page.
     List<CourseStatsResponse> getCourseStats();
 
-    // Render 1 bao cao PDF thuong hieu Unideas tu cung du lieu voi getOverview()/getCourseStats().
+    // Renders a Unideas-branded PDF report from the same data as getOverview()/getCourseStats().
     byte[] generateReportPdf();
 }

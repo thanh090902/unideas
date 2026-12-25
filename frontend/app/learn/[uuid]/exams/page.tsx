@@ -27,9 +27,9 @@ type ResultState = {
   totalCount: number;
 };
 
-// Trang lam bai kiem tra giua ky/cuoi ky (Module 08 phan 2): server tinh gio (expiresAt), tra loi
-// tung cau mot khong the quay lai, log hanh vi kha nghi (roi tab/thoat fullscreen/copy/paste) de
-// giang vien xem sau - KHONG tu dong huy bai o day, chi backend ghi nhan (xem ExamAttemptsDashboard).
+// Page for taking the midterm/final exam (Module 08 part 2): the server computes the time (expiresAt),
+// answering is one question at a time with no going back, and suspicious behavior (switching tabs/exiting
+// fullscreen/copy/paste) is logged for the instructor to review later - nothing is auto-voided here, only the backend records it (see ExamAttemptsDashboard).
 export default function CourseExamsPage({ params }: { params: Promise<{ uuid: string }> }) {
   const { uuid } = usePromise(params);
   const { ready } = useRequireRole(["STUDENT"]);
@@ -61,7 +61,7 @@ export default function CourseExamsPage({ params }: { params: Promise<{ uuid: st
     attemptRef.current = attempt;
   }, [attempt]);
 
-  // Dem nguoc theo dung expiresAt server tra ve - khong tin dong ho may client de tinh thoi gian con lai.
+  // Countdown based on the exact expiresAt the server returns - never trust the client machine's clock to compute the time remaining.
   useEffect(() => {
     if (!attempt) return;
     function tick() {
@@ -77,7 +77,7 @@ export default function CourseExamsPage({ params }: { params: Promise<{ uuid: st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt?.attemptUuid, attempt?.expiresAt]);
 
-  // Ghi log hanh vi kha nghi trong luc dang lam bai (fire-and-forget, khong chan bai lam).
+  // Log suspicious behavior while the attempt is in progress (fire-and-forget, doesn't block the attempt).
   useEffect(() => {
     if (!attempt) return;
 
@@ -123,7 +123,7 @@ export default function CourseExamsPage({ params }: { params: Promise<{ uuid: st
       setSelectedOption(null);
       setResult(null);
       document.documentElement.requestFullscreen?.().catch(() => {
-        // Trinh duyet co the tu choi (vd khong phai tu 1 user gesture that) - khong chan bai lam vi viec nay.
+        // The browser may refuse (e.g. not triggered by a real user gesture) - don't block the attempt over this.
       });
     } catch (err) {
       toast.error(apiErrorMessage(err, "Could not start exam"));

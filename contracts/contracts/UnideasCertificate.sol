@@ -4,9 +4,9 @@ pragma solidity ^0.8.24;
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 
-// Chung chi hoan thanh khoa hoc - ERC-721 soulbound (khong the chuyen nhuong). Owner cua contract
-// la vi relayer cua backend (private key trong Secrets Manager/bien moi truong) - chi backend
-// mint duoc; khong ai transfer duoc, ke ca chu so huu token.
+// Course-completion certificate - a soulbound (non-transferable) ERC-721. The contract owner is
+// the backend's relayer wallet (private key in Secrets Manager/env vars) - only the backend can
+// mint; nobody can transfer a token, not even its own holder.
 contract UnideasCertificate is ERC721, Ownable {
     uint256 private _nextTokenId;
     mapping(uint256 => string) private _tokenURIs;
@@ -25,7 +25,7 @@ contract UnideasCertificate is ERC721, Ownable {
         return _tokenURIs[tokenId];
     }
 
-    // Soulbound: chan moi transfer, chi cho phep mint (from == 0) va burn (to == 0)
+    // Soulbound: blocks every transfer, only allows mint (from == 0) and burn (to == 0)
     function _update(address to, uint256 tokenId, address auth) internal override returns (address) {
         address from = _ownerOf(tokenId);
         require(from == address(0) || to == address(0), "Soulbound: non-transferable");

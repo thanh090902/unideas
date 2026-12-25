@@ -27,9 +27,9 @@ function CallbackSkeleton() {
   );
 }
 
-// Dich den cuoi cung cua redirect GitHub/Google -> backend -> day: URL chi mang 1 ma trao doi 1
-// lan (khong phai JWT that), trang nay chi doi ma do lay cap token qua
-// completeOAuthLogin (xem AuthProvider.tsx / OAuth2ServiceImpl.exchange() o backend).
+// The final destination of the GitHub/Google -> backend -> here redirect chain: the URL only carries a
+// one-time exchange code (not a real JWT), this page just exchanges that code for the token pair via
+// completeOAuthLogin (see AuthProvider.tsx / OAuth2ServiceImpl.exchange() on the backend).
 function OAuthCallbackContent() {
   const searchParams = useSearchParams();
   const code = searchParams.get("code");

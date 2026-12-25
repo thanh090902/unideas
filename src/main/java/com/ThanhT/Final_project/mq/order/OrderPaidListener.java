@@ -26,12 +26,12 @@ public class OrderPaidListener {
     public void onOrderPaid(OrderEvent event) {
 
         OrderEntity order = orderRepository.findByUuid(event.getOrderUuid()).orElse(null);
-        if (order == null) return; // event khong khop don hang nao - bo qua thay vi crash consumer
+        if (order == null) return; // the event doesn't match any order - skip instead of crashing the consumer
 
         List<OrderItemEntity> items = orderItemRepository.findByOrderId(order.getId());
 
         for (OrderItemEntity item : items) {
-            // Idempotent: Stripe co the retry webhook, tranh tao trung Enrollment.
+            // Idempotent: Stripe may retry the webhook, avoid creating a duplicate Enrollment.
             boolean alreadyEnrolled = enrollmentRepository
                     .existsByUserIdAndCourseId(order.getUser().getId(), item.getCourse().getId());
             if (alreadyEnrolled) continue;

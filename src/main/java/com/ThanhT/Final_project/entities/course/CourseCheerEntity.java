@@ -8,8 +8,8 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-// 1 dong moi lan giang vien bam nut "Co vu" cho 1 khoa hoc - audit + la noi MQ event tham chieu toi
-// (xem CheerServiceImpl, CheerEmailListener) de listener tu truy lai danh sach hoc vien enroll.
+// One row each time the instructor clicks "Cheer" for a course - audit trail + the place the MQ event
+// refers back to (see CheerServiceImpl, CheerEmailListener) so the listener can look up the list of enrolled students itself.
 @Entity
 @Table(name = "course_cheers")
 @Getter

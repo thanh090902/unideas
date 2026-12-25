@@ -12,7 +12,7 @@ public record NotificationResponse(
         String previewText,
         UUID courseUuid,
         String courseTitle,
-        UUID postUuid, // null cho thong bao khong gan voi 1 bai cu the (vd CHEER)
+        UUID postUuid, // null for a notification not tied to a specific post (e.g. CHEER)
         String triggeredByName,
         LocalDateTime createdAt,
         LocalDateTime readAt

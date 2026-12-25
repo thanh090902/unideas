@@ -18,8 +18,8 @@ public interface CourseRatingRepository extends JpaRepository<CourseRatingEntity
 
     List<CourseRatingEntity> findByCourse_Id(Long courseId);
 
-    // Tra ve [courseId, avgRating, ratingCount] cho moi khoa hoc co >=1 rating - dung mot query
-    // thay vi N+1 cho AdminStatsServiceImpl va CourseRatingServiceImpl.getSummary().
+    // Returns [courseId, avgRating, ratingCount] for every course with >=1 rating - a single query
+    // instead of N+1, used by AdminStatsServiceImpl and CourseRatingServiceImpl.getSummary().
     @Query("SELECT r.course.id, AVG(r.rating), COUNT(r) FROM CourseRatingEntity r GROUP BY r.course.id")
     List<Object[]> aggregateByCourse();
 }

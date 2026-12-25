@@ -17,8 +17,8 @@ public interface EnrollmentRepository extends JpaRepository<EnrollmentEntity, Lo
 
     List<EnrollmentEntity> findByCourse_Id(Long courseId);
 
-    // So thanh vien (member count) cho moi khoa hoc, mot query duy nhat - dung cho AdminStatsServiceImpl
-    // thay vi goi findByCourse_Id().size() tung khoa hoc (N+1).
+    // Member count for every course, a single query - used by AdminStatsServiceImpl instead of
+    // calling findByCourse_Id().size() per course (N+1).
     @Query("SELECT e.course.id, COUNT(e) FROM EnrollmentEntity e GROUP BY e.course.id")
     List<Object[]> countByCourseGrouped();
 }

@@ -8,9 +8,10 @@ import org.hibernate.type.SqlTypes;
 
 import java.util.List;
 
-// "Chup" han noi dung cau hoi (da xao tron dap an) ngay luc bat dau lam bai - KHONG con giu FK toi
-// ExamQuestionEntity (ngan hang) nua. Nho vay giang vien sua/xoa/thay cau hoi trong ngan hang bat
-// cu luc nao cung khong anh huong gi den lich su cham diem cac luot da lam truoc do.
+// "Snapshots" the question content (with the answers already shuffled) right when the attempt starts -
+// it no longer keeps an FK to ExamQuestionEntity (the question bank). Thanks to this, the instructor
+// editing/deleting/replacing questions in the bank at any time never affects the grading history of
+// attempts already taken.
 @Entity
 @Table(
         name = "exam_attempt_questions",
@@ -33,13 +34,13 @@ public class ExamAttemptQuestionEntity {
     @Column(name = "question_text", nullable = false, columnDefinition = "text")
     private String questionText;
 
-    // Da o dung thu tu XAO TRON cho luot lam nay.
+    // Already in the SHUFFLED order for this attempt.
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false, columnDefinition = "jsonb")
     private List<String> options;
 
-    // Vi tri trong "options" (da xao tron o tren) la dap an dung - so sanh truc tiep voi
-    // selectedOptionIndex, khong can quy doi qua thu tu goc nua.
+    // The position in "options" (already shuffled above) that is the correct answer - compared directly
+    // against selectedOptionIndex, no need to convert back through the original order.
     @Column(name = "correct_option_index", nullable = false)
     private Integer correctOptionIndex;
 

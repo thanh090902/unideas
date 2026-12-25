@@ -6,10 +6,10 @@ import org.springframework.context.ApplicationListener;
 import org.springframework.core.env.Environment;
 
 /**
- * Spring Boot 4.x khong con tu dong cau hinh Flyway (autoconfigure module bi bo khoi core).
- * Chay migrate() thu cong tai day - ApplicationPreparedEvent no ra TRUOC khi bat ky singleton
- * bean nao (bao gom entityManagerFactory) duoc khoi tao trong refresh(), nen dam bao schema
- * da co truoc khi Hibernate validate.
+ * Spring Boot 4.x no longer auto-configures Flyway (the autoconfigure module was removed from
+ * core). Run migrate() manually here - ApplicationPreparedEvent fires BEFORE any singleton bean
+ * (including entityManagerFactory) is initialized during refresh(), so it guarantees the schema
+ * already exists before Hibernate validates it.
  */
 public class FlywayMigrationListener implements ApplicationListener<ApplicationPreparedEvent> {
 

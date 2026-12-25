@@ -14,9 +14,9 @@ class AdminStatsReportBuilderTest {
 
     private final AdminStatsReportBuilder builder = new AdminStatsReportBuilder();
 
-    // Smoke test: khong so sanh pixel, chi xac nhan render ra PDF hop le (xem skill docx/pdf
-    // "verify the output" - luon nhin qua output thuc te truoc khi bao xong, nhung voi 1 unit test
-    // thi kiem tra magic header %PDF la du de bat loi render vo HTML/CSS hong).
+    // Smoke test: doesn't compare pixels, just confirms it renders a valid PDF (see the docx/pdf skill's
+    // "verify the output" - always look at the actual output before reporting done, but for a unit test,
+    // checking the %PDF magic header is enough to catch a render that produces broken HTML/CSS).
     @Test
     void build_producesValidNonEmptyPdf_withFullData() {
         CourseStatsResponse course = new CourseStatsResponse(

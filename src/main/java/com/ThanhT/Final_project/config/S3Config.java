@@ -15,14 +15,14 @@ public class S3Config {
 
     @Bean
     public S3Presigner s3Presigner() {
-        // Credentials lay tu default chain (env var / IAM role tren App Runner) - khong hardcode key.
+        // Credentials come from the default chain (env var / IAM role on App Runner) - never hardcode keys.
         return S3Presigner.builder()
                 .region(Region.of(region))
                 .build();
     }
 
-    // Dung de backend tu ghi thang 1 file (vd JSON metadata chung chi) len S3 - khac voi S3Presigner
-    // (chi sinh URL de CLIENT tu upload/tai). Xem CertificateServiceImpl.
+    // Used for the backend to write a file directly to S3 (e.g. certificate JSON metadata) - unlike
+    // S3Presigner (which only generates a URL for the CLIENT to upload/download). See CertificateServiceImpl.
     @Bean
     public S3Client s3Client() {
         return S3Client.builder()

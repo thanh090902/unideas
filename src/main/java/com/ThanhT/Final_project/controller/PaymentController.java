@@ -21,7 +21,7 @@ public class PaymentController {
     PaymentService paymentService;
 
     // ================= STRIPE WEBHOOK =================
-    // Public - Stripe goi truc tiep, khong co JWT. Xac thuc bang chu ky trong header Stripe-Signature.
+    // Public - Stripe calls this directly, no JWT. Authenticated via the signature in the Stripe-Signature header.
     @PostMapping("/webhook/stripe")
     public ApiResponse<Void> stripeWebhook(
             @RequestBody String payload,

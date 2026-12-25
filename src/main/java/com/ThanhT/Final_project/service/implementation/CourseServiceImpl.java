@@ -60,7 +60,7 @@ public class CourseServiceImpl implements CourseService {
     private static final Pattern NON_ALNUM = Pattern.compile("[^a-z0-9]+");
     private static final Pattern DIACRITICS = Pattern.compile("\\p{InCombiningDiacriticalMarks}+");
 
-    // @NonFinal - day la config value bang @Value, khong phai dependency constructor-inject nhu cac field o tren.
+    // @NonFinal - this is a config value injected via @Value, not a constructor-injected dependency like the fields above.
     @NonFinal
     @Value("${app.aws.s3.bucket}")
     String bucket;
@@ -74,8 +74,8 @@ public class CourseServiceImpl implements CourseService {
     long presignGetTtlMinutes;
 
     // ================= SEARCH =================
-    // @Transactional bat buoc: open-in-view=false, ma CourseMapper doc lazy (category, instructor)
-    // sau khi repository query da tra ve - khong co transaction se nem LazyInitializationException.
+    // @Transactional is required: open-in-view=false, and CourseMapper reads lazy fields (category, instructor)
+    // after the repository query has already returned - without a transaction this throws a LazyInitializationException.
     @Override
     @Transactional
     public PageResponse<CourseSummaryResponse> search(String keyword, Long categoryId, int page, int size) {
@@ -89,7 +89,7 @@ public class CourseServiceImpl implements CourseService {
         return PageResponse.of(result);
     }
 
-    // ================= MY COURSES (instructor, moi trang thai ke ca DRAFT) =================
+    // ================= MY COURSES (instructor, all statuses including DRAFT) =================
     @Override
     @Transactional
     public List<CourseSummaryResponse> myCourses() {
@@ -110,12 +110,12 @@ public class CourseServiceImpl implements CourseService {
                 .orElseThrow(() -> new AppException(ErrorCode.COURSE_NOT_FOUND));
 
         if (course.getStatus() != CourseStatus.PUBLISHED && !isOwnerOrAdmin(course)) {
-            // Khong tiet lo su ton tai cua course chua publish cho nguoi khong lien quan.
+            // Don't reveal the existence of an unpublished course to unrelated users.
             throw new AppException(ErrorCode.COURSE_NOT_FOUND);
         }
 
         var videos = courseVideoRepository.findByCourseIdOrderByOrderIndexAsc(course.getId()).stream()
-                // Chi tra metadata video, khong kem URL phat - phat qua endpoint /videos rieng sau khi ghi danh.
+                // Only return video metadata, no playback URL - playback goes through a separate /videos endpoint after enrollment.
                 .map(video -> courseVideoMapper.toResponse(video, null))
                 .toList();
 
@@ -179,7 +179,7 @@ public class CourseServiceImpl implements CourseService {
         return courseMapper.toSummary(saved, resolveThumbnailUrl(saved));
     }
 
-    // ================= UNPUBLISH (quay ve DRAFT) =================
+    // ================= UNPUBLISH (revert to DRAFT) =================
     @Override
     @Transactional
     public CourseSummaryResponse unpublish(UUID uuid) {
@@ -196,7 +196,7 @@ public class CourseServiceImpl implements CourseService {
         return courseMapper.toSummary(saved, resolveThumbnailUrl(saved));
     }
 
-    // ================= ARCHIVE (admin, "xoa mem" - an khoi catalogue, giu nguyen du lieu) =================
+    // ================= ARCHIVE (admin, "soft delete" - hide from catalogue, keep the data) =================
     @Override
     @Transactional
     public CourseSummaryResponse archive(UUID uuid) {
@@ -214,7 +214,7 @@ public class CourseServiceImpl implements CourseService {
         return courseMapper.toSummary(saved, resolveThumbnailUrl(saved));
     }
 
-    // ================= UNARCHIVE (admin, khoi phuc ve DRAFT) =================
+    // ================= UNARCHIVE (admin, restore to DRAFT) =================
     @Override
     @Transactional
     public CourseSummaryResponse unarchive(UUID uuid) {
@@ -232,7 +232,7 @@ public class CourseServiceImpl implements CourseService {
         return courseMapper.toSummary(saved, resolveThumbnailUrl(saved));
     }
 
-    // ================= ADMIN SEARCH (moi course, bat ke status/chu so huu) =================
+    // ================= ADMIN SEARCH (every course, regardless of status/owner) =================
     @Override
     @Transactional
     public PageResponse<CourseSummaryResponse> adminSearch(
@@ -254,7 +254,7 @@ public class CourseServiceImpl implements CourseService {
 
         CourseEntity course = requireOwnedCourse(uuid);
 
-        // Key co dinh (khong doi moi lan) - upload lai la ghi de anh cu, khong tao rac tren S3.
+        // Fixed key (doesn't change each time) - re-uploading overwrites the old image instead of leaving junk on S3.
         String key = "courses/%s/thumbnail".formatted(course.getUuid());
 
         return new ThumbnailPresignResponse(presignPut(key));
@@ -322,8 +322,8 @@ public class CourseServiceImpl implements CourseService {
         return candidate;
     }
 
-    // Uu tien presign GET tu thumbnailKey (anh da upload qua flow moi) - fallback ve thumbnailUrl
-    // tho (gia tri go tay tu truoc khi co tinh nang upload) neu chua tung upload anh nao.
+    // Prefer a presigned GET from thumbnailKey (image uploaded via the new flow) - fall back to the raw
+    // thumbnailUrl (a value entered manually before the upload feature existed) if no image was ever uploaded.
     private String resolveThumbnailUrl(CourseEntity course) {
         if (course.getThumbnailKey() != null) {
             return presignGet(course.getThumbnailKey());

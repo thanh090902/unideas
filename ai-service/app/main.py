@@ -12,15 +12,15 @@ app = FastAPI(title="Unideas AI Service", version="1.0.0")
 
 
 # ================= HEALTH =================
-# Dung cho health check cua nen tang deploy (Render...) - khong goi Groq, chi xac nhan service dang chay.
+# Used by the deploy platform's health check (Render, etc.) - does not call Groq, just confirms the service is running.
 @app.get("/health")
 def health() -> dict:
     return {"status": "UP"}
 
-# Chi mot tu duy nhat ("Toxic" hoac "Safe"), temperature=0 de ket qua on dinh (khong ngau nhien
-# giua cac lan goi cung 1 noi dung). max_tokens=150 (khong phai vai token) vi model reasoning hien
-# tai tieu tokens cho phan "suy nghi" (message.reasoning) truoc khi xuat cau tra loi that su - qua
-# it token se bi cat mat cau tra loi (xem ask_groq trong groq_client.py).
+# Just a single word ("Toxic" or "Safe"); temperature=0 so the result is stable (not random
+# across repeated calls on the same content). max_tokens=150 (not just a few tokens) because the current
+# reasoning model spends tokens on the "thinking" part (message.reasoning) before it emits the actual
+# answer - too few tokens and the answer gets truncated (see ask_groq in groq_client.py).
 MODERATE_PROMPT = """You are a content moderator for an online course discussion forum.
 Task: classify the text as 'Toxic' or 'Safe'.
 Rules:
@@ -52,9 +52,9 @@ def moderate(payload: TextPayload) -> ModerateResponse:
     try:
         verdict = ask_groq(MODERATE_PROMPT.format(content=payload.content), max_tokens=150).lower()
     except Exception:
-        # Loi ha tang (Groq timeout/down) khong duoc chan luot dang bai cua nguoi dung - fail open
-        # ve phia "approved", giong dung tinh than GlobalExceptionHandler ben backend Java: khong
-        # de loi ha tang lam gian doan luong nghiep vu chinh.
+        # An infrastructure error (Groq timeout/down) must not block the user's post submission - fail
+        # open toward "approved", in the same spirit as the GlobalExceptionHandler on the Java backend:
+        # don't let an infrastructure error interrupt the core business flow.
         logger.exception("Groq call failed for /moderate, failing open to approved")
         return ModerateResponse(status="approved", score=0.0)
 
@@ -66,11 +66,12 @@ def moderate(payload: TextPayload) -> ModerateResponse:
 # ================= DETECT URGENCY =================
 @app.post("/api/v1/detect-urgency", response_model=DetectUrgencyResponse)
 def detect_urgency(payload: TextPayload) -> DetectUrgencyResponse:
-    # Bug thuc te (phat hien 17/11): endpoint nay thieu max_tokens nen roi vao dung cung mot loi
-    # da sua cho /moderate (xem comment tren MODERATE_PROMPT) - khong truyen max_tokens nghia la
-    # dung gia tri mac dinh cua server, qua nho de chua ca phan "suy nghi" (message.reasoning) LAN
-    # JSON 3 key + cau ly do can tra ve, nen content bi cat/rong, json.loads loi, fail-open thanh
-    # not-urgent 100% dung nhu "khong khan cap that". 400 token du cho JSON ngan + reasoning_effort=low.
+    # Real bug (found on 11/17): this endpoint was missing max_tokens and so hit exactly the same
+    # issue already fixed for /moderate (see the comment above MODERATE_PROMPT) - not passing max_tokens
+    # means the server's default value is used, which is too small to hold both the "thinking" part
+    # (message.reasoning) AND the 3-key JSON + reason sentence that need to be returned, so the content
+    # gets truncated/empty, json.loads fails, and it fails open to not-urgent 100% of the time - exactly
+    # as if it were "genuinely not urgent". 400 tokens is enough for a short JSON + reasoning_effort=low.
     try:
         raw = ask_groq(URGENCY_PROMPT.format(content=payload.content), json_mode=True, max_tokens=400)
         parsed = json.loads(raw)
@@ -80,7 +81,7 @@ def detect_urgency(payload: TextPayload) -> DetectUrgencyResponse:
             confidence=float(parsed.get("confidence", 0.0)),
         )
     except Exception:
-        # Fail open giong /moderate: khong bao gio de loi Groq bien 1 bai viet binh thuong
-        # thanh false-positive urgent (se lam phien giang vien vo ich) hay chan viec dang bai.
+        # Fail open just like /moderate: never let a Groq error turn a normal post into a
+        # false-positive urgent one (which would needlessly bother the instructor) or block posting.
         logger.exception("Groq call failed for /detect-urgency, failing open to not-urgent")
         return DetectUrgencyResponse(is_urgent=False, reason="AI service unavailable", confidence=0.0)

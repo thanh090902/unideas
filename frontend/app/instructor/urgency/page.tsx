@@ -13,9 +13,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { UrgencyQueueItemResponse, UrgentAlertMessage } from "@/lib/types";
 
-// Dashboard canh bao khan cap cho giang vien/admin - danh sach lay qua REST (nguon su that), banner
-// realtime qua WebSocket chi de bao "co cai moi, bam lam moi danh sach" (khong tu them item tu
-// payload WS de tranh du lieu WS/REST lech nhau - xem UrgencyServiceImpl.listQueue()).
+// Urgency alert dashboard for instructors/admins - the list is fetched via REST (the source of truth);
+// the realtime WebSocket banner is only to announce "something new, click to refresh the list" (never
+// adding an item from the WS payload itself, to avoid WS/REST data drifting apart - see UrgencyServiceImpl.listQueue()).
 export default function UrgencyDashboardPage() {
   const { ready, user } = useRequireRole(["INSTRUCTOR", "ADMIN"]);
 

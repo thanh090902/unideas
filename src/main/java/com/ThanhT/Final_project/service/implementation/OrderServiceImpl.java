@@ -90,7 +90,7 @@ public class OrderServiceImpl implements OrderService {
         order.setProviderSessionId(session.sessionId());
         orderRepository.save(order);
 
-        // Order da snapshot xong gio hang - xoa item de tranh checkout trung.
+        // The order has already snapshotted the cart - delete the items to avoid a duplicate checkout.
         cartItemRepository.deleteByCartId(cart.getId());
 
         return new OrderCheckoutResponse(order.getUuid(), session.checkoutUrl());

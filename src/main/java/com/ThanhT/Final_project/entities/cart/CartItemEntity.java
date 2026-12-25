@@ -36,7 +36,7 @@ public class CartItemEntity {
     @JoinColumn(name = "course_id", nullable = false)
     private CourseEntity course;
 
-    // Gia tai thoi diem them vao gio - khoa hoc co the doi gia sau, gio giu nguyen gia cu toi khi checkout.
+    // Price at the moment it was added to the cart - the course's price may change later, but the cart keeps the old price until checkout.
     @Column(name = "unit_price_snapshot", nullable = false, precision = 10, scale = 2)
     private BigDecimal unitPriceSnapshot;
 

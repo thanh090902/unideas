@@ -7,8 +7,8 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-// Log hanh vi kha nghi de giang vien xem lai - KHONG tu dong danh rot (tranh oan sai nguoi dung
-// co 2 man hinh, mat mang...). Xem ExamServiceImpl.recordProctorEvent.
+// Logs suspicious behavior for the instructor to review later - it does NOT auto-fail the attempt
+// (to avoid wrongly accusing a user with 2 monitors, a network drop...). See ExamServiceImpl.recordProctorEvent.
 @Entity
 @Table(
         name = "exam_proctor_events",

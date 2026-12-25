@@ -1,6 +1,6 @@
-// Hieu ung am thanh nhe cho quiz - dung Web Audio API co san trong trinh duyet, khong can file
-// audio rieng hay them dependency nao. "correct" la 1 chuoi 3 not vui tai (arpeggio trưởng);
-// "wrong" la 1 tieng "bloop" trung tinh, khong tao cam giac bi che trach.
+// Light sound effect for quizzes - uses the Web Audio API already available in the browser, no need
+// for a separate audio file or any extra dependency. "correct" is a pleasant 3-note sequence (a major
+// arpeggio); "wrong" is a neutral "bloop" sound, meant not to feel like a reprimand.
 export function playChime(kind: "correct" | "wrong") {
   if (typeof window === "undefined") return;
 
@@ -25,6 +25,6 @@ export function playChime(kind: "correct" | "wrong") {
 
     setTimeout(() => ctx.close().catch(() => {}), 800);
   } catch {
-    // Web Audio khong kha dung (VD trinh duyet cu, autoplay policy) - bo qua am thanh, khong chan UI.
+    // Web Audio isn't available (e.g. an old browser, autoplay policy) - skip the sound, don't block the UI.
   }
 }

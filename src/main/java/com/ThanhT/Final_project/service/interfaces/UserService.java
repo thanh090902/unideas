@@ -22,7 +22,7 @@ public interface UserService {
 
     List<UserResponse> listInstructors();
 
-    // Tu nguoi dung sua chinh ho (student/instructor/admin deu goi duoc) - khac update() o tren
-    // (chi admin, chi INSTRUCTOR/ADMIN) o cho khong doi role va doi email se bat lai xac thuc.
+    // Lets the user edit their own profile (callable by student/instructor/admin alike) - differs from update()
+    // above (admin-only, INSTRUCTOR/ADMIN only) in that it never changes role, and changing the email re-triggers verification.
     UserResponse updateOwnProfile(UUID currentUuid, ProfileUpdateRequest request);
 }

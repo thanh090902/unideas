@@ -13,9 +13,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Skeleton } from "@/components/ui/skeleton";
 import type { CertificateVerifyItemResponse } from "@/lib/types";
 
-// Trang cong khai - KHONG can dang nhap, tra cuu chung chi theo dia chi vi (xem
-// CertificateController.verify). Bat cu ai co link nay hoac quet QR deu xem duoc, dung tinh than
-// "xac thuc cong khai tren blockchain, khong can tin vao 1 co quan trung gian" cua module NFT.
+// A public page - does NOT require login, looks up certificates by wallet address (see
+// CertificateController.verify). Anyone with this link or who scans the QR code can view it, in keeping
+// with the NFT module's spirit of "publicly verifiable on-chain, no need to trust an intermediary authority".
 export default function VerifyCertificatePage() {
   return (
     <Suspense fallback={<div className="mx-auto max-w-2xl px-4 py-16"><Skeleton className="h-64 w-full" /></div>}>

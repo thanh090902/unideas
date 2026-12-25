@@ -23,7 +23,7 @@ public record UserCreateRequest(
         @NotBlank
         String fullName,
 
-        // Chi cho phep INSTRUCTOR/ADMIN - tai khoan STUDENT phai di qua /auth/register cong khai.
+        // Only allows INSTRUCTOR/ADMIN - STUDENT accounts must go through the public /auth/register.
         @NotNull
         UserRole role
 ) {

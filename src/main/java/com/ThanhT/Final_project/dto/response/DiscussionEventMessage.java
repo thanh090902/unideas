@@ -2,10 +2,10 @@ package com.ThanhT.Final_project.dto.response;
 
 import java.util.UUID;
 
-// Tin hieu NHE push qua WebSocket (/topic/course.{uuid}.discussion) - khong mang du lieu bai
-// viet/comment day du, chi bao "co gi do thay doi" de client goi lai REST (giu dung 1 noi ap dung
-// luat hien thi APPROVED-only, tranh code trung lap 2 duong - xem UrgentNotificationListener,
-// cung mo hinh nay da dung cho canh bao khan cap).
+// A LIGHTWEIGHT signal pushed over WebSocket (/topic/course.{uuid}.discussion) - it does not carry the
+// full post/comment data, it just signals "something changed" so the client calls REST again (keeping
+// exactly one place that applies the APPROVED-only display rule, avoiding duplicating that logic in two
+// places - see UrgentNotificationListener, which uses this same model for urgent alerts too).
 public record DiscussionEventMessage(
         String type,
         UUID postUuid,

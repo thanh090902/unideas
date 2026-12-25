@@ -44,13 +44,13 @@ public class PostCommentEntity {
     @Column(nullable = false, columnDefinition = "text")
     private String content;
 
-    // null = comment cap 0 (top-level). Khac null = reply cap 1 - PostCommentServiceImpl.create()
-    // tu choi gan parent cho 1 comment da co parent roi (khong cho reply-vao-reply, xem Module 05).
+    // null = a level-0 (top-level) comment. Non-null = a level-1 reply - PostCommentServiceImpl.create()
+    // refuses to assign a parent to a comment that already has a parent (no reply-to-a-reply, see Module 05).
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_comment_id")
     private PostCommentEntity parentComment;
 
-    // S3 key cua anh dinh kem (null = khong co anh) - cung quy uoc voi CoursePostEntity.imageKey.
+    // S3 key of the attached image (null = no image) - same convention as CoursePostEntity.imageKey.
     @Column(name = "image_key")
     private String imageKey;
 

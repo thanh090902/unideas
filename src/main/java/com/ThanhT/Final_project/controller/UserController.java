@@ -77,7 +77,7 @@ public class UserController {
                 .build();
     }
 
-    // ================= UPDATE OWN PROFILE (student/instructor/admin tu sua chinh ho) =================
+    // ================= UPDATE OWN PROFILE (student/instructor/admin editing their own profile) =================
     @PatchMapping("/me")
     public ApiResponse<UserResponse> updateOwnProfile(
             @RequestBody @Valid ProfileUpdateRequest request,

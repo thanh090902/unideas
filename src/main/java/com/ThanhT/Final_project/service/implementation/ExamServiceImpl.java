@@ -82,9 +82,9 @@ public class ExamServiceImpl implements ExamService {
                     return created;
                 });
 
-        // An toan sua bat cu luc nao: exam_attempt_questions chup han noi dung cau hoi ngay luc bat dau
-        // lam bai (xem start()), khong con giu FK toi ngan hang song - sua/xoa o day khong dung gi den
-        // lich su cham diem cac luot da lam truoc do.
+        // Safe to edit at any time: exam_attempt_questions snapshots the question content right when
+        // the attempt starts (see start()), and no longer holds an FK to the live question bank - editing
+        // /deleting here doesn't touch the grading history of previous attempts.
         exam.setTitle(request.title());
         exam.setTimeLimitMinutes(request.timeLimitMinutes());
         exam.setPassingScorePercent(request.passingScorePercent());
@@ -135,7 +135,7 @@ public class ExamServiceImpl implements ExamService {
         return result;
     }
 
-    // ================= GET FOR EDIT (instructor, kem dap an dung de tai lai form) =================
+    // ================= GET FOR EDIT (instructor, includes answers to repopulate the form) =================
     @Override
     @Transactional
     public ExamDetailResponse getForEdit(UUID examUuid) {
@@ -183,7 +183,7 @@ public class ExamServiceImpl implements ExamService {
         attempt.setUser(currentUser);
         attempt.setStatus(ExamAttemptStatus.IN_PROGRESS);
         attempt.setStartedAt(LocalDateTime.now());
-        // Instant (moc UTC tuyet doi) - KHONG dung LocalDateTime, xem giai thich o ExamAttemptEntity.expiresAt.
+        // Instant (absolute UTC timestamp) - do NOT use LocalDateTime, see the explanation on ExamAttemptEntity.expiresAt.
         attempt.setExpiresAt(Instant.now().plus(exam.getTimeLimitMinutes(), ChronoUnit.MINUTES));
 
         int orderIndex = 0;
@@ -253,7 +253,7 @@ public class ExamServiceImpl implements ExamService {
         if (attempt.getStatus() == ExamAttemptStatus.VOIDED) {
             throw new AppException(ErrorCode.EXAM_ATTEMPT_NOT_IN_PROGRESS);
         }
-        // Idempotent: goi lai submit tren 1 attempt da cham diem chi tra ve lai ket qua cu, khong cham lai.
+        // Idempotent: calling submit again on an already-graded attempt just returns the old result, doesn't re-grade.
         if (attempt.getStatus() == ExamAttemptStatus.IN_PROGRESS) {
             gradeAttempt(attempt, ExamAttemptStatus.SUBMITTED);
             examAttemptRepository.save(attempt);
@@ -277,13 +277,13 @@ public class ExamServiceImpl implements ExamService {
         if (!attempt.getUser().getId().equals(currentUser.getId())) {
             throw new AppException(ErrorCode.EXAM_ATTEMPT_ACCESS_DENIED);
         }
-        // Attempt da xong (nop/het gio) thi su kien khong con y nghia gi voi bai lam nua - bo qua.
+        // If the attempt is already finished (submitted/time's up), the event no longer means anything for the attempt - ignore it.
         if (attempt.getStatus() != ExamAttemptStatus.IN_PROGRESS) return;
 
         switch (request.eventType()) {
             case TAB_HIDDEN -> attempt.setTabHiddenCount(attempt.getTabHiddenCount() + 1);
             case FULLSCREEN_EXIT -> attempt.setFullscreenExitCount(attempt.getFullscreenExitCount() + 1);
-            default -> { /* COPY_ATTEMPT / PASTE_ATTEMPT: chi ghi log, khong co cot dem rieng */ }
+            default -> { /* COPY_ATTEMPT / PASTE_ATTEMPT: logged only, no dedicated counter column for these */ }
         }
         examAttemptRepository.save(attempt);
 
@@ -307,8 +307,9 @@ public class ExamServiceImpl implements ExamService {
     }
 
     // ================= AUTO-SUBMIT ON EXPIRY =================
-    // Server luon la nguon su that ve thoi gian - client dong/mat mang khong lam bai "ket" o
-    // IN_PROGRESS mai duoc, job nay quet moi phut va tu nop ho nhung cau da tra loi.
+    // The server is always the source of truth for time - a client closing/losing connection can't
+    // leave an attempt "stuck" in IN_PROGRESS forever; this job scans every minute and auto-submits
+    // whatever questions were answered.
     @Scheduled(fixedRate = 60000)
     @Transactional
     public void autoSubmitExpiredAttempts() {

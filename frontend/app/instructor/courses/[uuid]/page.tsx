@@ -78,7 +78,7 @@ export default function ManageCoursePage({ params }: { params: Promise<{ uuid: s
 
   function loadExams() {
     examApi.list(uuid).then(setExams).catch(() => {
-      // Chua co bai kiem tra nao la binh thuong - khong bao loi.
+      // Not having any exam yet is normal - don't report an error.
     });
   }
 

@@ -14,7 +14,7 @@ public record UserUpdateRequest(
         @NotBlank
         String fullName,
 
-        // Giong UserCreateRequest - chi cho phep INSTRUCTOR/ADMIN qua man admin nay.
+        // Same as UserCreateRequest - only allows INSTRUCTOR/ADMIN through this admin screen.
         @NotNull
         UserRole role
 ) {

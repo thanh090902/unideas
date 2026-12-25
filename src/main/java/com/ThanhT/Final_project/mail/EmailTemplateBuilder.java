@@ -13,13 +13,15 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
-// HTML chung cho moi email gui di (xac thuc tai khoan, cheer...) - mot noi duy nhat giu logo +
-// bo cuc, de them loai email moi khong phai copy lai HTML tu dau. Khong tach interface rieng vi
-// day la helper ha tang (giong JwtService/CurrentUserProvider), khong phai nghiep vu can mock rieng.
+// Shared HTML for every outgoing email (account verification, cheers...) - a single place holding
+// the logo + layout, so adding a new email type doesn't require copying the HTML from scratch. Not
+// split into a separate interface because this is infrastructure helper code (like
+// JwtService/CurrentUserProvider), not business logic that needs its own mock.
 //
-// Gui qua Resend HTTP API (port 443) thay vi SMTP (JavaMailSender cu) - Render free tier chan
-// toan bo outbound tren cong SMTP (da xac nhan: ca port 587 va 465 cung timeout giong nhau), khong
-// sua duoc bang config. HTTPS ra ngoai thi khong bi chan (Stripe API cung goi qua 443 binh thuong).
+// Sent via the Resend HTTP API (port 443) instead of SMTP (the old JavaMailSender) - Render's free
+// tier blocks all outbound traffic on the SMTP port (confirmed: both port 587 and 465 time out the
+// same way), and this can't be fixed with config. Outbound HTTPS isn't blocked (the Stripe API also
+// calls out over 443 normally).
 @Component
 public class EmailTemplateBuilder {
 
@@ -38,8 +40,8 @@ public class EmailTemplateBuilder {
     private final RestClient restClient = RestClient.create();
     private String logoBase64;
 
-    // Doc + encode logo 1 lan luc khoi dong (anh tinh, khong doi) - khong encode lai base64 moi
-    // lan gui mail.
+    // Read + encode the logo once at startup (static image, never changes) - don't re-encode to
+    // base64 on every email send.
     @PostConstruct
     void loadLogo() throws IOException {
         byte[] bytes = new ClassPathResource("email/unideas-logo.png").getContentAsByteArray();
@@ -73,8 +75,9 @@ public class EmailTemplateBuilder {
                     .retrieve()
                     .toBodilessEntity();
         } catch (RestClientException e) {
-            // Nem lai thanh RuntimeException de noi goi (AuthenticationServiceImpl/CheerEmailListener/
-            // UrgencyServiceImpl) van catch (Exception e) nhu cu, khong lam dung luong dang ky/cheer/SLA.
+            // Rethrown as a RuntimeException so callers (AuthenticationServiceImpl/CheerEmailListener/
+            // UrgencyServiceImpl) can still catch (Exception e) as before, without breaking the
+            // registration/cheer/SLA flow.
             throw new IllegalStateException("Gui email qua Resend loi: " + e.getMessage(), e);
         }
     }

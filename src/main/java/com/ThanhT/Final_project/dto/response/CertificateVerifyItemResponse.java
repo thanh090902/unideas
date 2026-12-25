@@ -2,7 +2,7 @@ package com.ThanhT.Final_project.dto.response;
 
 import java.time.LocalDateTime;
 
-// Public - khong dang nhap van xem duoc (tra cuu theo dia chi vi), xem CertificateController.
+// Public - viewable without logging in (looked up by wallet address), see CertificateController.
 public record CertificateVerifyItemResponse(
         String courseTitle,
         String studentName,

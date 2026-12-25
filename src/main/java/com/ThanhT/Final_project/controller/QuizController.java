@@ -16,8 +16,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
-// Khong dung 1 @RequestMapping chung cho ca class vi 2 nhom route khong chung tien to:
-// quan ly quiz nam duoi /courses/{uuid}/videos/{videoId}/quiz, nhung nop bai nam o /quiz/{quizId}/attempts.
+// Not using a single shared @RequestMapping for the whole class because the two route groups
+// don't share a prefix: managing a quiz lives under /courses/{uuid}/videos/{videoId}/quiz, but
+// submitting an attempt lives at /quiz/{quizId}/attempts.
 @RestController
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)

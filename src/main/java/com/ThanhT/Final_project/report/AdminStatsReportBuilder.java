@@ -16,10 +16,11 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 
-// Render bao cao thong ke admin thanh PDF tu HTML/CSS (openhtmltopdf) thay vi ve tung diem bang
-// PDFBox thuan - cung mot tinh than brand voi EmailTemplateBuilder (dung lai mau ACCENT/HEADER_BG
-// + logo) de email va bao cao PDF nhin nhu cung mot he thong. Khong tach interface rieng, cung
-// ly do nhu EmailTemplateBuilder: day la helper ha tang, khong phai nghiep vu can mock rieng.
+// Renders the admin stats report as a PDF from HTML/CSS (openhtmltopdf) instead of drawing each
+// point with raw PDFBox - the same branding spirit as EmailTemplateBuilder (reusing the
+// ACCENT/HEADER_BG colors + logo) so emails and the PDF report look like the same system. Not
+// split into a separate interface, for the same reason as EmailTemplateBuilder: this is
+// infrastructure helper code, not business logic that needs its own mock.
 @Component
 public class AdminStatsReportBuilder {
 

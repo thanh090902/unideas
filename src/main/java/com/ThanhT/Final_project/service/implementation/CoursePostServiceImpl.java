@@ -91,9 +91,10 @@ public class CoursePostServiceImpl implements CoursePostService {
         CourseEntity course = findCourse(courseUuid);
         UserEntity currentUser = currentUserProvider.getCurrentUser();
 
-        // Goi AI DONG BO truoc khi luu - dung tinh than dac ta "backend goi AI service moderate +
-        // detect-urgency truoc khi luu status cuoi cung" (khac voi Module 08 vốn xu ly bat dong bo
-        // qua MQ, o day can ket qua NGAY de quyet dinh status hien thi cho nguoi dang bai).
+        // Call the AI service SYNCHRONOUSLY before saving - in line with the spec's intent that the
+        // backend calls the AI moderate + detect-urgency service synchronously before saving the final
+        // post status (unlike Module 08, which processes asynchronously via MQ); here the result is
+        // needed IMMEDIATELY to decide the status shown to the person who created the post.
         var moderation = aiModerationService.moderate(request.content());
         var urgency = aiModerationService.detectUrgency(request.content());
 
@@ -119,11 +120,11 @@ public class CoursePostServiceImpl implements CoursePostService {
         publishDiscussionEvent(course.getUuid(), DiscussionEventMessage.POST_CREATED, post.getUuid(), null);
         notificationService.notifyNewPost(post);
 
-        // Bai moi tao chac chan chua co reaction/comment nao - khoi can truy van, gan thang 0/rong.
+        // A newly created post definitely has no reactions/comments yet - no need to query, just assign 0/empty directly.
         return postMapper.toResponse(post, EMPTY_REACTIONS, resolveImageUrl(post.getImageKey()), 0L);
     }
 
-    // ================= LIST (student thay APPROVED, instructor/admin thay tat ca) =================
+    // ================= LIST (students see APPROVED only, instructor/admin see everything) =================
     @Override
     @Transactional
     public List<PostResponse> list(UUID courseUuid) {
@@ -142,8 +143,8 @@ public class CoursePostServiceImpl implements CoursePostService {
 
         Map<Long, ReactionSummaryResponse> reactionsByPostId = reactionService.summarizeForPosts(postIds);
 
-        // Cung cach batch voi reactionService o tren - 1 truy van cho ca danh sach roi gom theo
-        // postId trong bo nho, tranh N+1 (xem PostCommentRepository.findByPost_IdIn).
+        // Same batching approach as reactionService above - 1 query for the whole list, then grouped by
+        // postId in memory, to avoid N+1 (see PostCommentRepository.findByPost_IdIn).
         Map<Long, Long> commentCountByPostId = postCommentRepository.findByPost_IdIn(postIds).stream()
                 .collect(Collectors.groupingBy(c -> c.getPost().getId(), Collectors.counting()));
 
@@ -156,7 +157,7 @@ public class CoursePostServiceImpl implements CoursePostService {
                 .toList();
     }
 
-    // ================= MODERATE (override quyet dinh cua AI) =================
+    // ================= MODERATE (override the AI's decision) =================
     @Override
     @Transactional
     public PostResponse moderate(UUID postUuid, PostModerateRequest request) {
@@ -182,7 +183,7 @@ public class CoursePostServiceImpl implements CoursePostService {
         return postMapper.toResponse(post, reactions, resolveImageUrl(post.getImageKey()), commentCount);
     }
 
-    // ================= ATTACHMENT: PRESIGN UPLOAD (dung chung cho post + comment) =================
+    // ================= ATTACHMENT: PRESIGN UPLOAD (shared by both post + comment) =================
     @Override
     public AttachmentPresignResponse presignAttachment(AttachmentPresignRequest request) {
 

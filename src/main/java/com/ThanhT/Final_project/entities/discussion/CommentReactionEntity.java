@@ -9,8 +9,8 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-// Tuong tu PostReactionEntity nhung gan voi 1 comment (ca top-level lan reply deu la PostCommentEntity,
-// xem Module 05 phan reply 1 cap).
+// Similar to PostReactionEntity but tied to a comment (both top-level and reply are PostCommentEntity,
+// see Module 05's one-level reply section).
 @Entity
 @Table(
         name = "comment_reactions",

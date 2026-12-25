@@ -1,55 +1,62 @@
 # Unideas — Frontend
 
-Giao diện web cho nền tảng khoá học Unideas. Next.js App Router + TypeScript (strict) + Tailwind v4, style riêng cho Unideas (không dùng theme mua sẵn) — nền xám-lạnh, điểm nhấn đồng/hổ phách, font Bricolage Grotesque (display) + IBM Plex Sans (body).
+The web UI for the Unideas course platform. Next.js App Router + TypeScript (strict) + Tailwind
+v4, a custom look for Unideas (no off-the-shelf theme) — a cool-gray background, copper/amber
+accent, Bricolage Grotesque (display) + IBM Plex Sans (body).
 
-## Chạy local
+## Running locally
 
-1. Backend phải chạy trước ở `http://localhost:8080/api/v1` (xem README ở thư mục gốc).
-2. Cài dependency:
+1. The backend must already be running at `http://localhost:8080/api/v1` (see the README at the
+   project root).
+2. Install dependencies:
    ```
    npm install
    ```
-3. (Tuỳ chọn) tạo `.env.local` nếu backend không chạy ở port mặc định:
+3. (Optional) create `.env.local` if the backend isn't running on the default port:
    ```
    NEXT_PUBLIC_API_URL=http://localhost:8080/api/v1
    ```
-   Không có file này app vẫn chạy được — giá trị trên là default cứng trong `lib/axiosClient.ts`.
-4. Chạy dev server:
+   The app works fine without this file — the value above is also the hardcoded default in
+   `lib/axiosClient.ts`.
+4. Run the dev server:
    ```
    npm run dev
    ```
-   Mở `http://localhost:3000`.
+   Open `http://localhost:3000`.
 
-## Kiểm tra trước khi nộp bài
+## Checks before submitting
 
 ```
 npx tsc --noEmit   # type-check
-npm run build      # production build - bắt lỗi Next.js-specific (vd thiếu Suspense)
+npm run build      # production build - catches Next.js-specific issues (e.g. missing Suspense)
 ```
 
-## Cấu trúc
+## Structure
 
 ```
-app/                     Route theo App Router (public, auth, cart/checkout, học tập, instructor, admin)
-components/               Component dùng chung (Navbar, CourseCard, AuthProvider, CartProvider...)
-components/ui/            Primitive tự viết theo phong cách shadcn (Button, Input, Checkbox, RadioGroup...)
-lib/api/                  1 file/domain, gọi axios + unwrap ApiResponse<T>
-lib/types.ts              Type khớp 1-1 với DTO backend
-lib/axiosClient.ts        Axios instance: tự gắn JWT, tự refresh token khi 401, unwrap response
-hooks/useRequireRole.ts   Bảo vệ trang theo role (redirect nếu chưa đăng nhập / sai role)
+app/                     App Router routes (public, auth, cart/checkout, learning, instructor, admin)
+components/               Shared components (Navbar, CourseCard, AuthProvider, CartProvider...)
+components/ui/            Hand-written primitives in a shadcn-style (Button, Input, Checkbox, RadioGroup...)
+lib/api/                  One file per domain, calling axios + unwrapping ApiResponse<T>
+lib/types.ts              Types matching the backend DTOs 1-1
+lib/axiosClient.ts        Axios instance: attaches the JWT, auto-refreshes on 401, unwraps responses
+hooks/useRequireRole.ts   Protects a page by role (redirects if not logged in / wrong role)
 ```
 
-## Trạng thái tính năng (khớp API đã build ở backend tính đến hết Tuần 1)
+## Features
 
-| Vai trò | Đã làm |
+| Role | Implemented |
 |---|---|
-| Khách/Student | Trang chủ (tìm kiếm, lọc danh mục, lọc miễn phí), chi tiết khoá học, đăng ký/đăng nhập, giỏ hàng, checkout Stripe, học tập (video player + tiến độ), lịch sử đơn hàng |
-| Instructor | Dashboard khoá học của tôi, tạo/sửa khoá học, xuất bản, upload video (presign S3 → PUT → complete) |
-| Admin | Quản lý danh mục, xem toàn bộ đơn hàng |
+| Guest/Student | Home page (search, category filter, free-only filter), course detail, register/login, cart, Stripe checkout, learning (video player + progress, anti-skip), quizzes, exams, discussion, certificates, wallet linking, order history, profile editing |
+| Instructor | My-courses dashboard, create/edit courses, publish, video upload (presign S3 → PUT → complete), quiz/exam builders, discussion moderation, urgency alert dashboard |
+| Admin | Category/user/order management, course moderation, admin stats |
 
-## Giới hạn đã biết (không phải bug)
+## Known limitations (not bugs)
 
-- **Video/S3**: cần biến môi trường AWS thật ở backend để presign/phát video hoạt động — không có, endpoint trả lỗi rõ ràng thay vì crash. Đã verify thật với S3 bucket thật ở phiên làm việc trước.
-- **Checkout/Stripe**: cần `STRIPE_SECRET_KEY` thật ở backend để tạo được Checkout Session — không có, trả lỗi 502 rõ ràng.
-- **Đăng ký luôn tạo role STUDENT** (đúng thiết kế backend) — chưa có UI cho Admin tạo tài khoản Instructor (chưa có `UserController`), phải gán role qua SQL khi test (xem `TESTING.md` ở thư mục gốc).
-- **Chưa test được responsive mobile bằng browser automation** trong phiên này (công cụ resize không đổi được viewport thật) — code dùng class Tailwind mobile-first chuẩn (`sm:`/`md:`/`lg:`) nên về lý thuyết đúng, nhưng nên tự kiểm tra lại bằng DevTools trước khi nộp.
+- **Video/S3**: needs real AWS environment variables on the backend for presign/playback to
+  work — without them, the endpoint returns a clear error instead of crashing.
+- **Checkout/Stripe**: needs a real `STRIPE_SECRET_KEY` on the backend to create a Checkout
+  Session — without it, a clear 502 error is returned.
+- **Registration always creates a STUDENT role** (matches the backend design) — Instructor/Admin
+  accounts are created through `/admin/users` by an existing admin, or via SQL for the very
+  first admin (see `TESTING.md` at the project root).

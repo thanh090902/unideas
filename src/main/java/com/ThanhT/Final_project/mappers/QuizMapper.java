@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class QuizMapper {
 
-    // Khong bao gio dua correctOptionIndex vao day - xem LectureQuizQuestionEntity.correctOptionIndex.
+    // Never include correctOptionIndex here - see LectureQuizQuestionEntity.correctOptionIndex.
     public QuizResponse toResponse(LectureQuizEntity entity) {
         if (entity == null) return null;
 

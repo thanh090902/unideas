@@ -39,7 +39,7 @@ public class ReactionServiceImpl implements ReactionService {
     PostCommentRepository postCommentRepository;
     CurrentUserProvider currentUserProvider;
 
-    // ================= REACT TO POST (upsert - doi loai la UPDATE, khong tao dong moi) =================
+    // ================= REACT TO POST (upsert - changing the type is an UPDATE, not a new row) =================
     @Override
     @Transactional
     public ReactionSummaryResponse reactToPost(UUID postUuid, ReactionType type) {
@@ -103,7 +103,7 @@ public class ReactionServiceImpl implements ReactionService {
         commentReactionRepository.delete(reaction);
     }
 
-    // ================= BATCH SUMMARY (danh cho list()/create() cua post va comment) =================
+    // ================= BATCH SUMMARY (used by list()/create() for posts and comments) =================
     @Override
     @Transactional
     public Map<Long, ReactionSummaryResponse> summarizeForPosts(List<Long> postIds) {

@@ -10,9 +10,9 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-// Bai viet thao luan quanh 1 khoa hoc. Moi bai di qua AI moderate + detect-urgency truoc khi co
-// status cuoi cung (xem CoursePostServiceImpl) - status luu lai KET QUA, khong phai "cho duyet thu cong"
-// mac dinh (giang vien/admin chi can override khi AI sai, xem PATCH /posts/{id}/moderate).
+// A discussion post around a course. Every post goes through AI moderate + detect-urgency before
+// getting a final status (see CoursePostServiceImpl) - status stores the RESULT, it does not default
+// to "pending manual review" (the instructor/admin only needs to override when the AI gets it wrong, see PATCH /posts/{id}/moderate).
 @Entity
 @Table(
         name = "course_posts",
@@ -53,13 +53,13 @@ public class CoursePostEntity {
     @Column(nullable = false)
     private PostStatus status = PostStatus.PENDING;
 
-    // Ket qua rieng tu AI detect-urgency - tach khoi status (mot bai co the vua APPROVED vua urgent,
-    // vd 1 bai chia se that su ve khung hoang tam ly nhung khong vi pham noi quy dien dan).
+    // A separate result from the AI detect-urgency step - kept apart from status (a post can be both
+    // APPROVED and urgent at once, e.g. a post genuinely sharing a mental health crisis that doesn't violate forum rules).
     @Column(name = "is_urgent", nullable = false)
     private Boolean isUrgent = false;
 
-    // S3 key cua anh dinh kem (null = khong co anh) - chi 1 anh moi bai, resolve ra presigned GET
-    // url o service layer (xem CoursePostServiceImpl), khong luu url tho (het han theo TTL).
+    // S3 key of the attached image (null = no image) - only 1 image per post, resolved into a presigned
+    // GET url at the service layer (see CoursePostServiceImpl); the raw url isn't stored (it expires by TTL).
     @Column(name = "image_key")
     private String imageKey;
 

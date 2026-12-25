@@ -35,7 +35,7 @@ public interface CourseService {
 
     CourseSummaryResponse completeThumbnailUpload(UUID uuid);
 
-    // Admin: moi course bat ke status/chu so huu (xem CourseRepository.adminSearch).
+    // Admin: every course regardless of status/owner (see CourseRepository.adminSearch).
     PageResponse<CourseSummaryResponse> adminSearch(
             CourseStatus status, String keyword, Long categoryId, UUID instructorUuid, int page, int size);
 }

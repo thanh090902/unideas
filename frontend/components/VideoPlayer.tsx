@@ -5,20 +5,20 @@ import toast from "react-hot-toast";
 import { Lock, Maximize, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { cn, formatDuration } from "@/lib/utils";
 
-// Player tuy bien thay the <video controls> mac dinh cua trinh duyet: controls goc KHONG the bi
-// chan tua toi mot cach dang tin cay bang JS (click thang vao thanh scrubber cua trinh duyet co
-// the vuot qua logic chan o "seeking" event tren mot so trinh duyet/thao tac) - phai tu ve thanh
-// tien trinh de kiem soat hoan toan pointer/keyboard. Day la lop UX; backend (recordProgress) van
-// la lop chan that su, gioi han theo thoi gian thuc da troi qua (xem CourseVideoServiceImpl).
+// Custom player replacing the browser's default <video controls>: the native controls CANNOT be
+// reliably blocked from seeking via JS (clicking directly on the browser's own scrubber bar can
+// bypass the blocking logic on the "seeking" event in some browsers/interactions) - we have to build our
+// own progress bar to fully control pointer/keyboard. This is the UX layer; the backend (recordProgress) is
+// still the real enforcement layer, capping based on actual elapsed real time (see CourseVideoServiceImpl).
 //
-// Nguoi dung phan hoi ban dau qua cung: da noi long theo 3 huong (giu tinh nghiem ngat that su o
-// backend, chi lam nhe trai nghiem):
-// 1. Cho phep tang toc do phat 0.5x-2x ngay ca khi dang khoa - xem nhanh van la xem het, khong
-//    phai bo qua. Backend da cho dung sai toi dung 2x toc do (PLAYBACK_ALLOWANCE_MULTIPLIER) nen
-//    an toan tuyet doi, khong can sua backend.
-// 2. Bot "la mang": chi hien 1 toast dau tien moi video (khong lap lai theo thoi gian), dua chu
-//    yeu vao tin hieu thi giac (con tro not-allowed + mau khac tren thanh tien trinh).
-// 3. Noi dung sai khi keo gan mep tu 1s len 4s - tranh cam giac bi chan vi trot tay vai px.
+// Initial user feedback said this was too strict: loosened in 3 directions (keeping the backend's
+// real strictness, just softening the experience):
+// 1. Allow raising playback speed 0.5x-2x even while locked - watching fast is still watching fully,
+//    not skipping. The backend already tolerates up to 2x speed (PLAYBACK_ALLOWANCE_MULTIPLIER), so this
+//    is completely safe, no backend change needed.
+// 2. Reduce "nagging": only show one toast the first time per video (doesn't repeat over time), relying
+//    mainly on a visual cue instead (not-allowed cursor + a different color on the progress bar).
+// 3. Relax the tolerance for dragging near the edge from 1s to 4s - avoid the feeling of being blocked over a stray few pixels.
 const SEEK_TOLERANCE_SECONDS = 4;
 const FIRST_PASS_THRESHOLD = 0.98;
 const ARROW_SEEK_SECONDS = 5;
@@ -53,11 +53,11 @@ export function VideoPlayer({
   const [playbackRate, setPlaybackRate] = useState(1);
   const [showSpeedMenu, setShowSpeedMenu] = useState(false);
 
-  // Video moi (chuyen bai giang) - nap lai moc chong tua tu tien do da luu tren server cho video do.
-  // CHI phu thuoc "src": initialWatchedSeconds/initialFirstPassCompleted chi la gia tri "seed" doc
-  // 1 lan khi bat dau video nay - neu them vao dependency array, moi lan cha component refetch du
-  // lieu (vd sau khi nop quiz, hoac sau khi video ket thuc) ma video dang xem KHONG doi, effect nay
-  // van bi chay lai va reset nham currentTime/isPlaying dang phat that, gay giat hinh.
+  // New video (switched lecture) - reload the anti-seek watermark from the progress already saved on the server for that video.
+  // ONLY depends on "src": initialWatchedSeconds/initialFirstPassCompleted are just "seed" values read
+  // once when this video starts - if added to the dependency array, every time the parent component refetches
+  // data (e.g. after submitting a quiz, or after a video ends) while the video being watched has NOT changed, this
+  // effect would still re-run and wrongly reset currentTime/isPlaying mid-playback, causing a visual glitch.
   useEffect(() => {
     maxWatchedRef.current = initialWatchedSeconds;
     unlockedRef.current = initialFirstPassCompleted;
@@ -68,8 +68,8 @@ export function VideoPlayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src]);
 
-  // Toc do phat giu nguyen khi chuyen video, khong reset ve 1x moi lan - hoc vien da chon toc do
-  // quen thi giu nguyen cho ca khoa hoc.
+  // Playback speed stays the same when switching videos, not reset to 1x every time - once a student
+  // picks a speed they're used to, keep it for the whole course.
   useEffect(() => {
     if (videoRef.current) videoRef.current.playbackRate = playbackRate;
   }, [playbackRate, src]);
@@ -127,8 +127,8 @@ export function VideoPlayer({
       return;
     }
 
-    // Khong keo, chi di chuot qua - doi con tro thanh "not-allowed" khi dang o vung bi khoa,
-    // giam bot phu thuoc vao toast (item 2: bot "la mang", dua vao tin hieu thi giac).
+    // Not dragging, just hovering - switch the cursor to "not-allowed" when over a locked region,
+    // reducing reliance on the toast (item 2: less "nagging", relying on a visual cue).
     if (!unlockedRef.current && trackRef.current && duration) {
       const rect = trackRef.current.getBoundingClientRect();
       const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));

@@ -45,20 +45,20 @@ public class NotificationServiceImpl implements NotificationService {
 
     private static final int PREVIEW_LENGTH = 140;
 
-    // ================= NEW POST (chi bao giang vien - bai dau tien cua 1 thread, chua ai "tham gia") =================
-    // Bai bi AI moderation tu choi (REJECTED) bao bang 1 loai thong bao rieng (POST_FLAGGED) thay vi
-    // "bai moi" binh thuong, de giang vien phan biet ngay can vao kiem duyet thay vi chi la bai moi.
+    // ================= NEW POST (notify the instructor only - the first post of a thread, no one has "joined" yet) =================
+    // A post rejected by AI moderation (REJECTED) is reported with its own notification type (POST_FLAGGED) instead of
+    // a regular "new post", so the instructor can immediately tell it needs moderation rather than just being a new post.
     @Override
     @Transactional
     public void notifyNewPost(CoursePostEntity post) {
         UserEntity instructor = post.getCourse().getInstructor();
-        if (instructor.getId().equals(post.getAuthor().getId())) return; // giang vien tu dang bai - khoi tu bao chinh minh
+        if (instructor.getId().equals(post.getAuthor().getId())) return; // instructor posted it themselves - don't notify yourself
 
         NotificationType type = post.getStatus() == PostStatus.REJECTED ? NotificationType.POST_FLAGGED : NotificationType.NEW_POST;
         createAndPush(instructor, type, post.getCourse(), post, post.getAuthor(), post.getContent(), post.getIsUrgent());
     }
 
-    // ================= NEW COMMENT (giang vien luon nhan + nguoi da tung tham gia thread nay) =================
+    // ================= NEW COMMENT (instructor always receives it + anyone who has participated in this thread) =================
     @Override
     @Transactional
     public void notifyNewComment(PostCommentEntity comment) {
@@ -69,14 +69,14 @@ public class NotificationServiceImpl implements NotificationService {
         recipientIds.add(instructor.getId());
         recipientIds.add(post.getAuthor().getId());
         recipientIds.addAll(postCommentRepository.findDistinctAuthorIdsByPost_Id(post.getId()));
-        recipientIds.remove(comment.getAuthor().getId()); // khong tu bao nguoi vua comment
+        recipientIds.remove(comment.getAuthor().getId()); // don't notify the person who just commented
 
         for (UserEntity recipient : userRepository.findAllById(recipientIds)) {
             createAndPush(recipient, NotificationType.NEW_COMMENT, post.getCourse(), post, comment.getAuthor(), comment.getContent(), false);
         }
     }
 
-    // ================= CHEER (khong gan voi bai cu the - co vu ca khoa hoc, xem CheerServiceImpl) =================
+    // ================= CHEER (not tied to a specific post - cheering the whole course, see CheerServiceImpl) =================
     @Override
     @Transactional
     public void notifyCheer(UserEntity student, CourseCheerEntity cheer) {

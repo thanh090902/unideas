@@ -36,7 +36,7 @@ public class UrgencyController {
                 .build();
     }
 
-    // ================= ACKNOWLEDGE (dung dong ho SLA) =================
+    // ================= ACKNOWLEDGE (stop the SLA clock) =================
     @PatchMapping("/{id}/acknowledge")
     public ApiResponse<UrgencyQueueItemResponse> acknowledge(
             @PathVariable UUID id,

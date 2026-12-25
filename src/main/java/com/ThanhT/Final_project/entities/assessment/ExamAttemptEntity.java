@@ -53,11 +53,12 @@ public class ExamAttemptEntity {
     @Column(name = "started_at", nullable = false, updatable = false)
     private LocalDateTime startedAt;
 
-    // = started_at + exam.timeLimitMinutes, server set luc tao attempt - khong doi duoc sau do.
-    // Dung Instant (co moc thoi gian tuyet doi UTC), KHONG dung LocalDateTime - frontend parse chuoi
-    // ISO nay bang new Date(), neu thieu hau to 'Z'/offset thi trinh duyet hieu nham la gio dia
-    // phuong cua may client thay vi UTC. Backend chay tren Render o mui gio UTC con trinh duyet o
-    // Viet Nam la UTC+7 nen bai thi bi coi la het han ngay khi vua bat dau (bug that da xay ra 20/09).
+    // = started_at + exam.timeLimitMinutes, set by the server when the attempt is created - cannot be changed afterward.
+    // Uses Instant (an absolute UTC timestamp), NOT LocalDateTime - the frontend parses this ISO string
+    // with new Date(), and if the 'Z'/offset suffix is missing the browser misinterprets it as the
+    // client machine's local time instead of UTC. The backend runs on Render in UTC while the browser in
+    // Vietnam is UTC+7, so the exam ended up being treated as already expired right at the start (a real
+    // bug that happened on 09/20).
     @Column(name = "expires_at", nullable = false, updatable = false)
     private Instant expiresAt;
 

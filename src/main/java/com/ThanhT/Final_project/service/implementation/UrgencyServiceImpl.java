@@ -45,8 +45,8 @@ public class UrgencyServiceImpl implements UrgencyService {
     String frontendBaseUrl;
 
     // ================= LIST QUEUE =================
-    // Admin thay TOAN BO canh bao he thong; giang vien chi thay canh bao cua khoa hoc minh phu
-    // trach (xem UrgencyEscalationEntity.instructor - chup lai giang vien tai thoi diem tao).
+    // Admin sees ALL system alerts; an instructor only sees alerts for the courses they are
+    // responsible for (see UrgencyEscalationEntity.instructor - a snapshot of the instructor at creation time).
     @Override
     @Transactional
     public List<UrgencyQueueItemResponse> listQueue(boolean onlyPending) {
@@ -63,7 +63,7 @@ public class UrgencyServiceImpl implements UrgencyService {
                 .toList();
     }
 
-    // ================= ACKNOWLEDGE (dung dong ho SLA) =================
+    // ================= ACKNOWLEDGE (stops the SLA clock) =================
     @Override
     @Transactional
     public UrgencyQueueItemResponse acknowledge(UUID escalationUuid) {
@@ -88,10 +88,10 @@ public class UrgencyServiceImpl implements UrgencyService {
         return urgencyMapper.toResponse(escalation);
     }
 
-    // ================= SLA ESCALATION (quet moi phut) =================
-    // Amazon MQ khong ho tro delayed-exchange chuan nen khong dung MQ de "hen gio" - quet dinh ky
-    // giong het pattern ExamServiceImpl.autoSubmitExpiredAttempts(). sla_minutes luu rieng tung
-    // dong nen phai tinh han o tang Java, khong the loc dung bang 1 query (xem repository).
+    // ================= SLA ESCALATION (polls every minute) =================
+    // Amazon MQ doesn't support a standard delayed-exchange, so MQ isn't used as a "timer" here - instead
+    // we poll periodically, the same pattern as ExamServiceImpl.autoSubmitExpiredAttempts(). sla_minutes is
+    // stored per row, so the deadline must be computed in the Java layer; it can't be filtered with a single query (see repository).
     @Scheduled(fixedRate = 60000)
     @Transactional
     public void escalateOverdueAlerts() {
@@ -127,8 +127,8 @@ public class UrgencyServiceImpl implements UrgencyService {
                     "[Action needed] Urgent post still unacknowledged — %s".formatted(escalation.getPost().getCourse().getTitle()),
                     "An urgent post needs your attention", body, "Review in dashboard", dashboardUrl);
         } catch (Exception e) {
-            // Khong de 1 email loi (vd chua cau hinh SMTP that) lam dung ca vong quet - log lai va
-            // tiep tuc, giong tinh than fail-gracefully da dung cho S3/Stripe/Web3 trong du an nay.
+            // Don't let one failed email (e.g. SMTP not configured for real yet) stop the whole poll cycle - log it and
+            // keep going, following the same fail-gracefully spirit already used for S3/Stripe/Web3 in this project.
             log.error("Could not send SLA escalation email for escalation {}: {}", escalation.getUuid(), e.getMessage());
         }
     }

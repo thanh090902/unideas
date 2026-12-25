@@ -61,10 +61,10 @@ public class CertificateEntity {
     @Column(name = "tx_hash", length = 66)
     private String txHash;
 
-    // URL S3 presigned GET (TTL dai, xem CertificateServiceImpl) toi file JSON metadata - day chinh
-    // la gia tri tokenURI tren chain. Han che biet truoc: presigned URL se het han sau vai ngay,
-    // khong phai giai phap luu tru vinh vien that su (production that can IPFS/pinning service) -
-    // du voi do an nay la du de demo/cham diem.
+    // A presigned S3 GET URL (long TTL, see CertificateServiceImpl) to the JSON metadata file - this is
+    // exactly the tokenURI value on-chain. Known limitation: the presigned URL will expire after a few
+    // days, so it isn't a truly permanent storage solution (a real production setup would need
+    // IPFS/a pinning service) - but it's good enough to demo/grade this project.
     @Column(name = "metadata_uri", length = 500)
     private String metadataUri;
 

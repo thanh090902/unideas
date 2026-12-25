@@ -54,7 +54,7 @@ public class PaymentServiceImpl implements PaymentService {
         switch (event.getType()) {
             case EVENT_CHECKOUT_COMPLETED -> handleCheckoutCompleted(event, payload);
             case EVENT_CHECKOUT_EXPIRED -> handleCheckoutExpired(event, payload);
-            default -> { /* Cac loai event khac chua can xu ly trong MVP */ }
+            default -> { /* Other event types don't need handling yet in the MVP */ }
         }
     }
 
@@ -64,7 +64,7 @@ public class PaymentServiceImpl implements PaymentService {
         if (session == null) return;
 
         OrderEntity order = orderRepository.findByProviderSessionId(session.getId()).orElse(null);
-        if (order == null || order.getStatus() == OrderStatus.PAID) return; // idempotent neu Stripe retry webhook
+        if (order == null || order.getStatus() == OrderStatus.PAID) return; // idempotent if Stripe retries the webhook
 
         order.setStatus(OrderStatus.PAID);
         order.setPaidAt(LocalDateTime.now());
@@ -104,10 +104,10 @@ public class PaymentServiceImpl implements PaymentService {
         orderEventProducer.publishPaymentFailed(order.getUuid());
     }
 
-    // getObject() tra ve rong neu apiVersion cua event khac voi ban SDK dang dung (rat de xay ra vi
-    // tai khoan Stripe cua nguoi dung co the o mot API version moi hon stripe-java:29.0.0) - day la
-    // hanh vi da biet cua thu vien, KHONG phai loi cua request. deserializeUnsafe() la co che du
-    // phong chinh thuc cua Stripe cho dung truong hop nay, chi can id/paymentIntent nen an toan.
+    // getObject() returns empty if the event's apiVersion differs from the SDK version in use (quite likely
+    // to happen, since a user's Stripe account may be on a newer API version than stripe-java:29.0.0) - this
+    // is known library behavior, NOT a bug in the request. deserializeUnsafe() is Stripe's official fallback
+    // mechanism for exactly this case, and it's safe here since we only need id/paymentIntent.
     private Session extractSession(Event event) {
         var deserializer = event.getDataObjectDeserializer();
         Session session = (Session) deserializer.getObject().orElse(null);

@@ -8,8 +8,8 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-// Lien ket 1 tai khoan Unideas voi 1 danh tinh GitHub/Google that - khac WalletEntity (gioi han
-// 1 vi/user), 1 user co the lien ket ca GitHub lan Google (xem OAuth2ServiceImpl).
+// Links a Unideas account to a real GitHub/Google identity - unlike WalletEntity (limited to
+// 1 wallet/user), a user can link both GitHub and Google (see OAuth2ServiceImpl).
 @Entity
 @Table(
         name = "oauth_accounts",
@@ -40,8 +40,8 @@ public class OAuthAccountEntity {
     @Column(nullable = false, length = 20)
     private OAuthProvider provider;
 
-    // Id nguoi dung THAT tu provider (vd GitHub "id" dang so, Google "sub") - khong phai email,
-    // vi email co the doi con id nay la vinh vien theo tai khoan.
+    // The REAL user id from the provider (e.g. GitHub's numeric "id", Google's "sub") - not the email,
+    // since the email can change while this id stays permanent for the account.
     @Column(name = "provider_user_id", nullable = false, length = 100)
     private String providerUserId;
 

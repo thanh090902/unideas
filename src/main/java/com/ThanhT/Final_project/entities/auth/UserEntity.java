@@ -56,8 +56,9 @@ public class UserEntity {
     @Column(nullable = false)
     private Boolean active = true;
 
-    // Rieng biet voi active (active = da xac thuc email chua) - suspended la admin khoa tai
-    // khoan (vd xu ly vi pham), de 2 ly do khong bi gop chung 1 field gay nham lan thong bao loi.
+    // Kept separate from active (active = whether the email has been verified) - suspended means an
+    // admin has locked the account (e.g. handling a violation); keeping the 2 reasons in separate fields
+    // avoids confusing error messages.
     @Column(nullable = false)
     private Boolean suspended = false;
 

@@ -2,7 +2,7 @@ package com.ThanhT.Final_project.dto.response;
 
 import java.util.List;
 
-// options da o dung thu tu XAO TRON cho luot lam nay - khong bao gio kem correctOptionIndex.
+// options are already in the SHUFFLED order for this attempt - never includes correctOptionIndex.
 public record ExamQuestionViewResponse(
         Long attemptQuestionId,
         String questionText,

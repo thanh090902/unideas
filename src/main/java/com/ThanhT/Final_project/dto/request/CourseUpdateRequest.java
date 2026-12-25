@@ -24,7 +24,7 @@ public record CourseUpdateRequest(
         @Size(min = 3, max = 3)
         String currency,
 
-        // null = giu nguyen gia tri hien tai - xem CourseEntity.strictProgressEnabled.
+        // null = keep the current value - see CourseEntity.strictProgressEnabled.
         Boolean strictProgressEnabled
 ) {
 }

@@ -52,7 +52,7 @@ export const examApi = {
 
   proctorEvent: (attemptUuid: string, eventType: string) =>
     axiosClient.post(`/exams/attempts/${attemptUuid}/proctor-event`, { eventType }).catch(() => {
-      // fire-and-forget - khong lam gian doan bai lam neu request nay that bai
+      // fire-and-forget - doesn't interrupt the attempt if this request fails
     }),
 
   instructorAttempts: (examUuid: string) =>

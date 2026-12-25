@@ -17,8 +17,8 @@ public interface CoursePostRepository extends JpaRepository<CoursePostEntity, Lo
 
     List<CoursePostEntity> findByCourse_IdAndStatusOrderByCreatedAtDesc(Long courseId, PostStatus status);
 
-    // So bai post cho moi khoa hoc, mot query duy nhat - dung cho AdminStatsServiceImpl (xem
-    // EnrollmentRepository.countByCourseGrouped() cho cung ly do/cach lam).
+    // Post count for every course, a single query - used by AdminStatsServiceImpl (see
+    // EnrollmentRepository.countByCourseGrouped() for the same reasoning/approach).
     @Query("SELECT p.course.id, COUNT(p) FROM CoursePostEntity p GROUP BY p.course.id")
     List<Object[]> countByCourseGrouped();
 }

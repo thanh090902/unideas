@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class OrderFailedListener {
 
-    // Gui email thong bao that bai la stretch (chua co template email trong scope hien tai) -
-    // log lai de khong mat event, hoan thien khi lam phan email o buoc sau.
+    // Sending a failure-notification email is a stretch goal (no email template in the current
+    // scope yet) - just log it so the event isn't lost, to be completed when the email piece is built later.
     @RabbitListener(queues = OrderMQConfig.QUEUE_NOTIFY)
     public void onOrderFailed(OrderEvent event) {
         log.info("Order payment failed: orderUuid={}", event.getOrderUuid());

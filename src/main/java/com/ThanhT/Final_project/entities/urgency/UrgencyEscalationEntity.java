@@ -9,10 +9,10 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-// Vong doi xu ly 1 canh bao khan cap: tao khi AI detect-urgency=true tren 1 CoursePost, dong ho SLA
-// bat dau tinh tu notified_instructor_at. Neu qua sla_minutes ma van chua acknowledged_at thi
-// @Scheduled job gui email escalation (xem UrgencyEscalationScheduler), set escalated_email_sent_at
-// dung 1 lan (khong spam lai).
+// The lifecycle of handling an urgent alert: created when AI detect-urgency=true on a CoursePost, the
+// SLA clock starts counting from notified_instructor_at. If sla_minutes is exceeded and acknowledged_at
+// is still not set, the @Scheduled job sends an escalation email (see UrgencyEscalationScheduler),
+// setting escalated_email_sent_at exactly once (no repeat spamming).
 @Entity
 @Table(
         name = "urgency_escalations",
@@ -42,8 +42,8 @@ public class UrgencyEscalationEntity {
     @JoinColumn(name = "post_id", nullable = false, unique = true)
     private CoursePostEntity post;
 
-    // Giang vien phu trach khoa hoc tai thoi diem tao - chup lai (khong doc lai course.instructor
-    // moi lan) de lich su khong doi neu quyen so huu khoa hoc thay doi sau nay.
+    // The instructor in charge of the course at creation time - snapshotted (not re-read from
+    // course.instructor each time) so the history stays unchanged if course ownership changes later.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "instructor_id", nullable = false)
     private UserEntity instructor;

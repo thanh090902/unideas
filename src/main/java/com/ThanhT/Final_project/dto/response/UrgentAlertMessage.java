@@ -2,8 +2,8 @@ package com.ThanhT.Final_project.dto.response;
 
 import java.util.UUID;
 
-// Payload day qua WebSocket toi /topic/instructor.{instructorId}.urgent - giu toi gian, chi du de
-// giang vien bat duoc thong bao roi tu vao UI goi lai REST lay chi tiet day du (xem UrgencyController).
+// Payload pushed over WebSocket to /topic/instructor.{instructorId}.urgent - kept minimal, just enough
+// for the instructor to catch the notification and have the UI itself call REST for the full details (see UrgencyController).
 public record UrgentAlertMessage(
         UUID escalationUuid,
         UUID courseUuid,

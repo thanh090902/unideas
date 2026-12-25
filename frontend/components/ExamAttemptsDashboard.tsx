@@ -7,8 +7,8 @@ import { examApi } from "@/lib/api/exam";
 import { apiErrorMessage } from "@/lib/axiosClient";
 import type { ExamAttemptSummaryResponse } from "@/lib/types";
 
-// Dashboard cho giang vien xem diem + so su kien kha nghi (roi tab/thoat fullscreen) tung luot lam -
-// CHI HIEN THI de giang vien tu quyet dinh, khong tu dong huy bai nao (xem ExamProctorEventEntity).
+// Dashboard for the instructor to see the score + count of suspicious events (switched tabs/exited
+// fullscreen) per attempt - DISPLAY ONLY, letting the instructor decide; nothing auto-voids an attempt (see ExamProctorEventEntity).
 export function ExamAttemptsDashboard({ examUuid, onClose }: { examUuid: string; onClose: () => void }) {
   const [attempts, setAttempts] = useState<ExamAttemptSummaryResponse[] | null>(null);
 

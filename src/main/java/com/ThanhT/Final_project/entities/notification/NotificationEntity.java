@@ -11,9 +11,9 @@ import lombok.Setter;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-// Lop thong bao nhe cho ca sinh vien lan giang vien (xem NotificationServiceImpl.notifyNewPost()/
-// notifyNewComment() de biet ai nhan khi nao) - khac voi UrgencyEscalationEntity (van giu nguyen,
-// la noi theo doi SLA/acknowledge rieng cho giang vien voi bai khan cap).
+// A lightweight notification layer for both students and instructors (see NotificationServiceImpl.notifyNewPost()/
+// notifyNewComment() to see who receives what and when) - distinct from UrgencyEscalationEntity (kept
+// as-is, which is the dedicated place tracking SLA/acknowledge for instructors on urgent posts).
 @Entity
 @Table(
         name = "notifications",
@@ -51,7 +51,7 @@ public class NotificationEntity {
     @JoinColumn(name = "course_id", nullable = false)
     private CourseEntity course;
 
-    // Null cho thong bao khong gan voi 1 bai cu the (vd CHEER - co vu ca khoa hoc, xem
+    // Null for a notification not tied to a specific post (e.g. CHEER - cheering the whole course, see
     // NotificationServiceImpl.notifyCheer).
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "post_id")

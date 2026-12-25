@@ -32,8 +32,9 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
 
-    // Danh sach domain frontend duoc goi API, phan cach boi dau phay - localhost cho dev, domain
-    // Vercel that cho production (xem DEPLOY.md). Khong hardcode de doi domain khong can sua code.
+    // List of frontend domains allowed to call the API, comma-separated - localhost for dev, the
+    // real Vercel domain for production (see DEPLOY.md). Not hardcoded so changing the domain
+    // doesn't require a code change.
     @Value("${app.cors.allowed-origins}")
     private String corsAllowedOrigins;
 
@@ -51,12 +52,13 @@ public class SecurityConfig {
             "/swagger-ui/**",
             "/v3/api-docs/**",
             "/health",
-            // Handshake HTTP layer khong mang JWT (STOMP CONNECT frame moi mang, xem
-            // StompAuthChannelInterceptor) - bo qua Spring Security o day, tu xac thuc rieng o tang STOMP.
+            // The HTTP handshake layer doesn't carry the JWT (only the STOMP CONNECT frame carries
+            // it, see StompAuthChannelInterceptor) - skip Spring Security here and authenticate
+            // separately at the STOMP layer.
             "/ws/**"
     };
 
-    // Chi cho phep GET tren cac route nay - POST/PATCH van yeu cau dang nhap + role (xem CourseController/CategoryController).
+    // Only allow GET on these routes - POST/PATCH still require login + role (see CourseController/CategoryController).
     private static final String[] PUBLIC_GET = {
             "/courses",
             "/courses/*",
@@ -68,10 +70,11 @@ public class SecurityConfig {
     };
 
     /**
-     * Mac dinh Spring Security tra 403 cho ca truong hop chua dang nhap lan khong du quyen.
-     * Ep tra dung 401 (UNAUTHENTICATED) khi thieu/sai token, giu 403 (FORBIDDEN, xem
-     * GlobalExceptionHandler.handleAccessDenied) rieng cho truong hop da dang nhap nhung
-     * khong du quyen - dung ngu nghia ErrorCode da khai bao.
+     * By default, Spring Security returns 403 for both the not-logged-in case and the
+     * insufficient-permission case. Force a proper 401 (UNAUTHENTICATED) when the token is
+     * missing/invalid, and keep 403 (FORBIDDEN, see GlobalExceptionHandler.handleAccessDenied)
+     * only for the case where the user is logged in but lacks permission - matching the
+     * ErrorCode semantics already declared.
      */
     @Bean
     public AuthenticationEntryPoint authenticationEntryPoint(ObjectMapper objectMapper) {

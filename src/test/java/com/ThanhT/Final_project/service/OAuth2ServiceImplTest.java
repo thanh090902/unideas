@@ -29,9 +29,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-// Chi test phan KHONG dung toi goi HTTP that ra GitHub/Google (exchange(), buildAuthorizeUrl()) -
-// completeLogin()/findOrCreateUser() can RestClient that nen khong unit test o day, giong tien le
-// da co voi AiModerationServiceImpl (chua co unit test rieng cho phan goi Groq that).
+// Only tests the part that does NOT touch a real HTTP call to GitHub/Google (exchange(), buildAuthorizeUrl()) -
+// completeLogin()/findOrCreateUser() need a real RestClient so they aren't unit tested here, following the
+// precedent already set with AiModerationServiceImpl (no dedicated unit test yet for the part that calls the real Groq).
 @ExtendWith(MockitoExtension.class)
 class OAuth2ServiceImplTest {
 
@@ -56,8 +56,8 @@ class OAuth2ServiceImplTest {
                 userRepository, oAuthAccountRepository, oAuthExchangeCodeRepository,
                 refreshTokenRepository, passwordEncoder, jwtService
         );
-        // @Value khong duoc Spring bom vao ngoai context - set truc tiep bang reflection, giong
-        // cach CoursePostServiceImplTest.setSlaMinutes() da lam cho slaMinutes.
+        // @Value isn't injected by Spring outside of a context - set it directly via reflection, the
+        // same way CoursePostServiceImplTest.setSlaMinutes() does for slaMinutes.
         setField("githubClientId", "test-github-client-id");
         setField("googleClientId", "test-google-client-id");
         setField("backendBaseUrl", "http://localhost:8080/api/v1");

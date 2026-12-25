@@ -45,7 +45,7 @@ public class PaymentEntity {
     @Column(nullable = false)
     private PaymentStatus status = PaymentStatus.INITIATED;
 
-    // JSON tho tu Stripe webhook - phuc vu audit/debug.
+    // Raw JSON from the Stripe webhook - for audit/debug purposes.
     @Column(name = "raw_webhook_payload", columnDefinition = "TEXT")
     private String rawWebhookPayload;
 

@@ -8,17 +8,17 @@ import java.util.UUID;
 
 public interface CertificateService {
 
-    // Goi tu CourseVideoServiceImpl khi enrollment.completedAt vua duoc set.
+    // Called from CourseVideoServiceImpl when enrollment.completedAt has just been set.
     void onCourseCompleted(Long userId, Long courseId);
 
-    // Goi tu ExamServiceImpl khi 1 ExamAttempt loai FINAL vua duoc cham dau=true.
+    // Called from ExamServiceImpl when a FINAL-type ExamAttempt has just been graded passed=true.
     void onFinalExamPassed(Long userId, Long courseId);
 
-    // Goi tu CertificateMintListener (RabbitMQ) - thuc su thuc hien mint on-chain.
+    // Called from CertificateMintListener (RabbitMQ) - actually performs the on-chain mint.
     void handleMintRequested(Long userId, Long courseId);
 
-    // Goi tu WalletAuthServiceImpl.verifyLink khi vi vua duoc lien ket thanh cong - kich hoat lai
-    // cac certificate dang ket qua PENDING_WALLET cua user nay.
+    // Called from WalletAuthServiceImpl.verifyLink when a wallet has just been successfully linked - retries
+    // this user's certificates that are currently stuck in the PENDING_WALLET state.
     void retryPendingWalletCertificates(Long userId);
 
     List<CertificateSummaryResponse> listMine();

@@ -6,8 +6,8 @@ import com.stripe.model.Event;
 
 import java.util.List;
 
-// Boc toan bo static call cua Stripe SDK (Session.create, Webhook.constructEvent) sau interface nay
-// de unit test duoc bang Mockito - khong the mock static method cua thu vien ngoai.
+// Wraps all of the Stripe SDK's static calls (Session.create, Webhook.constructEvent) behind this interface
+// so they can be unit tested with Mockito - static methods of a third-party library can't be mocked.
 public interface StripeGateway {
 
     StripeCheckoutSession createCheckoutSession(OrderEntity order, List<OrderItemEntity> items);

@@ -32,10 +32,11 @@ public class CheerEmailListener {
     public void onCheerSent(CheerSentEvent event) {
 
         CourseCheerEntity cheer = courseCheerRepository.findById(event.getCheerId()).orElse(null);
-        if (cheer == null) return; // event khong khop ban ghi nao - bo qua thay vi crash consumer
+        if (cheer == null) return; // the event doesn't match any record - skip instead of crashing the consumer
 
-        // Truy lai danh sach hoc vien enroll TAI THOI DIEM xu ly (khong dong goi san trong event) -
-        // giong tinh than UrgentDetectedEvent chi mang id, listener tu truy van du lieu moi nhat.
+        // Re-fetch the list of enrolled students AT PROCESSING TIME (not pre-packaged in the event)
+        // - same spirit as UrgentDetectedEvent only carrying an id, with the listener querying the
+        // latest data itself.
         for (EnrollmentEntity enrollment : enrollmentRepository.findByCourse_Id(cheer.getCourse().getId())) {
             sendCheerEmail(cheer, enrollment);
         }
@@ -57,8 +58,8 @@ public class CheerEmailListener {
                     "%s sent you some encouragement".formatted(cheer.getInstructor().getFullName()),
                     "You've got a cheer!", body, "Continue learning", courseUrl);
         } catch (Exception e) {
-            // 1 dia chi mail loi (vd chua cau hinh SMTP that) khong duoc lam dung ca vong gui cho
-            // nhung hoc vien con lai - log lai va tiep tuc, giong UrgencyServiceImpl.sendEscalationEmail.
+            // One bad email address (e.g. SMTP not actually configured yet) must not break the whole
+            // send loop for the remaining students - log it and continue, same as UrgencyServiceImpl.sendEscalationEmail.
             log.error("Could not send cheer email to user {} for cheer {}: {}",
                     enrollment.getUser().getId(), cheer.getUuid(), e.getMessage());
         }

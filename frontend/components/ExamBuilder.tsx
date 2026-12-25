@@ -15,10 +15,10 @@ function blankQuestion(): ExamQuestionPayload {
   return { questionText: "", options: ["", ""], correctOptionIndex: 0 };
 }
 
-// Giao dien giang vien tao/sua bai kiem tra MIDTERM/FINAL - khac han QuizBuilder o cho co them
-// cai dat gio lam bai, diem dat, so lan lam, va so cau rut ra moi luot (phai nho hon tong so cau).
-// examUuid != null -> tai lai TOAN BO du lieu hien tai (ke ca dap an dung) qua examApi.getForEdit
-// truoc khi cho sua, giong het cach QuizBuilder tai lai quiz cu - khong bat dau tu form trong.
+// UI for an instructor to create/edit a MIDTERM/FINAL exam - quite different from QuizBuilder in that it
+// adds settings for the time limit, passing score, attempt count, and number of questions drawn per attempt (must be less than the total question count).
+// examUuid != null -> reload the ENTIRE current data (including the correct answers) via examApi.getForEdit
+// before allowing edits, exactly like how QuizBuilder reloads an existing quiz - never starts from a blank form.
 export function ExamBuilder({
   courseUuid,
   type,

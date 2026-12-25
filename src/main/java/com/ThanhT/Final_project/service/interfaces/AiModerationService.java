@@ -6,9 +6,9 @@ public interface AiModerationService {
 
     record UrgencyResult(boolean urgent, String reason) {}
 
-    // Goi DONG BO trong luc dang tao bai viet (xem CoursePostServiceImpl) - fail-open ve phia
-    // "approved"/"not urgent" neu AI service loi/timeout, khong bao gio chan viec dang bai vi
-    // 1 dich vu ngoai gap su co.
+    // Called SYNCHRONOUSLY while creating a post (see CoursePostServiceImpl) - fails open toward
+    // "approved"/"not urgent" if the AI service errors out/times out, never blocking the post from
+    // being published just because an external service had an issue.
     ModerationResult moderate(String content);
 
     UrgencyResult detectUrgency(String content);

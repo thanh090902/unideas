@@ -11,10 +11,11 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 
 import java.util.Arrays;
 
-// STOMP thuan (khong SockJS) qua /ws, dung SimpleBroker noi bo cua Spring (khong can Amazon MQ
-// STOMP plugin luc con chay local - xem CLAUDE.md, day la lua chon dung it rui ro ha tang hon so
-// voi relay qua broker ngoai, van la WebSocket/STOMP that theo dung dac ta). Giang vien subscribe
-// /topic/instructor.{instructorUuid}.urgent - xem StompAuthChannelInterceptor cho phan xac thuc.
+// Plain STOMP (no SockJS) over /ws, using Spring's internal SimpleBroker (no need for the Amazon MQ
+// STOMP plugin while still running locally - see CLAUDE.md, this is the lower-infrastructure-risk
+// choice compared to relaying through an external broker, while still being real WebSocket/STOMP
+// per spec). Instructors subscribe to /topic/instructor.{instructorUuid}.urgent - see
+// StompAuthChannelInterceptor for the authentication part.
 @Configuration
 @EnableWebSocketMessageBroker
 @RequiredArgsConstructor
@@ -22,8 +23,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private final StompAuthChannelInterceptor stompAuthChannelInterceptor;
 
-    // Cung danh sach domain voi CORS HTTP thuong (xem SecurityConfig.corsAllowedOrigins) - phan
-    // phay tach nhieu domain, dung khi frontend deploy Vercel (production) khac voi dev localhost.
+    // Same domain list as regular HTTP CORS (see SecurityConfig.corsAllowedOrigins) - comma-separated
+    // for multiple domains, used when the frontend is deployed on Vercel (production) differently
+    // from dev localhost.
     @Value("${app.cors.allowed-origins}")
     private String allowedOrigins;
 

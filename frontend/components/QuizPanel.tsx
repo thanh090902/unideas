@@ -10,14 +10,14 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { QuizAttemptResultResponse, QuizResponse } from "@/lib/types";
 
-// Quiz cuoi bai giang: vui, khong ap luc ve DIEM SO - lam lai bao nhieu lan cung duoc, thay dap an
-// dung ngay, co hieu ung am thanh/animation khi dung (xem lib/playChime.ts). Nhung neu video co
-// quiz thi PHAI nop bai it nhat 1 lan moi mo khoa video tiep theo (khong quan tam diem, chi can lam) -
-// xem onSubmitted, backend gioi han that su o CourseVideoServiceImpl.isQuizPending.
+// End-of-lecture quiz: fun, no pressure about the SCORE - retake it as many times as you like, see
+// the correct answer right away, with a sound/animation effect when correct (see lib/playChime.ts). But if a video
+// has a quiz, it MUST be submitted at least once to unlock the next video (score doesn't matter, just attempting does) -
+// see onSubmitted; the backend enforces this for real in CourseVideoServiceImpl.isQuizPending.
 //
-// Cau hoi luon xem truoc duoc (khong an) - nhung canSubmit=false (video chua xem xong) thi khoa nut
-// Submit lai, giai thich ly do. Day chi la lop UX - backend (QuizServiceImpl.submitAttempt) van tu
-// kiem tra lai video.completed truoc khi cho nop, khong tin rieng trang thai nay tren client.
+// Questions can always be previewed (not hidden) - but canSubmit=false (video not finished watching) locks the
+// Submit button, explaining why. This is just the UX layer - the backend (QuizServiceImpl.submitAttempt) always
+// re-checks video.completed itself before allowing a submission, it never trusts this state on the client alone.
 export function QuizPanel({
   quiz,
   canSubmit,

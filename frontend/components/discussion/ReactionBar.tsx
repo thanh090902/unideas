@@ -20,8 +20,8 @@ function emojiFor(type: ReactionType) {
   return REACTIONS.find((r) => r.type === type)?.emoji ?? "👍";
 }
 
-// Tinh lai summary ngay tren client (optimistic) truoc khi cho server tra ve, de reaction
-// cam giac tuc thi nhu Facebook - request that su chi xac nhan/roll-back lai neu loi.
+// Recompute the summary right on the client (optimistic) before waiting for the server's response, so a reaction
+// feels instant like Facebook - the real request only confirms it, or rolls it back on error.
 function applyOptimistic(
   summary: ReactionSummaryResponse,
   nextReaction: ReactionType | null

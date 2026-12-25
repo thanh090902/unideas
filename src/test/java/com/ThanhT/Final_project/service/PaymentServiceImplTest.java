@@ -92,9 +92,9 @@ class PaymentServiceImplTest {
 
     @Test
     void handleStripeWebhook_fallsBackToDeserializeUnsafe_whenApiVersionMismatchLeavesGetObjectEmpty() throws Exception {
-        // getObject() tra ve rong khi apiVersion cua event khac ban SDK dang dung - tinh huong THAT
-        // tung xay ra (tai khoan Stripe o API version moi hon stripe-java:29.0.0), khong phai gia
-        // dinh - webhook van phai xu ly duoc bang deserializeUnsafe() thay vi im lang bo qua.
+        // getObject() returns empty when the event's apiVersion differs from the SDK version in use - a
+        // situation that has ACTUALLY happened (a Stripe account on an API version newer than stripe-java:29.0.0),
+        // not a hypothetical - the webhook must still be handled via deserializeUnsafe() instead of silently skipped.
         OrderEntity order = pendingOrder();
 
         Session session = mock(Session.class);

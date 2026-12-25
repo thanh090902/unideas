@@ -6,8 +6,8 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-// 1 user toi da 1 vi trong MVP. Dang ky/dang nhap luon bang password truoc - lien ket vi la buoc
-// phu, thuc hien sau khi da dang nhap (xem WalletAuthServiceImpl.requestLinkNonce).
+// At most 1 wallet per user in the MVP. Registration/login is always password-first - linking a wallet
+// is a secondary step, done after already being logged in (see WalletAuthServiceImpl.requestLinkNonce).
 @Entity
 @Table(
         name = "wallets",
@@ -27,11 +27,11 @@ public class WalletEntity {
     @JoinColumn(name = "user_id", nullable = false, unique = true)
     private UserEntity user;
 
-    // Luon luu chu thuong - so sanh dia chi vi khong phan biet hoa/thuong (xem WalletAuthServiceImpl.normalize).
+    // Always stored lowercase - wallet address comparison is case-insensitive (see WalletAuthServiceImpl.normalize).
     @Column(nullable = false, unique = true, length = 42)
     private String address;
 
-    // Challenge hien tai - null sau khi verify thanh cong (xem WalletAuthServiceImpl).
+    // The current challenge - null after a successful verify (see WalletAuthServiceImpl).
     @Column(length = 64)
     private String nonce;
 

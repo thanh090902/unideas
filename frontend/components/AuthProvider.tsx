@@ -41,8 +41,8 @@ export default function AuthProvider({ children }: { children: React.ReactNode }
       const me = await authApi.me();
       setUser(me);
     } catch (err) {
-      // Chi xoa token khi chac chan la 401 (token het han/sai) - loi mang/500 thoang qua
-      // khong duoc phep tu dang xuat nguoi dung, chi la khong load duoc profile lan nay.
+      // Only clear the tokens when it's definitely a 401 (token expired/invalid) - a transient
+      // network error/500 must not auto log the user out, it just means the profile failed to load this time.
       if (axios.isAxiosError(err) && err.response?.status === 401) {
         clearTokens();
       }

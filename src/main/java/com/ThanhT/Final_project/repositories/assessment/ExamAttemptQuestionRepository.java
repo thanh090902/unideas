@@ -7,6 +7,6 @@ import java.util.Optional;
 
 public interface ExamAttemptQuestionRepository extends JpaRepository<ExamAttemptQuestionEntity, Long> {
 
-    // Cau hoi ke tiep chua tra loi, theo dung thu tu - hoc vien khong the quay lai cau truoc.
+    // The next unanswered question, in strict order - the student can't go back to a previous question.
     Optional<ExamAttemptQuestionEntity> findFirstByAttempt_IdAndSelectedOptionIndexIsNullOrderByOrderIndexAsc(Long attemptId);
 }
